@@ -129,3 +129,17 @@ se conserva el beneficio, se proponen puntos sin sustituir Jira, se dividen las
 historias grandes y se escriben criterios comprobables. La DoD común está en
 [PROCESO_DESARROLLO.md](PROCESO_DESARROLLO.md); no sustituye los criterios
 específicos de cada HU.
+
+## AD-74 · Criterios de aceptación frontend del Sprint 2 · 14/12/2026
+
+Alcance solicitado para el incremento local. Se distingue de la aceptación del equipo. Ver [matriz de historias y evidencias](AUDITORIA_INTERFACES_SPRINT2.md).
+
+| Requisito | Condición inicial | Acción y resultado verificable |
+|---|---|---|
+| AD-64 / HU-22 | Identidad activa y permiso workers.manage | Al cambiar de sede, limpiar el área anterior y consultar las opciones de esa sede. Rechazar asignaciones incompatibles. Tras alta o modificación confirmada, volver a consultar la lista paginada. |
+| AD-66 / HU-06 | Curso gestionable, participante activo y plazas | Enviar únicamente participant_id a la capacitación elegida. Rechazar duplicados y falta de cupos. Ante 409, conservar selección sin éxito falso. Confirmar identidad y actualizar nómina tras alta. |
+| AD-68 / HU-07 | Sesión de instructor sin permisos globales | Consultar solo las asignaciones del servidor. Mostrar fecha, hora, estado, detalle y páginas. Tras error, permitir reintento. Una consulta vacía debe diferenciarse de la falta de autorización. |
+| AD-70 / HU-11 | Sesión con learning.view | Consultar inscripciones propias sin filtrar por otra identidad. Separar el estado del curso del de inscripción. Mantener la cancelada visible sin detalle y abrir el detalle permitido de una activa. |
+| AD-72 / HU-08 | Sesión seleccionada con inscripciones activas | Mostrar marcas existentes. Enviar solo cambios válidos con enrollment_id, máximo 64 KiB por petición. Un rechazo conserva el borrador. Una corrección conserva el ID de marca y obliga a consultar otra vez. |
+
+El alcance frontend está solicitado. Las rutas de trabajadores, inscripciones y asistencia son propuestas sujetas al equipo. Se debe confirmar la reactivación, el estado permitido para altas, el alcance territorial y el selector de identidades para trabajadores. El cliente no debe reemplazar respuestas fallidas con simulaciones ni asumir autorización por tener visible un control.

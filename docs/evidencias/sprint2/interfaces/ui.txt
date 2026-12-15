@@ -1,0 +1,30 @@
+﻿
+> paz-sur-capacitaciones@0.1.0 test:ui
+> playwright test
+
+
+Running 21 tests using 1 worker
+
+  ✓   1 tests\ui.spec.ts:17:1 › rechaza credenciales incorrectas y permite entrar y cerrar la sesión (1.3s)
+  ✓   2 tests\ui.spec.ts:34:1 › muestra el panel en escritorio y móvil y obtiene capturas del navegador real (1.6s)
+  ✓   3 tests\ui.spec.ts:58:1 › registra y modifica un usuario y explica el rechazo de un correo duplicado (1.5s)
+  ✓   4 tests\ui.spec.ts:93:1 › valida horarios y guarda y edita una capacitación desde el formulario (1.3s)
+  ✓   5 tests\ui.spec.ts:214:1 › HU-04 precarga el detalle vigente y guarda título y cupo en el mismo registro (845ms)
+  ✓   6 tests\ui.spec.ts:239:1 › HU-04 muestra la carga, permite reintentar el detalle y verifica si todavía es editable (868ms)
+  ✓   7 tests\ui.spec.ts:269:1 › HU-04 ignora una respuesta de detalle tardía al cerrar y editar otro registro (920ms)
+  ✓   8 tests\ui.spec.ts:298:1 › HU-04 ofrece las transiciones válidas y bloquea finalizadas y canceladas (1.1s)
+  ✓   9 tests\ui.spec.ts:333:3 › HU-04 detecta un instructor inactivo y permite reemplazar (1.1s)
+  ✓  10 tests\ui.spec.ts:333:3 › HU-04 detecta un instructor inactivo y permite desasignar (1.1s)
+  ✓  11 tests\ui.spec.ts:373:1 › HU-04 conserva el borrador al reintentar un catálogo que falló (952ms)
+  ✓  12 tests\ui.spec.ts:398:1 › HU-04 distingue la falta de permiso para consultar el catálogo de un instructor no elegible (995ms)
+  ✓  13 tests\ui.spec.ts:421:1 › HU-04 conserva el borrador si el servidor rechaza un cambio de estado y permite ver el detalle vigente (996ms)
+  ✓  14 tests\ui.spec.ts:448:1 › Fran: programar genera avisos reales, permite leerlos y funciona en móvil (996ms)
+  ✓  15 tests\ui.spec.ts:475:1 › CP-01 y CP-02 simulados sin mutaciones HTTP (1.2s)
+  ✓  16 tests\ui.spec.ts:517:1 › AD-7 instructor sin asignaciones recupera el listado tras error (747ms)
+  ✓  17 tests\participationScenarios.ts:36:3 › AD-64 filtros, alta y edición sin modificar identidad (1.0s)
+  ✓  18 tests\participationScenarios.ts:79:3 › AD-66 conflicto sin éxito falso y actualización tras 201 (784ms)
+  ✓  19 tests\participationScenarios.ts:99:3 › AD-68 instructor con sesión real consulta listado y detalle (783ms)
+  ✓  20 tests\participationScenarios.ts:110:3 › AD-70 consulta propia, cancelación y detalle de inscripción activa (810ms)
+  ✓  21 tests\participationScenarios.ts:125:3 › AD-72 lote, rechazo, corrección y recarga de marcas (885ms)
+
+  21 passed (25.2s)

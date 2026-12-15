@@ -128,3 +128,27 @@ No se declara completa HU-26: no incluye anticipación, inscritos ni canales
 externos. Validación de destinatarios, revisión humana e integración por PR pendientes.
 Detalle: [README individual](franshesco/README.md),
 [tablero local](franshesco/SPRINT.md), [guion](franshesco/GUION_PROFESOR.md).
+
+## Sprint 2 · 14/12/2026 · Brenda
+
+| Historia o tarea | Fuente | Comprobación y límite |
+|---|---|---|
+| HU-03/04 | src/trainingForm.ts | tests/title.test.js, bordes de longitud tras trim |
+| AD-6/8 | src/participation.ts y src/ParticipationDemo.tsx | tests/participation.test.js y tests/ui.spec.ts, CP-01/02 ficticios sin persistencia |
+| AD-7 | src/Trainings.tsx | tests/ui.spec.ts, error, reintento y vacío con permisos simulados |
+| AD-11/42 | CONTRATOS_API_FRANSHESCO_SPRINT2.md | pendientes de consulta propia y catálogos |
+| CI | .github/workflows/ci.yml | [Resultados locales](PRUEBAS.md), ejecución remota pendiente |
+
+## AD-74 · Actualización posterior a la primera auditoría · 14/12/2026
+
+La [matriz de aceptación y dependencias](AUDITORIA_INTERFACES_SPRINT2.md) y las [56 filas de la matriz unitaria](MATRIZ_UNITARIAS_SPRINT2.md) corresponden al incremento actual. Los códigos AD-6, AD-7 y AD-8 del contrato histórico equivalen funcionalmente a las tareas frontend AD-66, AD-68 y AD-72 para este corte.
+
+| Jira / HU | Unidad verificada | Pruebas de interfaz | Servicio requerido |
+|---|---|---|---|
+| AD-64 / HU-22 | changeSite, workerPath, workerBody, saveWorker | Filtros, alta y edición simulados | AD-63 |
+| AD-66 / HU-06 | enrollmentBody, enroll | Rechazo y confirmación simulados | AD-65 y AD-53 |
+| AD-68 / HU-07 | trainingRow, trainingsPath, listState | Detalle real y reintento simulado | AD-67 |
+| AD-70 / HU-11 | ownPath, enrollmentRows, request | Inscripción activa y cancelada simuladas | AD-69 |
+| AD-72 / HU-08 | attendanceBody, checkMarks, saveMarks, errorMessage | Corrección y consulta posterior simuladas | AD-71 y AD-59 |
+
+El módulo [participationScenarios.ts](../tests/participationScenarios.ts) se registra en ui.spec.ts. Pruebas superadas localmente sin cierre en Jira. La CI remota y las pruebas reales pendientes siguen abiertas.
