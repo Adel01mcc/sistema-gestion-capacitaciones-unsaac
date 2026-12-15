@@ -33,6 +33,10 @@ export type TrainingFieldErrors = Partial<Record<TrainingFieldName, string>>;
 
 export function validateTrainingForm(values: TrainingFormValues): TrainingFieldErrors {
   const errors: TrainingFieldErrors = {};
+  const length = values.title.trim().length;
+  if (length < 3 || length > 160) {
+    errors.title = 'Ingrese un título de 3 a 160 caracteres.';
+  }
   if (values.end_date < values.start_date) {
     errors.end_date = 'La fecha de fin debe ser igual o posterior a la de inicio.';
   }

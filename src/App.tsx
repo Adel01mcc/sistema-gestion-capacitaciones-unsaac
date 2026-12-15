@@ -1,3 +1,5 @@
+import { WorkersPage } from './WorkersPage';
+import { ParticipationPage, OwnPage } from './ParticipationPages';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, errorMessage, request, setCsrfToken } from './api';
 import { Field, Icon, Loading, Notice, type IconName } from './components';
@@ -6,7 +8,7 @@ import { RolesPage, UsersPage } from './Users';
 import { roleLabels, type User } from './types';
 import { NotificationsPage } from './Notifications';
 
-type View = 'dashboard' | 'trainings' | 'users' | 'roles' | 'notifications';
+type View = 'workers' | 'members' | 'own' | 'attendance' | 'dashboard' | 'trainings' | 'users' | 'roles' | 'notifications';
 type AuthResponse = { data: { user: User; csrfToken: string } };
 
 function Login({ onLogin, initialError }: { onLogin: (result: AuthResponse) => void; initialError: string }) {
@@ -73,6 +75,10 @@ export default function App() {
   const nav: { id: View; label: string; icon: IconName; visible: boolean }[] = [
     { id: 'dashboard', label: 'Vista general', icon: 'grid', visible: true },
     { id: 'trainings', label: 'Capacitaciones', icon: 'calendar', visible: true },
+    { id: 'workers', label: 'Trabajadores', icon: 'users', visible: can('workers.manage') },
+    { id: 'members', label: 'Inscripciones', icon: 'users', visible: can('people.manage') },
+    { id: 'own', label: 'Mis inscripciones', icon: 'book', visible: can('learning.view') },
+    { id: 'attendance', label: 'Asistencia', icon: 'calendar', visible: can('trainings.manage') || can('teaching.manage') },
     { id: 'users', label: 'Usuarios', icon: 'users', visible: can('users.manage') },
     { id: 'roles', label: 'Roles y permisos', icon: 'shield', visible: can('roles.manage') },
     { id: 'notifications', label: 'Avisos', icon: 'book', visible: true },
@@ -91,6 +97,10 @@ export default function App() {
       <main className="main-content" id="main-content" tabIndex={-1}><Notice message={logoutError} />
         {activeView === 'dashboard' && <DashboardPage user={user} onNavigate={() => navigate('trainings')} />}
         {activeView === 'trainings' && <TrainingsPage user={user} />}
+        {activeView === 'workers' && <WorkersPage />}
+        {activeView === 'members' && <ParticipationPage key="members" attendance={false} />}
+        {activeView === 'attendance' && <ParticipationPage key="attendance" attendance />}
+        {activeView === 'own' && <OwnPage />}
         {activeView === 'users' && <UsersPage currentUser={user} onSessionRefresh={refreshSession} />}
         {activeView === 'roles' && <RolesPage onSessionRefresh={refreshSession} />}
         {activeView === 'notifications' && <NotificationsPage user={user} />}

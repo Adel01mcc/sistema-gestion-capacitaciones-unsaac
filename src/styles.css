@@ -40,3 +40,23 @@
 .notification-item p{font-size:13px;line-height:1.7;overflow-wrap:anywhere}.notification-item time{display:block;font-size:11px;color:var(--muted);margin-top:12px}
 .notification-state{font-size:10px;font-weight:700;color:var(--teal)}.notification-unread{background:#f0f8f5}
 @media(max-width:650px){.notification-item{flex-direction:column;padding:20px}.notification-actions{justify-content:flex-start}.notification-actions .button{white-space:normal;text-align:left}.page-heading:has(.notification-actions){align-items:flex-start;flex-direction:column}}
+
+.sidebar { overflow-y: auto; }
+.participation-fields {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 24px;
+  border: 0;
+  min-width: 0;
+  margin: 0;
+}
+.participation-fields .field { flex: 1 1 190px; min-width: 0; }
+.participation-fields select, .participation-fields input { width: 100%; min-width: 0; }
+.modal-body .participation-fields { display: grid; padding: 0; }
+.participation-fields .count-badge { align-self: center; }
+@media (max-width: 600px) {
+  .participation-fields { padding: 16px; }
+  .participation-fields .field { flex-basis: 100%; }
+}
