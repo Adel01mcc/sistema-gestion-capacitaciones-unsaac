@@ -19,11 +19,12 @@ su alcance y documenta la decisión.
 ## Arquitectura y cambios
 
 - Mantén React + TypeScript + Vite en `src/`, Express en `server/`, servicios de
-  negocio separados de rutas y acceso SQL parametrizado. Desde la solicitud del
-  14/12/2026, MariaDB 11.4 con InnoDB y el conector oficial `mariadb` es el motor
-  de toda la aplicación. Usa async/await y una sola conexión por transacción.
-  SQLite solo permanece como antecedente y fuente de una importación explícita;
-  no se usa como motor alternativo de la aplicación ni de sus fixtures activas.
+  negocio separados de rutas y acceso SQL parametrizado. La decisión del
+  17/12/2026 establece PostgreSQL con `pg` y esquema privado, alojado en Supabase.
+  La elección del 18/12/2026 prepara Render para Express y la interfaz compilada.
+  Usa async/await y una sola conexión por transacción. SQLite y MariaDB se
+  conservan como antecedentes. Consulta `docs/SUPABASE_POSTGRESQL.md` y
+  `docs/DESPLIEGUE_RENDER.md` para configuración y estado de verificación.
 - Respeta el contrato de API de misma procedencia `/api`, su autorización en el
   servidor, sesiones con cookie HttpOnly y protección CSRF de las mutaciones.
 - Relaciona cada cambio con una HU o tarea técnica. Implementa el incremento

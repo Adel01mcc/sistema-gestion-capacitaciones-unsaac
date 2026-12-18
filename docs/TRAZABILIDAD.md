@@ -151,3 +151,27 @@ tras reintento; resultado final en evidencia final-ui. La primera regresión fal
 por una lectura nueva sobre esquema anterior; se corrigió código sin cambiar
 pruebasFran. CP04 no es una prueba HTTP de inscripción inexistente. Fuentes y
 salidas completas en evidencias/sprint2/adel; límites de DoD se mantienen.
+
+## Preparación Render del 18/12/2026
+
+AD-76 incorpora `render.yaml`, scripts npm alineados con PostgreSQL y variables
+de ejemplo para Supabase y pruebas aisladas. Mantiene los puntos de entrada de
+Express y React, la autenticación y las migraciones existentes. La guía
+[DESPLIEGUE_RENDER.md](DESPLIEGUE_RENDER.md) describe la primera preparación,
+la semilla de demostración y la comprobación pública.
+
+Build y siete pruebas de configuración aprobados localmente. La conexión real
+Supabase, las pruebas de integración PostgreSQL y la creación del servicio
+Render permanecen pendientes. Resultados en [PRUEBAS.md](PRUEBAS.md).
+
+## Continuación integral AD-76 para producción
+
+La preparación final del 18/12/2026 verificó Supabase mediante TLS y consultas
+de solo lectura, 154 pruebas backend, build, 14 casos Chrome e instalación
+limpia. El ensayo npm start de producción comprobó panel, sesiones, CSRF,
+capacitaciones y persistencia tras reiniciar sobre datos aislados. La regresión
+CRLF/LF protege la migración de Windows a Render y conserva checksums previos.
+CI pasa de MariaDB a PostgreSQL y el Blueprint fija dev/franshesco, Free,
+Secret File y actualización tras checks. La publicación HTTPS y la rotación
+de las claves compartidas corresponden al usuario. La guía previa
+franshesco/SPRINT_2_GUIA_Y_CONTRATO.md conserva su alcance de Sprint 2.

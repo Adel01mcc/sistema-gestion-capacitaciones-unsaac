@@ -38,3 +38,26 @@ Esta secuencia es un protocolo pendiente hasta que una persona registre fecha, c
 
 \section{Límites de la verificación}
 Las pruebas de API y los flujos de navegador seleccionados no demuestran por sí solos accesibilidad completa, comportamiento en todos los dispositivos, concurrencia de producción o ausencia de vulnerabilidades. La revisión visual del frontend y la revisión del PDF se registran separadamente. La ejecución de una futura CI debe enlazarse a un resultado real del repositorio.
+
+\section{Preparación para Render, 18/12/2026}
+La tarea técnica AD-76 incorpora \path{render.yaml} para ejecutar Express y
+la interfaz compilada en un servicio Node, con PostgreSQL alojado en Supabase.
+La configuración define \texttt{npm start}, el build y la ruta
+\path{/api/health}. Los scripts activos y el ejemplo de entorno se alinean con
+PostgreSQL. El plan gratuito se toma como supuesto de demostración académica.
+
+En esta preparación, el build y siete pruebas de configuración terminaron
+con salida cero. El arranque local sigue encontrando una conexión rechazada
+en el puerto 5432. La comprobación de Supabase y el servicio remoto requiere
+sus accesos y configuración privada. El procedimiento está en
+\path{docs/DESPLIEGUE_RENDER.md} y los resultados en \path{docs/PRUEBAS.md}.
+
+\section{Resultado de la auditoría integral posterior}
+La continuación de AD-76 configuró \path{DB_SSL_ROOT_CERT} y verificó Supabase
+mediante consultas de solo lectura. Las pruebas de escritura usaron PostgreSQL
+18.4 aislado. Se aprobaron 154 pruebas backend, 14 casos Chrome, instalación
+limpia y build. El ensayo real de \texttt{npm start} verificó frontend, API,
+panel, cookies y CSRF, edición y persistencia después de reiniciar. Se corrigió
+la diferencia CRLF/LF en los checksums sin modificar las migraciones aplicadas.
+La creación del servicio Render y la rotación de las claves compartidas quedan
+a cargo del usuario, según \path{docs/DESPLIEGUE_RENDER.md}.

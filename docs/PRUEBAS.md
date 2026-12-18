@@ -339,3 +339,120 @@ revisión visualPDF atribuida. Verificación de fuentes no equivale a compilaci�
 [contratos](CONTRATOS_API_ADEL_SPRINT2.md) e
 [informe](latex/sprint2_adel/README.md). Revisión humana, reglas provisionales e
 integración a main continúan pendientes según DoD.
+
+## Comprobación local de PostgreSQL del 18/12/2026
+
+Consulta del usuario sobre el funcionamiento después del cambio de SQLite a
+PostgreSQL. Entorno Windows, Node v24.18.0. Se inspeccionó la configuración
+sin publicar contraseñas ni el contenido de `.env`.
+
+El runtime importa `pg` en `server/db.js` y selecciona exclusivamente
+`server/migrations/postgresql/`. El archivo histórico
+`server/migrations/003_notifications.sql` conserva sintaxis SQLite y queda
+fuera del directorio seleccionado. README, AGENTS.md, scripts locales y el
+ejemplo de entorno conservan referencias históricas a otros motores.
+
+| Comprobación ejecutada | Resultado observado |
+|---|---|
+| `npm.cmd run build` | Salida 0. TypeScript y Vite compilaron. Vite advirtió sobre un bundle superior a 500 kB. |
+| Primer `npm.cmd test` | Salida 1. Faltaba el paquete `pg` en las dependencias instaladas. |
+| `npm.cmd install --ignore-scripts --no-save --package-lock=false --no-audit --no-fund` | Salida 0. Se instalaron las dependencias declaradas para continuar el diagnóstico. |
+| `npm.cmd start` después de instalar dependencias | Salida 1. `ECONNREFUSED 127.0.0.1:5432` antes de iniciar HTTP. |
+| Segundo `npm.cmd test` | Salida 1. 124 pruebas, 26 aprobadas, 98 fallidas, cero omitidas. Las pruebas de integración encontraron `ECONNREFUSED 127.0.0.1:55432`. |
+| Lectura de configuración efectiva con los mismos archivos de entorno del arranque | Conexión local al puerto 5432, base y esquema `paz_sur`, contraseña sin configurar. El `.env` conserva `DATABASE_PATH` y carece de variables de conexión PostgreSQL. |
+
+La migración está implementada en el código. El funcionamiento integral queda
+pendiente de una conexión PostgreSQL accesible, la aplicación de sus migraciones
+y la verificación de los flujos sobre ese destino. Esta ejecución no pudo
+comprobar migraciones aplicadas, persistencia, inicio de sesión ni transferencia
+de datos históricos porque el servidor de base de datos rechazó la conexión.
+
+## Preparación Render del 18/12/2026
+
+AD-76 prepara `render.yaml` para un servicio Node que sirve Express y `dist/`
+desde el mismo origen. Se seleccionó `free` como supuesto para la demostración.
+Se ajustaron scripts npm, `.env.example`, instrucciones vigentes y el procedimiento
+de despliegue. Se retiraron las entradas npm del helper histórico MariaDB.
+
+| Comando ejecutado | Resultado observado |
+|---|---|
+| `npm.cmd run build` | Salida 0, TypeScript y Vite correctos. Permanece el aviso del bundle superior a 500 kB. |
+| `node --test tests/dev-config.test.js` | Salida 0, siete aprobadas, cero fallos y cero omitidas. Comprueba precedencia de entorno, proxy, puerto y listeners comodín. |
+| Comprobación directa de `.env.example` mediante `parseEnv` y `databaseConfig` | Salida 0. Puerto PostgreSQL local 5432, esquema `paz_sur`, TLS remoto verificado y entradas npm activas sin referencia a MariaDB. |
+| `npm.cmd start` con los scripts actualizados | Salida 1, `ECONNREFUSED 127.0.0.1:5432`. El backend llega al conector PostgreSQL y falla antes de abrir HTTP. |
+| `git diff --check` | Salida 0 tras los cambios. |
+
+El Blueprint se contrastó con la referencia oficial de campos de Render.
+Su validación mediante el servicio remoto queda pendiente del acceso a Render.
+Se encontró su integración disponible para conectar desde esta sesión, sin una
+conexión confirmada. La configuración privada de Supabase también queda pendiente.
+El resultado anterior de la suite PostgreSQL completa permanece registrado en
+el diagnóstico del mismo día. Estas pruebas de configuración y build tienen
+alcance local. La guía de publicación está en
+[DESPLIEGUE_RENDER.md](DESPLIEGUE_RENDER.md).
+
+## Auditoría integral para Render y Supabase del 18/12/2026
+
+Continuación de la preparación anterior, con la conexión real de Supabase ya
+configurada por el usuario. Se fijó Node 24.18.0 mediante .nvmrc y CI.
+Las escrituras de prueba usaron PostgreSQL 18.4 local en paz_sur_tests, puerto
+55432, con esquemas generados por tests/database.js. La configuración privada
+se conserva en .env.postgresql.test.local, ignorada por Git.
+
+| Comprobación | Resultado final |
+|---|---|
+| Conexión real Supabase con DB_SSL_ROOT_CERT | Exit 0, TLS verificado, consultas de solo lectura. Dos migraciones, 16 tablas de aplicación más schema_migrations y cuatro cuentas con hash scrypt. |
+| Primera suite completa | Exit 1, 144/149 aprobadas. Cinco fallos por SQL MariaDB en fixtures e importador. Se corrigieron y se conservaron las aserciones de integridad y rollback. |
+| npm run check final | Exit 0, 154/154 pruebas aprobadas, cero fallos y cero omitidas, seguido de TypeScript/Vite correctos. |
+| npm run test:ui | Exit 0, 14/14 casos Chrome aprobados en el reintento fuera del aislamiento de Windows. |
+| npm ci --include=dev en carpeta aislada | Exit 0, 146 paquetes instalados desde package-lock.json. |
+| npm run build tras instalación limpia | Exit 0, frontend de producción con bundle JS de 270.65 kB. |
+| npm start con NODE_ENV=production y PORT asignado | Exit 0 en el ensayo aislado. Health, SPA, assets, login, panel, flags Secure/HttpOnly/SameSite, CSRF, alta/edición, reinicio con persistencia de sesión y capacitación, logout y revocación verificados. |
+| Simulación Linux con migraciones LF y registros CRLF previos | Exit 0, arranque y flujos de producción completos. La prueba de regresión conserva el rechazo de cambios SQL reales. |
+| Blueprint | Exit 0 frente al esquema JSON oficial descargado de https://render.com/schema/render.yaml.json, con Ajv 2020 y parser YAML en herramientas temporales ignoradas. |
+| Workflow CI | YAML válido con PostgreSQL aislado, build y Chromium. Su resultado remoto se comprueba después del push. |
+| Desarrollo local existente | GET /api/health de los puertos 3001 y 5173 devolvió 200 y motor postgresql al finalizar la reparación. |
+| Git | fetch origin correcto. Revisión inicial de ocho commits pendientes, 304 objetos y 200 blobs de texto, sin coincidencias con valores privados locales ni patrones de tokens secretos o claves privadas. Se repite la revisión antes del push. |
+
+Se detectó el bloqueo de checksums entre Windows CRLF y Git/Linux LF. Se
+normalizan los nuevos checksums sobre LF y se aceptan checksums CRLF previos
+para el mismo contenido, conservando el registro existente. .gitattributes
+fija LF para SQL. Se añadió regresión específica de esa compatibilidad y del
+rechazo de cambios SQL. La importación explícita ahora escribe SQL PostgreSQL
+y ajusta las secuencias IDENTITY transaccionalmente. Se probaron conservación,
+rollback y nuevas altas después de importar, exclusivamente con fuentes ficticias.
+
+El intento inicial de npm ci sobre la carpeta en uso encontró EPERM por el
+binario nativo de Vite abierto y dejó dependencias incompletas. Se restauraron
+con npm install sin cambiar package.json ni lockfile por dependencias nuevas.
+La instalación limpia definitiva se comprobó en .verification/render-clean-install.
+Los dos endpoints de desarrollo volvieron a responder correctamente.
+
+El primer ensayo UI ejecutó sus 14 casos pero se bloqueó al cerrar procesos
+por las restricciones del entorno Windows y se interrumpió con exit 1. El
+reintento fuera del aislamiento terminó con 14 aprobados y exit 0. Las capturas
+históricas sobrescritas por la prueba original se recuperaron byte a byte desde
+HEAD, pues estaban limpias al comenzar. Las nuevas capturas se guardan mediante
+testInfo.outputPath dentro de .verification/playwright.
+
+Los archivos locales de ejecución y salidas están en .verification, ignorados.
+El build desde la raíz conserva el aviso de bundle mayor a 500 kB por el
+NODE_ENV=development del .env local. La instalación limpia de producción,
+que reproduce Render, produjo 270.65 kB y terminó correctamente.
+
+La contraseña expuesta de demostración queda pendiente de rotación por el
+propietario en el formulario de Usuarios. Las pruebas confirman cambio de hash,
+revocación de sesiones y acceso con clave nueva en una base aislada. Esta tarea
+preparó la publicación y mantiene la creación del servicio Render a cargo del
+usuario. Procedimiento definitivo en [DESPLIEGUE_RENDER.md](DESPLIEGUE_RENDER.md).
+
+La revisión previa a publicar también comprobó 434 archivos de texto del árbol
+actual, sin hallazgos de los valores privados locales, tokens secretos o claves
+privadas examinados. .env, supabase.crt, configuración de pruebas y artefactos
+están ignorados. Los tres ensayos de rollback adaptados se repitieron después
+del ajuste de legibilidad SQL y aprobaron con exit 0.
+
+Primer commit de correcciones de producción, beb2100. El archivo previo
+franshesco/SPRINT_2_GUIA_Y_CONTRATO.md se conserva como cambio de otro alcance
+pendiente de versionar. La configuración y guía de Render se agrupan en un
+segundo commit de despliegue.

@@ -327,3 +327,56 @@ Fecha de elaboración: 2026-11-12, America/Lima. Las decisiones de implementaci�
 - Respaldo consistente y coordinación de versiones antes de aplicar a base compartida.
   No se ofrece down automático que borre datos nuevos. Detalle/diccionario/diagramas:
   docs/evidencias/sprint2/adel/ARQUITECTURA_Y_DATOS.md.
+
+## AD-76 — Render y Supabase, 18/12/2026
+
+El usuario eligió Render para publicar la aplicación. Se prepara un Web Service
+Node que sirve Express y la interfaz compilada desde el mismo origen. PostgreSQL
+en Supabase es la decisión del 17/12 y reemplaza la elección histórica de MariaDB.
+
+Se consideró Cloudflare Workers, cuya integración requiere adaptar el arranque,
+el acceso a archivos y las migraciones al runtime. Render admite el proceso
+Node existente y permite conservar el contrato `/api`, cookies y CSRF.
+
+`render.yaml` define build, arranque, health check y variables, con DATABASE_URL
+solicitada como secreto. Se eligió `free` como supuesto para la demostración
+académica. El límite de suspensión por inactividad afecta la primera visita.
+Los scripts activos cargan `.env`; se retiran las entradas npm del helper local
+MariaDB, que queda como archivo histórico. `.env.example` documenta PostgreSQL
+y su conexión de pruebas separada.
+
+Las migraciones continúan ejecutándose al arrancar, antes de abrir HTTP, con
+transacción y bloqueo asesor. La semilla sigue siendo explícita y crea cuentas
+y capacitaciones ficticias. La publicación y la comprobación con Supabase real
+dependen del acceso a las cuentas y de la configuración privada del destino.
+Procedimiento en [DESPLIEGUE_RENDER.md](DESPLIEGUE_RENDER.md).
+
+## AD-76 — Auditoría integral de producción del 18/12/2026
+
+El usuario autorizó preparar el repositorio, comprobarlo y publicar los commits
+en origin/dev/franshesco. El servicio Render será creado por el usuario desde
+el Dashboard, con plan Free y el PostgreSQL Supabase existente.
+
+Se eligió DB_SSL_ROOT_CERT para cargar la CA de PostgreSQL de forma explícita
+y permanente. Conserva la verificación de identidad y evita depender del
+entorno de cada terminal. La alternativa NODE_EXTRA_CA_CERTS afecta el almacén
+general del proceso y requiere configuración antes de iniciarlo. El certificado
+público local se ignora por proyecto y Render lo recibe como Secret File de un
+Environment Group previo llamado paz-sur-supabase.
+
+Se corrigieron los checksums CRLF/LF conservando los registros anteriores y el
+rechazo de cambios SQL reales. Se fijó LF para SQL mediante .gitattributes.
+Se ajustaron fixtures e importador a PostgreSQL y se avanzan IDENTITY con ALTER
+SEQUENCE RESTART dentro de la transacción. Se conserva el nombre exportado del
+importador anterior como alias compatible para consumidores previos.
+
+Se configuraron HOST de producción, trust proxy limitado por TRUST_PROXY_HOPS,
+comprobación de dist/index.html, logs de arranque con códigos y 404 para assets
+ausentes. Las cookies, CSRF y contratos de API conservan sus mecanismos.
+Node se fija en 24.18.0 y CI utiliza PostgreSQL aislado y Chromium. El Blueprint
+espera checks aprobados antes de desplegar actualizaciones.
+
+Límites de ejecución real en [PRUEBAS.md](PRUEBAS.md). La topología de proxy y
+HTTPS públicos se comprueban al crear el servicio. El formulario existente
+permite rotar las claves de demostración y revoca sus sesiones. El propietario
+elige y cambia las claves compartidas antes de hacer público el servicio.
