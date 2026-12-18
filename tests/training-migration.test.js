@@ -57,7 +57,7 @@ test('HU-03/HU-04 PostgreSQL: migrar 001 a 002 conserva registros, auditoría, p
   assert.deepEqual(await context.db.prepare('SELECT * FROM role_permissions ORDER BY role_id,permission_code').all(), permissionsBefore);
   assert.equal((await context.db.prepare("SELECT name FROM roles WHERE code='coordinador'").get()).name, 'Coordinación personalizada');
   assert.equal((await context.db.prepare('SELECT COUNT(*) AS n FROM schema_migrations WHERE version=?').get(migration)).n, 1);
-  const expectedChecksum = createHash('sha256').update(readFileSync(join(context.migrationsDirectory, migration))).digest('hex');
+  const expectedChecksum = createHash('sha256').update(readFileSync(join(context.migrationsDirectory, migration), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
   assert.equal((await context.db.prepare('SELECT checksum FROM schema_migrations WHERE version=?').get(migration)).checksum, expectedChecksum);
   assert.ok((await context.db.prepare("SELECT COUNT(*) AS n FROM pg_catalog.pg_constraint c JOIN pg_catalog.pg_namespace n ON n.oid=c.connamespace WHERE n.nspname=? AND c.contype='f'").get(context.db.config.schema)).n>0);
   assert.deepEqual(await triggers(context.db), triggerNames);

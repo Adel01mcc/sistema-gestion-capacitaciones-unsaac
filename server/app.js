@@ -14,10 +14,11 @@ import { createSessionRouter } from './routes/sessions.js';
 import { createNotificationModule } from './notifications/composition.js';
 import { createNotificationRouter } from './routes/notifications.js';
 
-export function createApp({ db, secureCookies = false, rateLimitEnabled = true, notificationOptions, staticDirectory = fileURLToPath(new URL('../dist/', import.meta.url)) }) {
+export function createApp({ db, secureCookies = false, trustProxy = false, rateLimitEnabled = true, notificationOptions, staticDirectory = fileURLToPath(new URL('../dist/', import.meta.url)) }) {
   const app = express();
   const notifications = createNotificationModule(db, notificationOptions);
   app.disable('x-powered-by');
+  app.set('trust proxy', trustProxy);
   app.use((_req, res, next) => {
     res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin', 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'" });
     next();
@@ -31,6 +32,7 @@ export function createApp({ db, secureCookies = false, rateLimitEnabled = true, 
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'La ruta solicitada no existe en este incremento.')));
   if (existsSync(staticDirectory)) {
     app.use(express.static(staticDirectory, { index: false }));
+    app.use('/assets', (_req, res) => res.sendStatus(404));
     app.get('/{*path}', (_req, res) => res.sendFile('index.html', { root: staticDirectory }));
   }
   app.use(errorMiddleware);

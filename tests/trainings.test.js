@@ -167,10 +167,15 @@ test('HU-03/HU-04: fallo de auditoría devuelve 500 genérico y revierte alta y 
     const beforeCounts = await counts();
     const errors = [];
     t.mock.method(console, 'error', (...args) => errors.push(args));
-    await context.db.exec(`DELIMITER $$
-CREATE TRIGGER fail_training_audit BEFORE INSERT ON audit_log FOR EACH ROW
-BEGIN IF NEW.entity='training' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='fallo ficticio de auditoria'; END IF; END$$
-DELIMITER ;`);
+    await context.db.exec(`CREATE FUNCTION fail_training_audit_fn() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.entity='training' THEN
+    RAISE EXCEPTION 'fallo ficticio de auditoria';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER fail_training_audit BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION fail_training_audit_fn();`);
     try {
         for (const call of [create(trainingInput({ code: 'ROLLBACK-NUEVA' })), update(id, { ...input, title: 'Cambio que debe revertirse', status: 'programada' })]) {
             const response = await call.expect(500);
@@ -182,7 +187,7 @@ DELIMITER ;`);
         assert.equal((await context.db.prepare("SELECT COUNT(*) AS n FROM trainings WHERE code='ROLLBACK-NUEVA'").get()).n, 0);
     }
     finally {
-        await context.db.exec('DROP TRIGGER fail_training_audit');
+        await context.db.exec('DROP TRIGGER fail_training_audit ON audit_log; DROP FUNCTION fail_training_audit_fn();');
     }
     // La conexión sigue siendo utilizable después de los dos rollbacks.
     await update(id, { ...input, title: 'Edición posterior al fallo' }).expect(200);
@@ -204,7 +209,7 @@ test('HU-03/HU-04: búsqueda literal y paginación conservan data/meta y filtros
         assert.equal(typeof response.body.error.message, 'string');
     }
 });
-test('HU-04: actualización y auditoría persisten al cerrar y reabrir MariaDB y la aplicación', async () => {
+test('HU-04: actualización y auditoría persisten al cerrar y reabrir PostgreSQL y la aplicación', async () => {
     let db;
     try {
         db = await createTestDatabase();
@@ -221,7 +226,8 @@ test('HU-04: actualización y auditoría persisten al cerrar y reabrir MariaDB y
         assert.deepEqual(result.body.data, edited.body.data);
         const history = await db.prepare("SELECT action FROM audit_log WHERE entity='training' AND entity_id=? ORDER BY id").all(original.id);
         assert.deepEqual(history.map(row => row.action), ['create', 'update']);
-        assert.equal((await db.prepare('SELECT @@FOREIGN_KEY_CHECKS AS enabled').get()).enabled, 1);
+        await assert.rejects(db.prepare('UPDATE trainings SET responsible_id=999999 WHERE id=?').run(original.id), { code: '23503' });
+        assert.equal((await db.prepare('SELECT responsible_id FROM trainings WHERE id=?').get(original.id)).responsible_id, original.responsible_id);
     }
     finally {
         await db?.cleanup();
