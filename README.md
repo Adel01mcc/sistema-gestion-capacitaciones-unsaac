@@ -86,3 +86,20 @@ V2 propone participantes e instructores; V3, sesiones/asistencia/historial/evalu
 ## Segunda etapa de Franshesco (18/11/2026)
 
 [Analisis, arquitectura, pruebas y limites](docs/franshesco/README.md). Punto Inicio Fran: etiqueta local `punto-inicio-fran` en `98f8d5a`. Usuarios y autenticacion separan validacion, reglas y SQL; los servicios reciben colaboradores por inyeccion. Observer publica programacion/modificacion a una bandeja interna con eventos recuperables. Migracion aditiva 003; `npm run db:migrate` antes de iniciar la nueva version. No repita la semilla si ya tiene cuenta. [Guion para el profesor](docs/franshesco/GUION_PROFESOR.md).
+
+## Continuación Sprint2 de Adel — 13/12/2026
+
+Backend ampliado sobre la integración real99736e7 en feature/adel-refactor-backend.
+Gestión restringida de instructores, conteos reales y defensas de cupos, marcas,
+campañas opcionales y sesiones. Frontend y módulos de otros integrantes conservados.
+[Contratos](docs/CONTRATOS_API_ADEL_SPRINT2.md),
+[entrega y resultados](docs/evidencias/sprint2/adel/RESULTADOS_FINALES.md),
+[informe Overleaf/guion/preguntas](docs/latex/sprint2_adel/README.md).
+
+`npm.cmd run check` verifica133 pruebas backend y build en esta entrega local;
+la UI tiene14 casos previos conservados. No se publica una nueva versión ni se
+acredita CI remoto. La aplicación abre SQLite y aplica migraciones004–006:
+antes de usar una base previa, detener escritores y preparar respaldo consistente.
+Esta tarea solo migró bases de prueba aisladas. HU06/inscripción y HU08/asistencia
+siguen a cargo de Franshesco; estas APIs no se añaden aquí. Los supuestos
+comerciales y de sesiones requieren validación de negocio y revisión humana.

@@ -1,14 +1,14 @@
 import request from 'supertest';
-import { createDatabase } from '../server/db.js';
+import { createTestDatabase } from './database.js';
 import { createApp } from '../server/app.js';
 import { seedDemo } from '../server/seed.js';
 
 export const demoPassword = 'Pruebas-ficticias-2026!';
 export async function fixture(options = {}) {
-  const db = createDatabase(':memory:');
+  const db = await createTestDatabase();
   await seedDemo(db, demoPassword);
   const app = createApp({ db, rateLimitEnabled: false, ...options });
-  return { db, app, close: () => db.close() };
+  return { db, app, close: () => db.cleanup() };
 }
 export async function login(app, email = 'admin@demo.test', password = demoPassword) {
   const agent = request.agent(app);

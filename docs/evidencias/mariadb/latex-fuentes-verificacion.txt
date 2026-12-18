@@ -1,0 +1,8 @@
+﻿Fecha Lima: 2026-12-14
+Comando: node docs/evidencias/mariadb/verificar-latex-fuentes.mjs
+Capítulo incluido una vez, antes de resultados; entornos cerrados; 16 referencias públicas existentes.
+Comandos del documento presentes en package.json; no se leyeron archivos privados.
+Snapshot histórico SQLite: 106 copias coinciden con su manifiesto, sin comparar contra el código MariaDB activo.
+ZIP histórico SHA-256: 52b4ec9e322bbc584c012125de6269693d9e6416dc0dbd9ffcab4d98488b4370
+ExitCode: 0
+Límite: validación estática, sin compilación LaTeX ni inspección visual de un PDF.

@@ -278,3 +278,64 @@ por problema, solución, diseño y comprobación, con alcance parcial de HU-26 y
 contribuciones de compañeros diferenciadas. Las imágenes conservan sus rótulos
 históricos anteriores al commit; la entrega se identifica por el mensaje
 `Punto final fran 1`. No se acredita revisión humana ni integración por PR.
+
+## Sprint 2 de Adel — 13 de diciembre de 2026, America/Lima
+
+Base99736e7; rama feature/adel-refactor-backend. Todas las pruebas usan datos
+ficticios y bases aisladas (memoria o temporales en .verification), nunca la base
+de trabajo. No se aplicó db:migrate sobre esa base ni se leyó .env.
+
+| Comando real | Inicial | Final | Evidencia bajo docs/evidencias/sprint2/adel/ |
+|---|---|---|---|
+| npm.cmd test |96 aprobadas,0 fallos, exit 0 |133 aprobadas,0 fallos,0 omitidas dentro de check | inicial-test.txt/estado; final-check.txt/estado |
+| npm.cmd run build |Aprobado, exit 0 |Aprobado TypeScript/Vite dentro de check, exit 0 | inicial-build.txt/estado; final-check.txt |
+| npm.cmd run test:ui |14 aprobadas, exit 0 en reintento |14 aprobadas, exit 0 | inicial-ui-reintento.txt/estado; final-ui.txt/estado |
+| npm.cmd run check |Inicial test/build por separado |133+build, exit 0 | final-check.txt/estado |
+| node --test tests/commercial.test.js |RED: 404, esperado 201, exit 1 |11 aprobadas, exit 0 | catalogos-red.txt; catalogos-green.txt |
+| node --test instructores/cupos |RED de instructor: 404, exit 1 |17 nuevas +9Fran=26 aprobadas en revisión, exit 0 | tdd-instructor-red/green; instructores-cupos-revision.txt |
+| node --test tests/sprint2-sessions.test.js |RED: 404, esperado 201, exit 1 |5 aprobadas, exit 0 | tdd-sesiones-red/green.txt |
+| node --test sesiones-reglas/estados/migraciones |No existían |4 aprobadas, exit 0 | sesiones-estados-migraciones.txt |
+| Verificador de informe/copias/fragmentos |No existía informe individual |Fuentes verificadas, exit 0; no compilación | verificacion-informe-fuentes.txt |
+
+Se añadieron37 pruebas conservando las96previas:17 instructores/cupos,
+11 comerciales y9 sesiones/reglas/estados/migraciones. Las reglas unitarias aíslan
+capacidad, calendario/horarios, normalización comercial y revocación durante hash.
+CP03 verifica asignación real por API. CP04 ejecuta puerto y SQL, incluso dos
+workers/conexiones independientes compitiendo por último cupo; solo uno escribe.
+Las etiquetas201/409 del ensayo concurrente NO son respuestas HTTP: la API HU06
+corresponde a Franshesco y sigue pendiente. No se reclama cobertura completa.
+
+Se comprobaron FK, unicidad, preservación003→006, reapertura idempotente, relaciones,
+permisos/CSRF y rollback de escritura+auditoría. La matriz previa25 pares de
+estados y los casos UI de instructores inactivos permanecen intactos.
+
+Incidencias conservadas: primer intento de UI completó14 comprobaciones pero no terminó;
+se interrumpió con salida1. Reintento fuera aislamiento14 pass17.7 s/exit 0;
+finalUI14 pass17.0 s/exit 0. Esos tiempos son del runner, no latencias del producto.
+Primer check intermedio falló1/131 por no existir enrollments en el esquema
+histórico del ensayo003. Se corrigieron lecturas explícitas de ausencia de
+nuevas tablas, sin modificar pruebasFran ni ocultar otros errores. Salida
+regresion-primer-intento.txt/estado. RevisiónIA encontró perfil instructor no
+consultable y total del panel constante; ambas correcciones tienen dos pruebas.
+Revisión independiente revalidó esos hallazgos, sin sustituir revisión humana.
+
+Capturas inicial/final reales en imagenes/; originales v1 restauradas byte a byte
+desde99736e7, manifiestos capturas-inicial/final.json. No se inventaron capturas.
+TDD documenta RED→GREEN real de tres rutas faltantes; no se simula un REFACTOR
+separado ni se atribuye TDD al trabajo previo. La primera regresión y losRED
+confirman códigos de salida distintos de cero al fallar.
+
+ci.yml conservado:Node24, npm ci, npm run check; incluye tests/*.test.js y build,
+pero NO Playwright. Nota para Franshesco:coordinar incorporación del navegador
+y npm run test:ui en CI; no se sobrescribió su workflow ni se envió mensaje externo.
+No se publicó la rama ni se ejecutó Actions remoto. Sin nuevas dependencias,
+package.json y lockfile conservados; npm ci no se repitió innecesariamente sobre
+node_modules existente. No se acredita una instalación limpia nueva en CI.
+
+Sin pdflatex/xelatex/latexmk ni Poppler disponibles en el entorno consultado;
+informe autónomo Overleaf con231446 confirmado por usuario, sin PDF nuevo ni
+revisión visualPDF atribuida. Verificación de fuentes no equivale a compilación.
+[Resultados y límites completos](evidencias/sprint2/adel/RESULTADOS_FINALES.md),
+[contratos](CONTRATOS_API_ADEL_SPRINT2.md) e
+[informe](latex/sprint2_adel/README.md). Revisión humana, reglas provisionales e
+integración a main continúan pendientes según DoD.

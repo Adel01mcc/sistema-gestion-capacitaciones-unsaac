@@ -1,0 +1,14 @@
+[
+  {
+    "path": "docs/evidencias/v1-escritorio.png",
+    "evidence": "docs/evidencias/sprint2/adel/imagenes/inicial-v1-escritorio.png",
+    "restoredExactly": true,
+    "sha256": "83292075ca397a285b27783436cd7a0bf3c41ca67bcbb29c0dc3ed371d3e0ea5"
+  },
+  {
+    "path": "docs/evidencias/v1-movil.png",
+    "evidence": "docs/evidencias/sprint2/adel/imagenes/inicial-v1-movil.png",
+    "restoredExactly": true,
+    "sha256": "4f936c14a775eab9bd1ce01e315ad98fe051067adebe1d8f08b19c132d8d9f3d"
+  }
+]

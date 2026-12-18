@@ -1,0 +1,20 @@
+sequenceDiagram
+  participant F as Futuro módulo de inscripción de Franshesco
+  participant T as transaction(db,operation)
+  participant C as Regla de capacidad de Adel
+  participant D as SQLite
+  Note over F,D: Contrato de integración; no hay endpoint de inscripción en esta entrega
+  F->>T: Operación síncrona de inscripción
+  T->>D: BEGIN IMMEDIATE
+  F->>C: Consultar capacidad / comprobar disponibilidad
+  C->>D: COUNT de enrollments status=inscrito
+  C-->>F: Disponible o conflicto
+  alt Hay cupo
+    F->>D: INSERT enrollments
+    D->>D: Trigger vuelve a comprobar capacidad
+    F->>D: Auditoría del módulo responsable
+    T->>D: COMMIT
+  else Cupo completo o error
+    T->>D: ROLLBACK
+    Note over F,D: CP-04 comprueba rechazo y conservación de datos
+  end

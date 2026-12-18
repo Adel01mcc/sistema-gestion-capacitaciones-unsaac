@@ -1,0 +1,5 @@
+﻿pdflatex : no encontrado en PATH
+xelatex : no encontrado en PATH
+latexmk : no encontrado en PATH
+pdftoppm : no encontrado en PATH
+pdfinfo : no encontrado en PATH

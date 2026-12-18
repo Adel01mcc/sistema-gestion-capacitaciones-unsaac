@@ -6,7 +6,7 @@ import { createUserRepository } from '../server/repositories/user-repository.js'
 import { verifyPassword } from '../server/auth/credentials.js';
 import { fixture, login, userInput } from './helpers.js';
 
-test('Fran/SRP-DIP: alta con colaboradores inyectados, sin SQLite ni Express', async () => {
+test('Fran/SRP-DIP: alta con colaboradores inyectados, sin PostgreSQL ni Express', async () => {
   const records = new Map();
   const audit = [];
   const users = {
@@ -39,9 +39,9 @@ test('Fran/permisos: revocar roles.manage durante el hash protege también una e
   await assert.rejects(service.update(2, input, 1), { status: 403 });
 });
 
-test('Fran/permisos: llamar al servicio de roles directamente también exige autorización', () => {
+test('Fran/permisos: llamar al servicio de roles directamente también exige autorización', async () => {
   const service = createRoleService({ roles: { permissions: () => [{ code: 'learning.view' }] }, users: { find: () => ({ active: true, permissions: [] }) }, runInTransaction: fn => fn(), writeAudit() {} });
-  assert.throws(() => service.update(2, { name: 'Intento', permissions: ['learning.view'] }, 8), { status: 403 });
+  await assert.rejects(service.update(2, { name: 'Intento', permissions: ['learning.view'] }, 8), { status: 403 });
 });
 
 test('Fran/usuarios: dos altas simultáneas del mismo correo crean una sola cuenta', async () => {
@@ -51,40 +51,48 @@ test('Fran/usuarios: dos altas simultáneas del mismo correo crean una sola cuen
     const create = () => admin.agent.post('/api/users').set('X-CSRF-Token', admin.csrf).send(userInput({ email: 'simultanea@demo.test', document: null }));
     const results = await Promise.all([create(), create()]);
     assert.deepEqual(results.map(result => result.status).sort(), [201, 409]);
-    assert.equal(context.db.prepare("SELECT COUNT(*) AS n FROM users WHERE email='simultanea@demo.test'").get().n, 1);
-    assert.equal(context.db.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE entity='user' AND action='create'").get().n, 5);
+    assert.equal((await context.db.prepare("SELECT COUNT(*) AS n FROM users WHERE email='simultanea@demo.test'").get()).n, 1);
+    assert.equal((await context.db.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE entity='user' AND action='create'").get()).n, 5);
     assert.equal(JSON.stringify(results[0].body).includes('password_hash'), false);
-  } finally { context.close(); }
+  } finally { await context.close(); }
 });
 
 test('Fran/usuarios: fallo de auditoría revierte perfil, roles y nueva cuenta', async () => {
   const context = await fixture();
   try {
     const admin = await login(context.app);
-    context.db.exec("CREATE TRIGGER fail_user_audit BEFORE INSERT ON audit_log WHEN NEW.entity='user' AND NEW.action='create' BEGIN SELECT RAISE(ABORT,'fallo de prueba'); END");
+    await context.db.exec(`CREATE FUNCTION fail_user_audit_fn() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        IF NEW.entity='user' AND NEW.action='create' THEN
+          RAISE EXCEPTION 'fallo de prueba';
+        END IF;
+        RETURN NEW;
+      END;
+      $$;
+      CREATE TRIGGER fail_user_audit BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION fail_user_audit_fn();`);
     const original = console.error; console.error = () => {};
     try {
       const result = await admin.agent.post('/api/users').set('X-CSRF-Token', admin.csrf).send(userInput()).expect(500);
       assert.equal(result.body.error.fields, undefined);
       assert.equal(JSON.stringify(result.body).includes('fallo de prueba'), false);
     } finally { console.error = original; }
-    assert.equal(context.db.prepare('SELECT COUNT(*) AS n FROM users').get().n, 4);
-    assert.equal(context.db.prepare('SELECT COUNT(*) AS n FROM user_roles').get().n, 4);
-  } finally { context.close(); }
+    assert.equal((await context.db.prepare('SELECT COUNT(*) AS n FROM users').get()).n, 4);
+    assert.equal((await context.db.prepare('SELECT COUNT(*) AS n FROM user_roles').get()).n, 4);
+  } finally { await context.close(); }
 });
 
 test('Fran/rendimiento: 400 personas, página de 100 con cuatro SELECT y permisos sin duplicar', async () => {
   const context = await fixture();
   try {
-    const hash = context.db.prepare('SELECT password_hash FROM users WHERE id=1').get().password_hash;
+    const hash = (await context.db.prepare('SELECT password_hash FROM users WHERE id=1').get()).password_hash;
     const insert = context.db.prepare("INSERT INTO users(first_name,last_name,email,password_hash,created_at,updated_at) VALUES ('Persona','Prueba',?,?, '2026-01-01','2026-01-01')");
     for (let i = 0; i < 400; i++) {
-      const id = Number(insert.run(`persona${i}@demo.test`, hash).lastInsertRowid);
-      context.db.prepare("INSERT INTO user_roles(user_id,role_id) SELECT ?,id FROM roles WHERE code IN ('instructor','participante')").run(id);
+      const id = Number((await insert.run(`persona${i}@demo.test`, hash)).lastInsertRowid);
+      await context.db.prepare("INSERT INTO user_roles(user_id,role_id) SELECT ?,id FROM roles WHERE code IN ('instructor','participante')").run(id);
     }
     let selects = 0;
     const repository = createUserRepository({ prepare(sql) { if (/^SELECT/i.test(sql)) selects++; return context.db.prepare(sql); } });
-    const result = repository.search({ search: '', page: 1, pageSize: 100 });
+    const result = await repository.search({ search: '', page: 1, pageSize: 100 });
     assert.equal(result.total, 404);
     assert.equal(result.rows.length, 100);
     assert.equal(selects, 4);
@@ -94,7 +102,24 @@ test('Fran/rendimiento: 400 personas, página de 100 con cuatro SELECT y permiso
     }
     const multiRole = result.rows.find(row => row.roles.length === 2);
     assert.deepEqual(multiRole.roles, ['instructor', 'participante']);
-  } finally { context.close(); }
+  } finally { await context.close(); }
+});
+
+test('Fran/administración: dos desactivaciones simultáneas conservan un administrador activo', async () => {
+  const context = await fixture();
+  try {
+    const first = await login(context.app);
+    await first.agent.post('/api/users').set('X-CSRF-Token', first.csrf).send(userInput({ email: 'otro-admin@demo.test', document: null, roles: ['administrador'] })).expect(201);
+    const second = await login(context.app, 'otro-admin@demo.test');
+    const deactivate = actor => {
+      const { first_name, last_name, email, document, department, specialty } = actor.user;
+      return actor.agent.put(`/api/users/${actor.user.id}`).set('X-CSRF-Token', actor.csrf).send({ first_name, last_name, email, document, department, specialty, active: false });
+    };
+    const results = await Promise.all([deactivate(first), deactivate(second)]);
+    assert.deepEqual(results.map(result => result.status).sort(), [200, 409]);
+    const remaining = (await context.db.prepare("SELECT COUNT(*) AS n FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE u.active=1 AND r.code='administrador'").get()).n;
+    assert.equal(remaining, 1);
+  } finally { await context.close(); }
 });
 
 test('Fran/auth: hashes malformados se rechazan de forma controlada', async () => {

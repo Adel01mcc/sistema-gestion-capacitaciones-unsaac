@@ -7,6 +7,9 @@ import { csrfMiddleware, requireAuth, sessionMiddleware } from './security.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createUserRouter } from './routes/users.js';
 import { createTrainingRouter } from './routes/trainings.js';
+import { createInstructorRouter } from './routes/instructors.js';
+import { createCommercialRouter } from './routes/commercial.js';
+import { createSessionRouter } from './routes/sessions.js';
 
 import { createNotificationModule } from './notifications/composition.js';
 import { createNotificationRouter } from './routes/notifications.js';
@@ -21,10 +24,10 @@ export function createApp({ db, secureCookies = false, rateLimitEnabled = true, 
   });
   app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.use('/api', express.json({ limit: '64kb' }), sessionMiddleware(db), csrfMiddleware);
-  app.get('/api/health', (_req, res) => { db.prepare('SELECT 1').get(); res.json({ data: { status: 'ok', database: 'sqlite', version: 'v1-working-increment' } }); });
+  app.get('/api/health', async (_req, res) => { await db.prepare('SELECT 1').get(); res.json({ data: { status: 'ok', database: 'postgresql', version: 'v1-working-increment' } }); });
   app.use('/api', createAuthRouter(db, { secureCookies, rateLimitEnabled }));
   app.get('/api/config', requireAuth, (_req, res) => res.json({ data: { trainingStatuses: TRAINING_STATUSES, modalities: MODALITIES, attendanceStatuses: ATTENDANCE_STATUSES, gradeMin: GRADE_MIN, gradeMax: GRADE_MAX, passingGrade: PASSING_GRADE, minAttendance: MIN_ATTENDANCE } }));
-  app.use('/api', createTrainingRouter(db, { events: notifications.events }), createUserRouter(db), createNotificationRouter(notifications));
+  app.use('/api', createTrainingRouter(db, { events: notifications.events }), createUserRouter(db), createInstructorRouter(db), createCommercialRouter(db), createSessionRouter(db), createNotificationRouter(notifications));
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'La ruta solicitada no existe en este incremento.')));
   if (existsSync(staticDirectory)) {
     app.use(express.static(staticDirectory, { index: false }));

@@ -1,0 +1,3 @@
+﻿Fecha Lima: 2026-12-14
+Comando: node --test --test-concurrency=1 tests/training-migration.test.js tests/persistence.test.js tests/sprint2-migrations.test.js
+ExitCode: 1
