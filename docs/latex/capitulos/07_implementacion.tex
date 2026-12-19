@@ -93,8 +93,15 @@ Las figuras se obtuvieron con Chrome y Playwright ejecutando la aplicación y su
   \IfFileExists{../evidencias/v1-escritorio.png}{\includegraphics[width=\linewidth]{../evidencias/v1-escritorio.png}}{\IfFileExists{imagenes/v1-escritorio.png}{\includegraphics[width=\linewidth]{imagenes/v1-escritorio.png}}{Captura de escritorio no disponible en esta copia.}}
   \caption{Panel real de demostración en escritorio.}
 \end{figure}
+
 \begin{figure}[htbp]
   \centering
   \IfFileExists{../evidencias/v1-movil.png}{\includegraphics[height=14cm,keepaspectratio]{../evidencias/v1-movil.png}}{\IfFileExists{imagenes/v1-movil.png}{\includegraphics[height=14cm,keepaspectratio]{imagenes/v1-movil.png}}{Captura móvil no disponible en esta copia.}}
   \caption{Panel real de demostración en un viewport móvil.}
 \end{figure}
+
+\section{Frontend de Daniela en Sprint 2}
+
+HU-05 y HU-17 enlazan capacitaciones con perfiles de instructor activos y separan la asignación del mantenimiento de perfiles. HU-19 presenta el conteo de inscritos y los cupos calculados por la API. HU-15 consulta el estado persistido con el alcance del actor. HU-20 y HU-21 comparten búsqueda, paginación y asociación con capacitaciones. HU-28 consulta y registra sesiones desde el detalle.
+
+La interfaz prepara los datos en módulos TypeScript. Los servicios conservan la validación definitiva, la autorización y la persistencia. Campañas y sesiones tienen el conjunto de operaciones de sus rutas vigentes. La matriz de aceptación y las dependencias pendientes se documentan en \path{docs/AUDITORIA_FRONTEND_DANIELA_SPRINT2.md}.
