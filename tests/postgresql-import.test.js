@@ -5,12 +5,12 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { PERMISSIONS, ROLES } from '../server/constants.js';
-import { importSqliteIntoMariaDb, importTables } from '../server/import-sqlite.js';
+import { importSqliteIntoPostgres, importTables } from '../server/import-sqlite.js';
 import { createTestDatabase } from './database.js';
 
 function sourceFixture(t, { invalid = false } = {}) {
   const base = resolve('.verification'); mkdirSync(base, { recursive: true });
-  const directory = mkdtempSync(join(base, 'mariadb-import-'));
+  const directory = mkdtempSync(join(base, 'postgresql-import-'));
   const path = join(directory, 'legacy-fictional.sqlite');
   const source = new DatabaseSync(path);
   source.exec('PRAGMA foreign_keys=ON');
@@ -44,28 +44,28 @@ function sourceFixture(t, { invalid = false } = {}) {
   return { path, rows, hash, beforeHash };
 }
 
-test('AD76 MariaDB: importar SQLite conserva IDs, claves, estados cerrados, sesiones, roles personalizados e historia sin alterar fuente', async t => {
+test('AD76 PostgreSQL: importar SQLite conserva IDs, claves, estados cerrados, sesiones, roles personalizados e historia sin alterar fuente', async t => {
   const source = sourceFixture(t);
   const db = await createTestDatabase(); t.after(() => db.cleanup());
-  const counts = await importSqliteIntoMariaDb(source.path, db);
+  const counts = await importSqliteIntoPostgres(source.path, db);
   assert.equal(counts.users, 1);
   assert.equal(counts.training_sessions, 1);
   for (const table of importTables) {
-    const rows = await db.prepare(`SELECT * FROM \`${table}\` ${table === 'audit_log' ? "WHERE action<>'import_sqlite'" : ''} ORDER BY 1,2`).all();
+    const rows = await db.prepare(`SELECT * FROM "${table}" ${table === 'audit_log' ? "WHERE action<>'import_sqlite'" : ''} ORDER BY 1,2`).all();
     assert.deepEqual(rows, source.rows[table], `Se conserva ${table}.`);
   }
   assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action='import_sqlite'").get()).n, 1);
   assert.equal(source.hash(), source.beforeHash);
-  await assert.rejects(importSqliteIntoMariaDb(source.path, db), /ya contiene registros/);
+  await assert.rejects(importSqliteIntoPostgres(source.path, db), /ya contiene registros/);
   assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM users').get()).n, 1);
 });
 
-test('AD76 MariaDB: fuente incompatible provoca rollback completo; conserva bootstrap y archivo original', async t => {
+test('AD76 PostgreSQL: fuente incompatible provoca rollback completo; conserva bootstrap y archivo original', async t => {
   const source = sourceFixture(t, { invalid: true });
   const db = await createTestDatabase(); t.after(() => db.cleanup());
   const rolesBefore = await db.prepare('SELECT * FROM roles ORDER BY id').all();
   const permissionsBefore = await db.prepare('SELECT * FROM role_permissions ORDER BY role_id,permission_code').all();
-  await assert.rejects(importSqliteIntoMariaDb(source.path, db));
+  await assert.rejects(importSqliteIntoPostgres(source.path, db));
   assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM users').get()).n, 0);
   assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM trainings').get()).n, 0);
   assert.deepEqual(await db.prepare('SELECT * FROM roles ORDER BY id').all(), rolesBefore);

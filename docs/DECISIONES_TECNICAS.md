@@ -327,3 +327,33 @@ Fecha de elaboración: 2026-11-12, America/Lima. Las decisiones de implementaci�
 - Respaldo consistente y coordinación de versiones antes de aplicar a base compartida.
   No se ofrece down automático que borre datos nuevos. Detalle/diccionario/diagramas:
   docs/evidencias/sprint2/adel/ARQUITECTURA_Y_DATOS.md.
+
+## ADR-PG-2026-12-17 — PostgreSQL en Supabase y contrato de integración
+
+- Decisión explícita del usuario del17/12: sustituir MariaDB por PostgreSQL y
+  preparar Supabase. El equipo creará el correo Google y el proyecto; esta tarea
+  no crea cuentas externas ni inventa credenciales o un administrador de empresa.
+- Alternativas: mantener MariaDB (descartado por la nueva decisión), volver a
+  SQLite (no corresponde al objetivo), conectar React directamente a Data API
+  (exigiría cambiar autenticación y políticas), conservar Express y SQL PostgreSQL.
+- Se conserva el contrato frontend/API, auth con cookie HttpOnly y CSRF. El
+  backend usa pg8.23.1, async/await, un cliente por transacción y esquema privado.
+  DATABASE_URL tiene prioridad y las conexiones remotas exigen TLS verificado.
+- 001_schema/002_integrity de PostgreSQL reemplazan las migraciones activas.
+  DDL y checksum son transaccionales; bloqueo asesor evita migradores simultáneos.
+  Los triggers usan bloqueo del padre y READ COMMITTED; un escritor con snapshot
+  incompatible falla cerrado. Se preservan las reglas y responsabilidades de HU.
+- SQL permite identidad, FK, CHECK, índicesLOWER y RLS. El backend propietario
+  mantiene autorización por usuario; no se entregan credenciales al navegador.
+- db:admin crea solamente la primera cuenta administradora usando los campos de
+  src/Users.tsx. Reutiliza hashing, validación y auditoría; serializa inicializaciones
+  concurrentes. La cuenta del proveedor no otorga roles de la aplicación.
+- CI ahora prepara PostgreSQL efímero, pruebas/build y Playwright; no usa el
+  proyecto Supabase compartido ni sus secretos. Actions remoto no ejecutado aquí.
+- Pruebas locales reales:153 backend+build y14UI, salida0. Evidencia íntegra en
+  docs/evidencias/postgresql/. Revisión humana y conexión cloud pendientes.
+- SQLite solo puede ser fuente explícita de importación, con archivo intacto y
+  destino vacío. Las secuencias PostgreSQL se ajustan tras IDs importados. Los
+  archivos/evidencias de motores anteriores se conservan fechados como antecedentes.
+- Guías operativas y de documentación: SUPABASE_POSTGRESQL.md y
+  PRUEBAS_INTEGRACION_CONTINUA.md. No hay commits, push o merge nuevos.

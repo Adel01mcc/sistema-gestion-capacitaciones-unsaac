@@ -93,3 +93,19 @@ Se incorporó el conector \texttt{mariadb} 3.5.5, acceso asíncrono en las capas
 Prueba focal real de migraciones/persistencia: once aprobadas, cero fallos y salida cero; CP-04: dos casos seleccionados aprobados. El caso de snapshot \texttt{REPEATABLE READ} está incluido en las once. La herramienta de importación aprobó dos ensayos ficticios con fuente de lectura, IDs/estados/personalizaciones conservados y rollback completo ante incompatibilidad. No se acredita una importación de datos reales; no se encontró la fuente en la ubicación predeterminada y la posible configuración privada se comprueba por separado.
 
 Las salidas y los resultados conjuntos se conservan en \path{docs/evidencias/mariadb/}. El capítulo \path{capitulos/09_migracion_mariadb.tex} y \path{docs/MIGRACION_MARIADB.md} describen código, comandos, archivos privados de configuración e importación. Las cifras globales de backend, build y navegador requieren su comprobación final; no se reutilizan las del día anterior. Sin PDF nuevo ni revisión visual por falta de compilador, y sin revisión humana o integración acreditadas por esta anotación.
+
+\subsection{Decisión vigente: PostgreSQL y preparación para Supabase, 17/12/2026}
+El usuario sustituyó MariaDB por PostgreSQL y reservó al equipo la creación del
+correo/cuenta/proyecto de Supabase. Se conservaron cambios anteriores y el
+frontend. El backend usa \texttt{pg}, SQL parametrizado y transacciones sobre
+una conexión. Se añadió esquema privado con RLS, migraciones DDL atómicas y
+alta inicial de administrador conforme a Usuarios/Login del frontend.
+
+Verificación local real: 153 pruebas backend, build correcto y 14 casos
+Playwright aprobados, sin fallos; códigos de salida cero. Base PostgreSQL 17.12
+aislada con datos ficticios. Workflow actualizado para PostgreSQL, pruebas y
+navegador, sin ejecución remota atribuida. Guías y evidencias en
+\path{docs/SUPABASE_POSTGRESQL.md},
+\path{docs/PRUEBAS_INTEGRACION_CONTINUA.md} y
+\path{docs/evidencias/postgresql/}. Cuenta cloud y administrador real pendientes
+de configuración por el equipo; no se publicaron commits ni cambios a main.

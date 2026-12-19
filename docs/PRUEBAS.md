@@ -339,3 +339,34 @@ revisión visualPDF atribuida. Verificación de fuentes no equivale a compilaci�
 [contratos](CONTRATOS_API_ADEL_SPRINT2.md) e
 [informe](latex/sprint2_adel/README.md). Revisión humana, reglas provisionales e
 integración a main continúan pendientes según DoD.
+
+## PostgreSQL / Supabase — verificación local del17/12/2026
+
+El cambio de motor preserva las intenciones de las pruebas anteriores y adapta
+SQL, migraciones y transacciones al motor real. Se añadieron comprobaciones de
+TLS/precedencia de DATABASE_URL, esquema privado/RLS y alta inicial de administrador.
+
+| Control | Resultado real | Evidencia en docs/evidencias/postgresql |
+|---|---|---|
+| npm.cmd run check |153 aprobadas,0 fallos,0 omitidas; TypeScript/Vite correctos;exit0 | final-check-first.txt y estado |
+| npm.cmd run test:ui |14 aprobadas en Chrome;exit0 | final-ui.txt y estado |
+| Grupo usuarios/auth/core |31 aprobadas;exit0 | identity-core-check.txt |
+| Grupo catálogos/cupos |19 aprobadas;exit0 | domain-first.txt |
+| Grupo administrador/migraciones |14 aprobadas;exit0 | admin-migrations-first.txt |
+
+Entorno:PostgreSQL17.12 real en127.0.0.1:55432; esquemas ficticios de una base
+paz_sur_tests separada. Ningún control usa el proyecto Supabase o datos de Paz Sur.
+Las capturas nuevas están en imagenes/ y las históricas se conservaron intactas.
+Los tiempos indicados son del runner, no latencia de aplicación.
+
+Casos adicionales: rollback después deawait, dos transacciones con clientes
+independientes, dos desactivaciones de administradores, doble reintento de outbox,
+último cupo concurrente, FK/CHECK, preservación/reapertura, checksum, rollback de
+DDL, parámetros SQL y secuencias al importar. db:admin se probó con datos ficticios:
+login y acceso a usuarios/roles, errores de validación y dos altas paralelas con
+una sola cuenta resultante. No se creó un administrador real sin sus datos.
+
+El workflow configura PostgreSQL17.12, npmci, check e instalación/ejecución de
+Chrome/Playwright, con artefactos. No hay una ejecución remota nueva acreditada;
+registrar runURL/commit/revisor al publicarse con autorización. Guía:
+[PRUEBAS_INTEGRACION_CONTINUA.md](PRUEBAS_INTEGRACION_CONTINUA.md).

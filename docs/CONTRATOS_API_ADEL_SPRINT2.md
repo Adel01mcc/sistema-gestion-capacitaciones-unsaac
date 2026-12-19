@@ -1,5 +1,11 @@
 # Contratos API de Adel — Sprint 2
 
+**Actualización17/12/2026:** el backend mantiene estos contratos sobre PostgreSQL,
+preparado para Supabase. Las referencias SQLite siguientes describen su base
+histórica; el SQL activo está en `server/migrations/postgresql/`. Inicialización
+del administrador conforme al frontend: `npm run db:admin` por consola de
+servidor, sin ruta pública nueva. Ver [guía vigente](SUPABASE_POSTGRESQL.md).
+
 Fecha: **13/12/2026, America/Lima**. Base anterior `99736e7`; rama
 `feature/adel-refactor-backend`. Describe rutas ejecutables de esta entrega local.
 Las claves AD proceden del encargo, sin consulta ni cambios a Jira.

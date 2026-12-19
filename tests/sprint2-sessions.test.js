@@ -76,10 +76,9 @@ test('HU28: auditoría y sesión revierten juntas ante error; restricciones SQL 
     t.after(context.close);
     const { agent, csrf } = await login(context.app);
     const training = (await agent.post('/api/trainings').set('X-CSRF-Token', csrf).send(trainingInput()).expect(201)).body.data;
-    await context.db.exec(`DELIMITER $$
-CREATE TRIGGER fail_session_audit BEFORE INSERT ON audit_log FOR EACH ROW
-BEGIN IF NEW.entity='training_session' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='fallo ficticio de auditoría'; END IF; END$$
-DELIMITER ;`);
+    await context.db.exec(`CREATE FUNCTION fail_session_audit_fn() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN IF NEW.entity='training_session' THEN RAISE EXCEPTION 'fallo ficticio de auditoría'; END IF; RETURN NEW; END; $$;
+CREATE TRIGGER fail_session_audit BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION fail_session_audit_fn();`);
     await agent.post(`/api/trainings/${training.id}/sessions`).set('X-CSRF-Token', csrf)
         .send({ date: training.start_date, title: 'Se revierte' }).expect(500);
     assert.equal((await context.db.prepare('SELECT count(*) AS n FROM training_sessions').get()).n, 0);
@@ -89,5 +88,5 @@ DELIMITER ;`);
     }
     await insert.run(training.id, training.start_date, 'Válida', '09:00', '10:00', '2026-12-13T00:00:00Z');
     await assert.rejects(async () => await context.db.prepare("UPDATE trainings SET end_time='09:30' WHERE id=?").run(training.id), /sesiones/);
-    assert.equal((await context.db.prepare('SELECT @@FOREIGN_KEY_CHECKS AS enabled').get()).enabled, 1);
+    await assert.rejects(insert.run(999999,'2027-01-20','Padre inexistente','09:00','10:00','2026-12-17'),{ code:'23503' });
 });

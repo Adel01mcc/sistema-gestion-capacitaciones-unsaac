@@ -151,3 +151,23 @@ tras reintento; resultado final en evidencia final-ui. La primera regresión fal
 por una lectura nueva sobre esquema anterior; se corrigió código sin cambiar
 pruebasFran. CP04 no es una prueba HTTP de inscripción inexistente. Fuentes y
 salidas completas en evidencias/sprint2/adel; límites de DoD se mantienen.
+
+## PostgreSQL y Supabase — trazabilidad del 17/12/2026
+
+| HU/tarea | Criterio/comportamiento | Fuente actual | API/comando | Prueba y evidencia |
+|---|---|---|---|---|
+| AD76 | Sustituir motor sin duplicar negocio | server/db.js, migrations/postgresql, repositorios | db:migrate; API conservada | 153 casos + build, final-check-first.txt |
+| HU01/02/16 | Alta inicial con campos frontend, rol protegido y login | bootstrap-admin.js, user-management; src/Users.tsx/App.tsx | db:admin; auth/login, users, roles | bootstrap-admin.test.js; admin-migrations-first.txt |
+| HU05/17 | Identidad instructor y elegibilidad conservadas | instructor/training services y repositorios | instructors, trainings | Regresión PostgreSQL y UI14 |
+| HU19 | Conteo/cupo/reducción/concurrencia | capacity-service, locks y triggers PG | Contrato SQL/servicio; HU06 HTTP pendiente | CP04 y dos conexiones, domain-first.txt |
+| HU20/21 | Catálogos y relaciones opcionales | commercial service/repository, esquema PG | brands, campaigns y relaciones | 19 focales de dominio, domain-first.txt |
+| HU28 | Sesión persistida/intervalos/historia | session service/repository y funciones PG | trainings/:id/sessions | Suite global y tests de migración |
+| HU15 | Estados/filtros/matriz25 pares preservados | TRANSITIONS, training-service | GET/PUT trainings | tests/trainings y UI terminales |
+| RNF seguridad | TLS, esquema privado/RLS, parámetros y alcance | db.js, SQL001/002, tests/database | DATABASE_URL solo en backend | postgresql-config/core, privacidad |
+| CI | Base efímera, test/build/navegador | .github/workflows/ci.yml | check, test:ui | Local153 +14 aprobados; run remoto pendiente |
+
+Resultados locales del 17/12 sobre PostgreSQL17.12 real con datos ficticios.
+No existe aprobación remota de Actions ni conexión Supabase acreditada todavía.
+Evidencias: docs/evidencias/postgresql/. Cuenta/proyecto y datos del administrador
+por el equipo; revisión humana e integración por PR siguen pendientes. Guía:
+PRUEBAS_INTEGRACION_CONTINUA.md. No se hicieron commits, push ni merge nuevos.

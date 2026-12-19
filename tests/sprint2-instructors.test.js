@@ -96,10 +96,9 @@ test('AD-51/HU-17: fallo de auditoría revierte alta y edición; no revela error
         const input = userInput({ roles: ['instructor'], email: 'instructor@demo.test', document: null });
         const before = await context.db.prepare('SELECT * FROM users ORDER BY id').all();
         const rolesBefore = await context.db.prepare('SELECT * FROM user_roles ORDER BY user_id,role_id').all();
-        await context.db.exec(`DELIMITER $$
-CREATE TRIGGER fail_instructor_audit BEFORE INSERT ON audit_log FOR EACH ROW
-BEGIN IF NEW.entity='instructor' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='fallo ficticio'; END IF; END$$
-DELIMITER ;`);
+        await context.db.exec(`CREATE FUNCTION fail_instructor_audit_fn() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN IF NEW.entity='instructor' THEN RAISE EXCEPTION 'fallo ficticio'; END IF; RETURN NEW; END; $$;
+CREATE TRIGGER fail_instructor_audit BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION fail_instructor_audit_fn();`);
         t.mock.method(console, 'error', () => { });
         for (const operation of [
             actor.agent.post('/api/instructors').set('X-CSRF-Token', actor.csrf).send({ ...input, email: 'fallo@demo.test' }),

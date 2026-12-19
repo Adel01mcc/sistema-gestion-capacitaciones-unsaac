@@ -1,5 +1,24 @@
 # Arquitectura del Sistema de Gestión de Capacitaciones
 
+## Estado vigente — 17/12/2026: PostgreSQL preparado para Supabase
+
+React/TypeScript/Vite → Express `/api` → servicios/repositorios asíncronos →
+PostgreSQL con `pg`. Se conserva el monolito por capas, cookie HttpOnly, CSRF,
+permisos y alcance en servidor. La base alojable en Supabase usa un esquema
+privado `paz_sur`, RLS y permisos públicos revocados. La cuenta del proveedor
+y el usuario administrador de Paz Sur se gestionan por separado.
+
+`server/db.js` conserva una conexión por transacción mediante AsyncLocalStorage;
+DDL, versión y checksum son atómicos. Las fuentes SQL activas están en
+`server/migrations/postgresql/`; cupos y sesiones se protegen con bloqueos del
+padre y funciones PL/pgSQL. Las pruebas usan PostgreSQL real aislado.
+
+[Arquitectura actual editable](diagramas/arquitectura_postgresql.mmd),
+[configuración y límites](SUPABASE_POSTGRESQL.md) y
+[documentación de CI](PRUEBAS_INTEGRACION_CONTINUA.md).
+Los apartados fechados anteriores que siguen conservan las decisiones históricas
+de V1 y etapas previas; sus motores no describen la configuración operativa actual.
+
 Fecha de referencia: **2026-11-12, America/Lima**. Este documento distingue el incremento V1 de los módulos candidatos. No representa una aprobación del cliente ni una revisión humana ya realizada.
 
 ## 1. Punto de partida y alcance

@@ -1,4 +1,4 @@
-name: Verificación de Paz Sur con MariaDB
+name: Integración continua de Paz Sur con PostgreSQL
 on:
   push:
   pull_request:
@@ -8,23 +8,26 @@ jobs:
   check:
     runs-on: ubuntu-latest
     services:
-      mariadb:
-        image: mariadb:11.4.14
+      postgres:
+        image: postgres:17.12
         env:
           # Credencial ficticia de una instancia efímera exclusiva de CI.
-          MARIADB_ROOT_PASSWORD: ci-ficticia-paz-sur-2026
+          POSTGRES_USER: paz_sur_test
+          POSTGRES_PASSWORD: ci-ficticia-paz-sur-2026
+          POSTGRES_DB: paz_sur_tests
         ports:
-          - 3307:3306
+          - 5432:5432
         options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-cmd="pg_isready -U paz_sur_test -d paz_sur_tests"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
     env:
-      MARIADB_TEST_HOST: 127.0.0.1
-      MARIADB_TEST_PORT: 3307
-      MARIADB_TEST_USER: root
-      MARIADB_TEST_PASSWORD: ci-ficticia-paz-sur-2026
+      PG_TEST_HOST: 127.0.0.1
+      PG_TEST_PORT: 5432
+      PG_TEST_USER: paz_sur_test
+      PG_TEST_PASSWORD: ci-ficticia-paz-sur-2026
+      PG_TEST_DATABASE: paz_sur_tests
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,3 +36,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: npx playwright install --with-deps chrome
+      - run: npm run test:ui
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencias-pruebas-postgresql
+          path: |
+            .verification/playwright/
+            docs/evidencias/v1-escritorio.png
+            docs/evidencias/v1-movil.png
+          if-no-files-found: ignore

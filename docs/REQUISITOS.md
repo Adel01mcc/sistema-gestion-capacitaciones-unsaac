@@ -1,5 +1,12 @@
 # Requisitos del Sistema de Gestión de Capacitaciones
 
+**Decisión vigente17/12/2026:** PostgreSQL preparado para Supabase reemplaza las
+alternativas de motor anteriores. El equipo creará el correo/cuenta/proyecto y
+aportará los datos reales del administrador. El alta inicial respeta los campos
+del frontend, seguido de login y gestión de usuarios/roles. Las reglas de negocio
+y la DoD no se consideran validadas por este cambio técnico. Las menciones
+históricas de SQLite/MariaDB en este documento quedan como antecedentes.
+
 Fecha de elaboración: **2026-11-12, America/Lima**. Fuente: solicitud del usuario
 y contrato del repositorio. Cliente de referencia: Paz Sur, Cusco. No se ha
 realizado una entrevista con el cliente ni una consulta a Jira en esta sesión.

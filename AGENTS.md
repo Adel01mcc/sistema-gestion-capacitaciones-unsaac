@@ -20,10 +20,12 @@ su alcance y documenta la decisión.
 
 - Mantén React + TypeScript + Vite en `src/`, Express en `server/`, servicios de
   negocio separados de rutas y acceso SQL parametrizado. Desde la solicitud del
-  14/12/2026, MariaDB 11.4 con InnoDB y el conector oficial `mariadb` es el motor
-  de toda la aplicación. Usa async/await y una sola conexión por transacción.
-  SQLite solo permanece como antecedente y fuente de una importación explícita;
-  no se usa como motor alternativo de la aplicación ni de sus fixtures activas.
+  17/12/2026, PostgreSQL alojable en Supabase y el conector `pg` son la decisión
+  vigente, que sustituye MariaDB. Usa async/await y una sola conexión por
+  transacción. Las pruebas usan PostgreSQL aislado, nunca el proyecto compartido.
+  SQLite y MariaDB permanecen como antecedentes; SQLite solo puede ser fuente
+  de importación explícita. Conserva la autorización de Express y el contrato
+  del frontend; la cuenta del proveedor y el administrador de Paz Sur son distintos.
 - Respeta el contrato de API de misma procedencia `/api`, su autorización en el
   servidor, sesiones con cookie HttpOnly y protección CSRF de las mutaciones.
 - Relaciona cada cambio con una HU o tarea técnica. Implementa el incremento
