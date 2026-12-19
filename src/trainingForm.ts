@@ -1,5 +1,6 @@
 import type { Training, TrainingStatus } from './types';
 
+export const maxTrainingCapacity = 10000;
 export const initialTrainingStatuses: readonly TrainingStatus[] = ['planificada', 'programada'];
 
 export const trainingEditStatuses: Readonly<Record<TrainingStatus, readonly TrainingStatus[]>> = {
@@ -31,8 +32,14 @@ export type TrainingFormValues = ReturnType<typeof initialTrainingValues>;
 export type TrainingFieldName = keyof TrainingFormValues;
 export type TrainingFieldErrors = Partial<Record<TrainingFieldName, string>>;
 
-export function validateTrainingForm(values: TrainingFormValues): TrainingFieldErrors {
+export function validateTrainingForm(values: TrainingFormValues, enrolledCount = 0): TrainingFieldErrors {
   const errors: TrainingFieldErrors = {};
+  const capacity = Number(values.capacity);
+  if (!Number.isInteger(capacity) || capacity < 1 || capacity > maxTrainingCapacity) {
+    errors.capacity = `Ingresa una capacidad entera entre 1 y ${maxTrainingCapacity}.`;
+  } else if (capacity < enrolledCount) {
+    errors.capacity = `La capacidad no puede ser inferior a las inscripciones activas (${enrolledCount}).`;
+  }
   if (values.end_date < values.start_date) {
     errors.end_date = 'La fecha de fin debe ser igual o posterior a la de inicio.';
   }

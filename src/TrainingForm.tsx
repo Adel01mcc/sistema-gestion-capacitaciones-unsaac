@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type ChangeEvent, type ComponentProps, type
 import { ApiError, errorMessage, request } from './api';
 import { Field, Icon, Modal, Notice } from './components';
 import {
-  initialTrainingStatuses, initialTrainingValues, toTrainingPayload, trainingEditStatuses, validateTrainingForm,
+  initialTrainingStatuses, initialTrainingValues, maxTrainingCapacity, toTrainingPayload, trainingEditStatuses, validateTrainingForm,
   type TrainingFieldErrors, type TrainingFieldName, type TrainingPayload,
 } from './trainingForm.ts';
 import { modalityLabels, statusLabels, type ListResponse, type Training, type User } from './types';
@@ -32,7 +32,7 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
   const [lookupFailure, setLookupFailure] = useState<{ message: string; canRetry: boolean } | null>(null);
   const [lookupLoading, setLookupLoading] = useState(true);
   const [lookupAttempt, setLookupAttempt] = useState(0);
-  const [rejectedInstructorId, setRejectedInstructorId] = useState('');
+  const [rejectedInstructorIds, setRejectedInstructorIds] = useState<ReadonlySet<string>>(() => new Set());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<TrainingFieldErrors>({});
@@ -54,7 +54,7 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
       if (active) {
         const eligible = people.filter((person) => person.active);
         setInstructors(eligible);
-        setRejectedInstructorId((id) => eligible.some((person) => String(person.id) === id) ? '' : id);
+        setRejectedInstructorIds(new Set());
       }
     })
       .catch((failure) => {
@@ -69,15 +69,15 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
 
   const assignedId = training?.instructor_id?.toString() ?? '';
   const assignedName = training?.instructor_name ?? `Instructor #${assignedId}`;
-  const eligibleInstructors = instructors.filter((person) => String(person.id) !== rejectedInstructorId);
+  const eligibleInstructors = instructors.filter((person) => !rejectedInstructorIds.has(String(person.id)));
   const assignmentUnavailable = Boolean(assignedId && (
-    assignedId === rejectedInstructorId ||
+    rejectedInstructorIds.has(assignedId) ||
     (!lookupLoading && !lookupFailure && !eligibleInstructors.some((person) => String(person.id) === assignedId))
   ));
   const selectedInstructorMissing = Boolean(form.instructor_id &&
     !eligibleInstructors.some((person) => String(person.id) === form.instructor_id));
-  const instructorNeedsChange = Boolean(training && form.instructor_id && (
-    form.instructor_id === rejectedInstructorId || (!lookupLoading && !lookupFailure && selectedInstructorMissing)
+  const instructorNeedsChange = Boolean(form.instructor_id && (
+    rejectedInstructorIds.has(form.instructor_id) || (!lookupLoading && !lookupFailure && selectedInstructorMissing)
   ));
   const submitBlocked = saving || stateConflict || instructorNeedsChange ||
     Boolean(training && form.instructor_id && lookupLoading);
@@ -111,7 +111,7 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
     event.preventDefault();
     if (submitBlocked) return;
     setError('');
-    const errors = validateTrainingForm(form);
+    const errors = validateTrainingForm(form, training?.enrolled_count);
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -125,9 +125,9 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
           setError('El estado de la capacitación cambió mientras la editabas. El borrador sigue abierto. Consulta la versión vigente.');
           return;
         }
-        if (failure.status === 422 && failure.fields?.instructor_id) {
-          setRejectedInstructorId(form.instructor_id);
-        }
+      }
+      if (form.instructor_id && failure instanceof ApiError && failure.status === 422 && failure.fields?.instructor_id) {
+        setRejectedInstructorIds((current) => new Set(current).add(form.instructor_id));
       }
       if (failure instanceof ApiError && failure.fields) {
         const fields: TrainingFieldErrors = {};
@@ -209,7 +209,7 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
               </select>
             </TrainingField>
             <TrainingField label="Capacidad de personas *" feedback={feedback('capacity')}>
-              <input type="number" {...control('capacity')} min={1} max={10000} step={1} required />
+              <input type="number" {...control('capacity')} min={1} max={maxTrainingCapacity} step={1} required />
             </TrainingField>
             <TrainingField label="Lugar o enlace *" feedback={feedback('location')} wide>
               <input {...control('location')} required maxLength={240} placeholder="Dirección, sala o enlace de reunión" />
