@@ -6,10 +6,10 @@ import { createTraining, dashboard, getTraining, listTrainings, updateTraining }
 export function createTrainingRouter(db, { events } = {}) {
   const router = Router();
   router.use(requireAuth);
-  router.get('/dashboard', (req, res) => res.json({ data: dashboard(db, req.user) }));
-  router.get('/trainings', (req, res) => res.json(listTrainings(db, req.query, req.user)));
-  router.get('/trainings/:id', (req, res) => res.json({ data: getTraining(db, idParam(req.params.id), req.user) }));
-  router.post('/trainings', requirePermission('trainings.manage'), (req, res) => res.status(201).json({ data: createTraining(db, req.body, req.user, { events }) }));
-  router.put('/trainings/:id', requirePermission('trainings.manage'), (req, res) => res.json({ data: updateTraining(db, idParam(req.params.id), req.body, req.user, { events }) }));
+  router.get('/dashboard', async (req, res) => res.json({ data: await dashboard(db, req.user) }));
+  router.get('/trainings', async (req, res) => res.json(await listTrainings(db, req.query, req.user)));
+  router.get('/trainings/:id', async (req, res) => res.json({ data: await getTraining(db, idParam(req.params.id), req.user) }));
+  router.post('/trainings', requirePermission('trainings.manage'), async (req, res) => res.status(201).json({ data: await createTraining(db, req.body, req.user, { events }) }));
+  router.put('/trainings/:id', requirePermission('trainings.manage'), async (req, res) => res.json({ data: await updateTraining(db, idParam(req.params.id), req.body, req.user, { events }) }));
   return router;
 }

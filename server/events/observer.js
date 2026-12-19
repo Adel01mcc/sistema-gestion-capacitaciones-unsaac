@@ -1,4 +1,4 @@
-// Observer síncrono: el publicador conoce suscriptores, no canales de aviso.
+// Observer asíncrono: cada suscriptor termina antes del siguiente y del commit.
 export function createObserver() {
   const listeners = new Map();
   return {
@@ -7,13 +7,9 @@ export function createObserver() {
       listeners.get(type).add(listener);
       return () => listeners.get(type)?.delete(listener);
     },
-    publish(event) {
+    async publish(event) {
       for (const listener of [...(listeners.get(event.type) || [])]) {
-        const result = listener(event);
-        if (result?.then) {
-          result.catch(() => {});
-          throw new TypeError('Los observadores transaccionales deben ser síncronos.');
-        }
+        await listener(event);
       }
     },
   };

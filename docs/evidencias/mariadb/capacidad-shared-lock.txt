@@ -1,0 +1,10 @@
+﻿✔ AD-53/CP-04: puerto y MariaDB rechazan inscripción con cupo completo sin escritura parcial (1790.2619ms)
+✔ AD-53/CP-04 concurrencia MariaDB: dos conexiones independientes compiten por último cupo (345.314ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2791.107

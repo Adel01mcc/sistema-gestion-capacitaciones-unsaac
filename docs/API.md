@@ -113,3 +113,15 @@ Los avisos no se envían por correo/WhatsApp ni se entregan en tiempo real.
 Un fallo del consumidor conserva el evento para reintento y no convierte en
 error una capacitación ya confirmada. Política y límites en
 [documentación individual](franshesco/README.md).
+
+## Ampliación Sprint2 de Adel — 13/12/2026
+
+Contrato detallado y ejemplos: [CONTRATOS_API_ADEL_SPRINT2.md](CONTRATOS_API_ADEL_SPRINT2.md).
+Rutas nuevas: GET /instructors/:id, POST /instructors, PUT /instructors/:id;
+GET/POST /brands, PUT /brands/:id;GET/POST /campaigns;
+GET /brands|campaigns/:id/trainings y PUT /brands|campaigns/:id/trainings/:trainingId;
+GET/POST /trainings/:id/sessions. Todas con prefijo/api.
+Conteos enrolled_count/available_seats y dashboard son reales/scoped;
+detalle Training incluye sesiones persistidas. Se conservan rutas/campos anteriores.
+No existe todavía POST enrollments ni API de asistencia en este incremento.
+Las rutas comerciales dependen de decisiones provisionales documentadas.

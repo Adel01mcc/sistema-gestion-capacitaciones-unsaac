@@ -9,7 +9,7 @@ import { createUserService } from './services/user-management.js';
 import { createRoleService } from './services/role-service.js';
 import { createAuthService } from './services/auth-service.js';
 
-// Punto de composición: las implementaciones SQLite se conectan a los casos de uso.
+// Punto de composición: repositorios PostgreSQL conectados a los casos de uso.
 export function createUserServices(db) {
   const dependencies = {
     users: createUserRepository(db), roles: createRoleRepository(db), sessions: createAuthRepository(db),

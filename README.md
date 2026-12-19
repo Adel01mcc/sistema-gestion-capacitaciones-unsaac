@@ -6,14 +6,26 @@ Proyecto académico de Ingeniería de Software I, UNSAAC. Primer incremento func
 
 ## Ejecutar en Windows / PowerShell
 
-Requiere Node **24.16 o posterior de la rama 24** y npm. SQLite está incluido en Node: no requiere Docker, PostgreSQL ni una cuenta externa. Las versiones exactas se encuentran en `package-lock.json`.
+Requiere Node **24.16 o posterior de la rama 24**, npm y una conexión PostgreSQL.
+La arquitectura vigente usa `pg` y migraciones de `server/migrations/postgresql/`.
+Supabase alojará la base y Render ejecutará Express junto con la interfaz compilada.
+Consulta [preparación de Supabase](docs/SUPABASE_POSTGRESQL.md) y
+[despliegue en Render](docs/DESPLIEGUE_RENDER.md). Las versiones de las dependencias
+se encuentran en `package-lock.json`.
 
 ```powershell
 npm.cmd ci
-Copy-Item .env.example .env
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 ```
 
-Abre `.env` y define `SEED_ADMIN_PASSWORD` con una contraseña local de entre 12 y 128 caracteres. No existe contraseña predeterminada. Conserva `SEED_ADMIN_EMAIL=admin@demo.test` o cámbialo por un correo ficticio. `.env`, bases de datos y cachés están excluidos de Git.
+Si ya existe `.env`, actualizar sus variables de conexión conservando la configuración
+privada que corresponda. Para Supabase, definir `DATABASE_URL`, `DB_SCHEMA=paz_sur`
+y `DB_SSL=verify-full`. Para PostgreSQL local, completar los parámetros `DB_*`
+de `.env.example`.
+
+En una base vacía de demostración, definir `SEED_ADMIN_PASSWORD` con una contraseña
+de entre 12 y 128 caracteres. Conservar `SEED_ADMIN_EMAIL=admin@demo.test` o elegir
+un correo ficticio. `.env`, bases y cachés están excluidos de Git.
 
 ```powershell
 npm.cmd run db:migrate
@@ -29,7 +41,7 @@ En Linux/macOS usa `npm` y `cp .env.example .env` en lugar de `npm.cmd` y `Copy-
 
 ## Comprobar y demostrar
 
-Para ejecutar **interfaz, API y SQLite juntas**, con dependencias y cuenta local ya preparadas:
+Para ejecutar **interfaz y API con PostgreSQL**, con dependencias, conexión y cuenta ya preparadas:
 
 ```powershell
 npm.cmd run local
@@ -49,10 +61,12 @@ El modo compilado se abre en **http://127.0.0.1:3001**. Mantén `NODE_ENV=develo
 1. Entra como administrador; consulta panel, usuarios y permisos.
 2. Registra una persona ficticia. Repite el correo y comprueba el rechazo sin duplicar datos.
 3. Crea una capacitación; edita título, cupo y estado. Prueba cupo cero y fechas invertidas.
-4. Reinicia el proceso y consulta el mismo registro: permanece en `data/paz-sur.sqlite`.
+4. Reinicia el proceso y consulta el mismo registro en la base PostgreSQL configurada.
 5. Entra como coordinador: puede gestionar capacitaciones, pero no usuarios ni roles. El instructor sólo ve actividades asignadas; el participante todavía no tiene inscripciones en V1.
 
-Consulta [PRUEBAS.md](docs/PRUEBAS.md) para resultados realmente ejecutados, limitaciones y revisión manual pendiente. Las pruebas usan bases aisladas y no alteran `DATABASE_PATH`.
+Consulta [PRUEBAS.md](docs/PRUEBAS.md) para resultados ejecutados y límites de verificación.
+Las pruebas usan PostgreSQL aislado mediante `PG_TEST_*` en el entorno del proceso
+o `.env.postgresql.test.local`, con la base dedicada `paz_sur_tests`.
 
 ## Organización para aprender
 
@@ -62,7 +76,7 @@ Consulta [PRUEBAS.md](docs/PRUEBAS.md) para resultados realmente ejecutados, lim
 | `server/routes/` | Rutas Express, autorización y respuestas JSON |
 | `server/services/` | Casos de uso, reglas y coordinación de transacciones; usuarios y autenticación reciben colaboradores por inyección |
 | `server/validation/`, `server/repositories/` | Entradas Zod y SQL parametrizado separados para usuarios, roles, autenticación, capacitaciones y avisos |
-| `server/db.js`, `server/migrations/` | Conexión SQLite, integridad y migraciones versionadas |
+| `server/db.js`, `server/migrations/postgresql/` | Conexión PostgreSQL, integridad y migraciones versionadas |
 | `server/security.js`, `server/auth/` | Fachada compatible, hash scrypt, sesiones opacas y protección CSRF |
 | `tests/` | Integración de API, seguridad y persistencia |
 | `docs/` | Requisitos, backlog, diagramas, decisiones, proceso y evidencia |
@@ -70,7 +84,10 @@ Consulta [PRUEBAS.md](docs/PRUEBAS.md) para resultados realmente ejecutados, lim
 
 Por ejemplo, guardar una capacitación envía JSON desde `src/Trainings.tsx` a `POST /api/trainings`; la ruta comprueba permisos y llama a `training-service.js`, que valida fechas/cupo y guarda capacitación y auditoría en una misma transacción. El formulario muestra éxito después de la respuesta real del servidor.
 
-La [segunda etapa de Adel](docs/adel/REFACTOR_BACKEND.md), del 17/11/2026, separa validadores y repositorio de capacitaciones, refuerza las fechas/horas mediante la migración incremental 002 y conserva el contrato HTTP. Las migraciones se aplican al abrir el backend o con `npm.cmd run db:migrate`; antes de abrir una base existente, consulta el [procedimiento de respaldo y reversión](docs/adel/REFACTOR_BACKEND.md). Si encuentra datos temporales inválidos, 002 aborta sin corregir ni borrar filas. Las pruebas de esta etapa no migraron la base de trabajo.
+La [segunda etapa de Adel](docs/adel/REFACTOR_BACKEND.md), del 17/11/2026,
+documenta la ampliación histórica sobre SQLite. El motor vigente y su procedimiento
+de migración se describen en [SUPABASE_POSTGRESQL.md](docs/SUPABASE_POSTGRESQL.md).
+Los apartados de entrega siguientes conservan los resultados de sus fechas originales.
 
 `.env` y los archivos SQLite ya estaban rastreados en el commit inicial de esta etapa pese al `.gitignore`. Se retiraron del seguimiento conservando los archivos locales. Siguen presentes en el historial anterior; esta acción no elimina ni verifica los secretos que pudiera contener ese historial.
 
@@ -86,3 +103,20 @@ V2 propone participantes e instructores; V3, sesiones/asistencia/historial/evalu
 ## Segunda etapa de Franshesco (18/11/2026)
 
 [Analisis, arquitectura, pruebas y limites](docs/franshesco/README.md). Punto Inicio Fran: etiqueta local `punto-inicio-fran` en `98f8d5a`. Usuarios y autenticacion separan validacion, reglas y SQL; los servicios reciben colaboradores por inyeccion. Observer publica programacion/modificacion a una bandeja interna con eventos recuperables. Migracion aditiva 003; `npm run db:migrate` antes de iniciar la nueva version. No repita la semilla si ya tiene cuenta. [Guion para el profesor](docs/franshesco/GUION_PROFESOR.md).
+
+## Continuación Sprint2 de Adel — 13/12/2026
+
+Backend ampliado sobre la integración real99736e7 en feature/adel-refactor-backend.
+Gestión restringida de instructores, conteos reales y defensas de cupos, marcas,
+campañas opcionales y sesiones. Frontend y módulos de otros integrantes conservados.
+[Contratos](docs/CONTRATOS_API_ADEL_SPRINT2.md),
+[entrega y resultados](docs/evidencias/sprint2/adel/RESULTADOS_FINALES.md),
+[informe Overleaf/guion/preguntas](docs/latex/sprint2_adel/README.md).
+
+`npm.cmd run check` verifica133 pruebas backend y build en esta entrega local;
+la UI tiene14 casos previos conservados. No se publica una nueva versión ni se
+acredita CI remoto. La aplicación abre SQLite y aplica migraciones004–006:
+antes de usar una base previa, detener escritores y preparar respaldo consistente.
+Esta tarea solo migró bases de prueba aisladas. HU06/inscripción y HU08/asistencia
+siguen a cargo de Franshesco; estas APIs no se añaden aquí. Los supuestos
+comerciales y de sesiones requieren validación de negocio y revisión humana.

@@ -128,3 +128,50 @@ No se declara completa HU-26: no incluye anticipación, inscritos ni canales
 externos. Validación de destinatarios, revisión humana e integración por PR pendientes.
 Detalle: [README individual](franshesco/README.md),
 [tablero local](franshesco/SPRINT.md), [guion](franshesco/GUION_PROFESOR.md).
+
+## Sprint 2 de Adel — 13/12/2026
+
+Incremento backend sobre main integrado99736e7, sin sustituir frontend ni módulos
+de compañeros. Matriz detallada CA→código→API→prueba→evidencia:
+[trazabilidad de Sprint2](evidencias/sprint2/adel/TRAZABILIDAD_SPRINT2.md).
+
+| HU / Jira aportado por encargo | Existía antes | Contribución nueva y comprobación | Estado |
+|---|---|---|---|
+| HU05 / AD5 / AD49 | instructor_id y elegibilidad, catálogo y cambios | CP03 API, asignación/reemplazo/desasignación/permisos | Verificada para casos; revisión humana/integración pendientes |
+| HU17 / AD17 / AD51 | Identidad+roles y consulta mínima | GET detalle/POST/PUT restringidos, validaciones/historial/rollback | Backend verificado; externos sin cuenta pendiente |
+| HU19 / AD19 / AD53 | Campo capacity; conteosconstantes | Conteos reales, puerto,004/triggers, CP04 SQL y concurrencia | Parcial integral: falta HU06 HTTP de Franshesco |
+| HU20 / AD40 / AD55 | Solo diseño | Catálogo marcas, unicidad provisional, vínculo opcional, historial | Backend verificado; reglas comerciales provisionales |
+| HU21 / AD41 / AD57 | Solo diseño | Campañas/período, consultas, vínculosN:M opcionales | Backend verificado; cardinalidad/superposición pendientes |
+| HU28 / AD48 / AD59 | Fechas/horario padre, sessions vacío | Sesión con horas, consulta, ID y protección de intervalo | Backend verificado; asistencia a cargo de Franshesco |
+| HU15 / AD15 / AD61 | Estados y matriz25 pares | Filtro desconocido/persistencia explícitos | Implementación conservada y regresión verificada |
+| AD76 | Monolito/Repository/Observer existentes | 004/005/006, capas específicas, contratos, diagramas, informe | Preparado localmente; sin revisión humana/PR nuevo |
+
+Base96→final133 pruebas backend aprobadas, build correcto. UI inicial14 aprobadas
+tras reintento; resultado final en evidencia final-ui. La primera regresión falló
+por una lectura nueva sobre esquema anterior; se corrigió código sin cambiar
+pruebasFran. CP04 no es una prueba HTTP de inscripción inexistente. Fuentes y
+salidas completas en evidencias/sprint2/adel; límites de DoD se mantienen.
+
+## Preparación Render del 18/12/2026
+
+AD-76 incorpora `render.yaml`, scripts npm alineados con PostgreSQL y variables
+de ejemplo para Supabase y pruebas aisladas. Mantiene los puntos de entrada de
+Express y React, la autenticación y las migraciones existentes. La guía
+[DESPLIEGUE_RENDER.md](DESPLIEGUE_RENDER.md) describe la primera preparación,
+la semilla de demostración y la comprobación pública.
+
+Build y siete pruebas de configuración aprobados localmente. La conexión real
+Supabase, las pruebas de integración PostgreSQL y la creación del servicio
+Render permanecen pendientes. Resultados en [PRUEBAS.md](PRUEBAS.md).
+
+## Continuación integral AD-76 para producción
+
+La preparación final del 18/12/2026 verificó Supabase mediante TLS y consultas
+de solo lectura, 154 pruebas backend, build, 14 casos Chrome e instalación
+limpia. El ensayo npm start de producción comprobó panel, sesiones, CSRF,
+capacitaciones y persistencia tras reiniciar sobre datos aislados. La regresión
+CRLF/LF protege la migración de Windows a Render y conserva checksums previos.
+CI pasa de MariaDB a PostgreSQL y el Blueprint fija dev/franshesco, Free,
+Secret File y actualización tras checks. La publicación HTTPS y la rotación
+de las claves compartidas corresponden al usuario. La guía previa
+franshesco/SPRINT_2_GUIA_Y_CONTRATO.md conserva su alcance de Sprint 2.

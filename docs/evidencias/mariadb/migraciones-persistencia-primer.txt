@@ -1,0 +1,76 @@
+﻿✔ Persistencia MariaDB real: migraciones/seed idempotentes y datos conservados al reabrir conexiones (1790.1107ms)
+✔ Integridad InnoDB: rollback revierte toda operación de negocio y SQL protege referencias (399.9497ms)
+✔ Migraciones MariaDB incrementales: una segunda migración conserva roles y permisos personalizados (395.4291ms)
+✔ AD76 MariaDB: instalar integridad conserva datos previos, permisos, auditoría y horarios; reapertura idempotente (418.4196ms)
+✖ HU-03/HU-04 MariaDB: migrar 001 a 002 conserva registros, auditoría, permisos personalizados y FK; reapertura idempotente (443.575ms)
+✔ HU-03/HU-04 MariaDB: SQL rechaza INSERT y UPDATE de fechas/horas inválidas sin alterar registros (551.2197ms)
+✔ AD-76 MariaDB: migración con sentencia inexistente conserva históricos y no registra versión, sin fingir rollback DDL (384.0481ms)
+✔ AD-76 MariaDB: migración con referencia inexistente conserva históricos y no registra versión, sin fingir rollback DDL (382.534ms)
+✖ AD-76 MariaDB: reintentar una migración DDL parcial completa la versión sin perder datos y permite reapertura (407.3767ms)
+✔ AD-76 MariaDB: un checksum modificado impide reaplicar SQL y conserva datos, permisos y versión originales (248.2559ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 8
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7203.5047
+
+✖ failing tests:
+
+test at tests\training-migration.test.js:42:1
+✖ HU-03/HU-04 MariaDB: migrar 001 a 002 conserva registros, auditoría, permisos personalizados y FK; reapertura idempotente (443.575ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'enrollments_capacity_insert',
+      'enrollments_capacity_update',
+  +   'trainings_capacity_update',
+  +   'trainings_preserve_sessions',
+      'training_sessions_validate_insert',
+      'training_sessions_validate_update',
+  -   'trainings_capacity_update',
+  -   'trainings_preserve_sessions'
+    ]
+  
+      at TestContext.<anonymous> (file:///D:/Gestion%20de%20capacitacion/sistema-gestion-capacitaciones-unsaac/tests/training-migration.test.js:63:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'enrollments_capacity_insert', 'enrollments_capacity_update', 'trainings_capacity_update', 'trainings_preserve_sessions', 'training_sessions_validate_insert', 'training_sessions_validate_update' ],
+    expected: [ 'enrollments_capacity_insert', 'enrollments_capacity_update', 'training_sessions_validate_insert', 'training_sessions_validate_update', 'trainings_capacity_update', 'trainings_preserve_sessions' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\training-migration.test.js:118:1
+✖ AD-76 MariaDB: reintentar una migración DDL parcial completa la versión sin perder datos y permite reapertura (407.3767ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'enrollments_capacity_insert',
+      'enrollments_capacity_update',
+  +   'trainings_capacity_update',
+  +   'trainings_preserve_sessions',
+      'training_sessions_validate_insert',
+      'training_sessions_validate_update',
+  -   'trainings_capacity_update',
+  -   'trainings_preserve_sessions'
+    ]
+  
+      at TestContext.<anonymous> (file:///D:/Gestion%20de%20capacitacion/sistema-gestion-capacitaciones-unsaac/tests/training-migration.test.js:133:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'enrollments_capacity_insert', 'enrollments_capacity_update', 'trainings_capacity_update', 'trainings_preserve_sessions', 'training_sessions_validate_insert', 'training_sessions_validate_update' ],
+    expected: [ 'enrollments_capacity_insert', 'enrollments_capacity_update', 'training_sessions_validate_insert', 'training_sessions_validate_update', 'trainings_capacity_update', 'trainings_preserve_sessions' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

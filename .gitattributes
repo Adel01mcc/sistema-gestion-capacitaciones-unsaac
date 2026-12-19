@@ -1,0 +1,2 @@
+# Migraciones con finales de línea consistentes entre Windows y Render/Linux.
+*.sql text eol=lf

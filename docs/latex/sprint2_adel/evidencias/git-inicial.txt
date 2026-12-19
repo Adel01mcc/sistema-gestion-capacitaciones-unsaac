@@ -1,0 +1,11 @@
+﻿## feature/adel-refactor-backend...origin/feature/adel-refactor-backend [ahead 13]
+99736e7 Merge pull request #3 from Adel01mcc/integracion/pruebas-equipo
+7a470d2 Merge remote-tracking branch 'origin/dev/franshesco' into integracion/pruebas-equipo
+55f8ccd Merge remote-tracking branch 'origin/feature/adel-refactor-backend' into integracion/pruebas-equipo
+1e7fc44 Merge remote-tracking branch 'origin/feature/daniela-refactor-capacitaciones' into integracion/pruebas-equipo
+b4b434c Punto final fran 1
+11f3ae2 Merge remote-tracking branch 'origin/feature/brenda-mayhuire' into integracion/pruebas-equipo
+98f8d5a Merge remote-tracking branch 'origin/feature/adel-refactor-backend' into dev/franshesco
+2846384 refactor(hu-04): cargar datos vigentes y validar la edicion de capacitaciones
+0647086 refactor(hu-03): separar formulario de capacitaciones y validar horario diario
+f74a071 fix(integracion): unificar arranque local y configuracion de API

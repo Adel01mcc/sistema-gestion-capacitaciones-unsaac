@@ -1,0 +1,15 @@
+﻿✔ AD-51/HU-17 unitaria: revocar permiso durante hash impide persistencia (3.87ms)
+✔ AD-49/CP-03: asignar, reemplazar y desasignar mantiene capacitación y alcance (1708.0419ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2135.001
+
+Comando: node --test --test-name-pattern "revocar permiso durante hash|AD-49/CP-03" tests/sprint2-instructors.test.js
+Fecha Lima: 2026-12-14
+ExitCode: 0
+

@@ -1,4 +1,4 @@
-// Capturas reproducibles: aplicación real, base :memory:, sin cargar .env.
+// Capturas reproducibles: aplicación real, MariaDB aislada, sin cargar .env.
 // node scripts/capture-franshesco.mjs --phase antes --root .verification/franshesco/inicio
 // node scripts/capture-franshesco.mjs --phase despues --root .
 import { chromium, expect } from '@playwright/test';
@@ -18,11 +18,11 @@ const root = resolve(option('--root', project));
 const output = resolve(project, 'docs/franshesco/evidencias/archivo_png'); mkdirSync(output, { recursive: true });
 const evidence = resolve(project, 'docs/franshesco/evidencias'); mkdirSync(evidence, { recursive: true });
 const load = path => import(pathToFileURL(join(root, path)).href);
-const { createDatabase } = await load('server/db.js');
+const { createTestDatabase } = await load('tests/database.js');
 const { createApp } = await load('server/app.js');
 const { seedDemo } = await load('server/seed.js');
 const password = randomBytes(24).toString('hex');
-const db = createDatabase(':memory:');
+const db = await createTestDatabase();
 await seedDemo(db, password);
 const app = createApp({ db, rateLimitEnabled: false, staticDirectory: join(root, 'dist') });
 const server = app.listen(0, '127.0.0.1');
@@ -83,12 +83,12 @@ try {
   const { listUsers } = await load('server/services/user-service.js');
   const measured = listUsers({ prepare(sql) { if (/^SELECT/i.test(sql)) selects++; return db.prepare(sql); } }, { page: 1, pageSize: 100 });
   const paginationMeasurement = { fictionalUsers: measured.meta.total, pageSize: measured.data.length, selects, includesAuthentication: false };
-  const manifest = { phase, capturedAt: new Date().toISOString(), revision, sourceViews, database: ':memory: (datos ficticios)', browser: await browser.version(), api, paginationMeasurement, imagesAndSources: files.map(path => ({ path: path.slice(project.length + 1).replaceAll('\\', '/'), sha256: createHash('sha256').update(readFileSync(path)).digest('hex') })) };
+  const manifest = { phase, capturedAt: new Date().toISOString(), revision, sourceViews, database: 'MariaDB aislada (datos ficticios)', browser: await browser.version(), api, paginationMeasurement, imagesAndSources: files.map(path => ({ path: path.slice(project.length + 1).replaceAll('\\', '/'), sha256: createHash('sha256').update(readFileSync(path)).digest('hex') })) };
   writeFileSync(join(evidence, `captura_${phase}.json`), JSON.stringify(manifest, null, 2) + '\n');
   console.log(`${phase}: ${files.length} evidencias y manifiesto verificados.`);
 } finally {
   await browser.close();
   server.closeAllConnections();
   await new Promise(ok => server.close(ok));
-  db.close();
+  await db.cleanup();
 }
