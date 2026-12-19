@@ -228,6 +228,10 @@ test('HU-04: actualización y auditoría persisten al cerrar y reabrir PostgreSQ
         assert.deepEqual(history.map(row => row.action), ['create', 'update']);
         await assert.rejects(db.prepare('UPDATE trainings SET responsible_id=999999 WHERE id=?').run(original.id), { code: '23503' });
         assert.equal((await db.prepare('SELECT responsible_id FROM trainings WHERE id=?').get(original.id)).responsible_id, original.responsible_id);
+        await assert.rejects(
+            db.prepare('UPDATE trainings SET instructor_id=? WHERE id=?').run(999999, original.id),
+            { code: '23503', constraint: 'fk_trainings_instructor' },
+        );
     }
     finally {
         await db?.cleanup();

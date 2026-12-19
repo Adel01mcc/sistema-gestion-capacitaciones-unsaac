@@ -1,5 +1,6 @@
 import type { Training, TrainingStatus } from './types';
 
+export const maxTrainingCapacity = 10000;
 export const initialTrainingStatuses: readonly TrainingStatus[] = ['planificada', 'programada'];
 
 export const trainingEditStatuses: Readonly<Record<TrainingStatus, readonly TrainingStatus[]>> = {
@@ -31,18 +32,29 @@ export type TrainingFormValues = ReturnType<typeof initialTrainingValues>;
 export type TrainingFieldName = keyof TrainingFormValues;
 export type TrainingFieldErrors = Partial<Record<TrainingFieldName, string>>;
 
-export function validateTrainingForm(values: TrainingFormValues): TrainingFieldErrors {
+export function validateTrainingForm(values: TrainingFormValues, enrolledCount = 0): TrainingFieldErrors {
   const errors: TrainingFieldErrors = {};
+
+  const capacity = Number(values.capacity);
+  if (!Number.isInteger(capacity) || capacity < 1 || capacity > maxTrainingCapacity) {
+    errors.capacity = `Ingresa una capacidad entera entre 1 y ${maxTrainingCapacity}.`;
+  } else if (capacity < enrolledCount) {
+    errors.capacity = `La capacidad no puede ser inferior a las inscripciones activas (${enrolledCount}).`;
+  }
+
   const length = values.title.trim().length;
   if (length < 3 || length > 160) {
     errors.title = 'Ingrese un título de 3 a 160 caracteres.';
   }
+
   if (values.end_date < values.start_date) {
     errors.end_date = 'La fecha de fin debe ser igual o posterior a la de inicio.';
   }
+
   if (values.end_time <= values.start_time) {
     errors.end_time = 'La hora de fin debe ser posterior a la hora de inicio en cada día de la capacitación.';
   }
+
   return errors;
 }
 

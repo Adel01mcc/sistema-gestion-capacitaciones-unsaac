@@ -7,8 +7,10 @@ import { DashboardPage, TrainingsPage } from './Trainings';
 import { RolesPage, UsersPage } from './Users';
 import { roleLabels, type User } from './types';
 import { NotificationsPage } from './Notifications';
+import { InstructorsPage } from './Instructors';
+import { CatalogPage } from './Catalogs';
 
-type View = 'workers' | 'members' | 'own' | 'attendance' | 'dashboard' | 'trainings' | 'users' | 'roles' | 'notifications';
+type View = 'workers' | 'members' | 'own' | 'attendance' | 'dashboard' | 'trainings' | 'users' | 'roles' | 'notifications' | 'instructors' | 'brands' | 'campaigns';
 type AuthResponse = { data: { user: User; csrfToken: string } };
 
 function Login({ onLogin, initialError }: { onLogin: (result: AuthResponse) => void; initialError: string }) {
@@ -75,11 +77,14 @@ export default function App() {
   const nav: { id: View; label: string; icon: IconName; visible: boolean }[] = [
     { id: 'dashboard', label: 'Vista general', icon: 'grid', visible: true },
     { id: 'trainings', label: 'Capacitaciones', icon: 'calendar', visible: true },
+    { id: 'brands', label: 'Marcas proveedoras', icon: 'grid', visible: can('trainings.manage') || can('trainings.view_all') },
+    { id: 'campaigns', label: 'Campañas comerciales', icon: 'calendar', visible: can('trainings.manage') || can('trainings.view_all') },
     { id: 'workers', label: 'Trabajadores', icon: 'users', visible: can('workers.manage') },
     { id: 'members', label: 'Inscripciones', icon: 'users', visible: can('people.manage') },
     { id: 'own', label: 'Mis inscripciones', icon: 'book', visible: can('learning.view') },
     { id: 'attendance', label: 'Asistencia', icon: 'calendar', visible: can('trainings.manage') || can('teaching.manage') },
     { id: 'users', label: 'Usuarios', icon: 'users', visible: can('users.manage') },
+    { id: 'instructors', label: 'Instructores', icon: 'users', visible: can('users.manage') || can('people.manage') },
     { id: 'roles', label: 'Roles y permisos', icon: 'shield', visible: can('roles.manage') },
     { id: 'notifications', label: 'Avisos', icon: 'book', visible: true },
   ];
@@ -97,11 +102,13 @@ export default function App() {
       <main className="main-content" id="main-content" tabIndex={-1}><Notice message={logoutError} />
         {activeView === 'dashboard' && <DashboardPage user={user} onNavigate={() => navigate('trainings')} />}
         {activeView === 'trainings' && <TrainingsPage user={user} />}
+        {(activeView === 'brands' || activeView === 'campaigns') && <CatalogPage key={activeView} kind={activeView} canManage={can('trainings.manage')} />}
         {activeView === 'workers' && <WorkersPage />}
         {activeView === 'members' && <ParticipationPage key="members" attendance={false} />}
         {activeView === 'attendance' && <ParticipationPage key="attendance" attendance />}
         {activeView === 'own' && <OwnPage />}
         {activeView === 'users' && <UsersPage currentUser={user} onSessionRefresh={refreshSession} />}
+        {activeView === 'instructors' && <InstructorsPage canViewEmail={can('users.manage')} />}
         {activeView === 'roles' && <RolesPage onSessionRefresh={refreshSession} />}
         {activeView === 'notifications' && <NotificationsPage user={user} />}
       </main><footer className="workspace-footer"><span>Paz Sur · Gestión de capacitaciones</span><span>Demostración académica con datos ficticios</span></footer>

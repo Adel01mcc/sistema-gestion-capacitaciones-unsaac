@@ -41,6 +41,10 @@
 .notification-state{font-size:10px;font-weight:700;color:var(--teal)}.notification-unread{background:#f0f8f5}
 @media(max-width:650px){.notification-item{flex-direction:column;padding:20px}.notification-actions{justify-content:flex-start}.notification-actions .button{white-space:normal;text-align:left}.page-heading:has(.notification-actions){align-items:flex-start;flex-direction:column}}
 
+.catalog-filter{padding-top:20px}
+.catalog-fields{margin:0;padding:0;border:0;min-width:0}
+.sessions-panel{margin-top:20px}
+
 .sidebar { overflow-y: auto; }
 .participation-fields {
   display: flex;
@@ -56,6 +60,7 @@
 .participation-fields select, .participation-fields input { width: 100%; min-width: 0; }
 .modal-body .participation-fields { display: grid; padding: 0; }
 .participation-fields .count-badge { align-self: center; }
+
 @media (max-width: 600px) {
   .participation-fields { padding: 16px; }
   .participation-fields .field { flex-basis: 100%; }

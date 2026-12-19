@@ -113,7 +113,7 @@ export function participationScenarios(login: (page: Page, email?: string) => Pr
       return r.fulfill({ json: list([{ ...member, training: course },
         { ...member, id: 22, training_id: 11, status: 'cancelado', training: { ...course, id: 11, code: 'QA-11', title: 'Gestión comercial' } }]) });
     });
-    await page.route('**/api/trainings/10', r => r.fulfill({ json: { data: course } }));
+    await page.route('**/api/trainings/10', r => r.fulfill({ json: { data: { ...course, sessions: [], enrolled_count: 1, enrollments: [] } } }));
     await open(page, 'learning.view', 'Mis inscripciones');
     await expect(page.getByText('Inscripción cancelada')).toBeVisible();
     await expect(button(page, 'Ver detalle')).toHaveCount(1);

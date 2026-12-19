@@ -100,6 +100,16 @@ Prueba focal real de migraciones/persistencia: once aprobadas, cero fallos y sal
 
 Las salidas y los resultados conjuntos se conservan en \path{docs/evidencias/mariadb/}. El capítulo \path{capitulos/09_migracion_mariadb.tex} y \path{docs/MIGRACION_MARIADB.md} describen código, comandos, archivos privados de configuración e importación. Las cifras globales de backend, build y navegador requieren su comprobación final; no se reutilizan las del día anterior. Sin PDF nuevo ni revisión visual por falta de compilador, y sin revisión humana o integración acreditadas por esta anotación.
 
+\subsection{Daniela: catálogos comerciales y sesiones del Sprint 2}
+HU-20 y HU-21 comparten la consulta de capacitaciones relacionadas y el flujo de asociación. HU-28 incorpora la consulta y el registro desde el detalle de capacitación. Los permisos, la cardinalidad y las validaciones conservan el contrato de Adel con PostgreSQL. Campañas y sesiones quedan limitadas a las operaciones que ofrecen sus rutas actuales.
+
+La verificación local con datos ficticios aprobó 18 pruebas relacionadas de servidor y 21 pruebas de navegador. El procedimiento aislado y los comandos se registran en \path{docs/PRUEBAS.md}.
+
+\subsection{Preparación de integración de Daniela}
+El directorio de instructores consume la proyección por permisos y reserva la columna de correo a la gestión de usuarios. Vite excluye los perfiles temporales de Chromium. Se preservaron las imágenes históricas y se revisaron ocho capturas ficticias del Sprint 2 en escritorio y móvil a 390 px. El workflow PostgreSQL conserva las comprobaciones de CI y queda pendiente de ejecución remota y revisión con Franshesco. El control de concurrencia de estados queda pendiente con Adel. El registro de la regresión y los enlaces a las capturas están en \path{docs/PRUEBAS.md}.
+
+El cierre local aprobó 161 pruebas de Node, 24 de Chrome, la compilación y la revisión del diff.
+
 \subsection{Preparación para Render y Supabase, 18/12/2026}
 El usuario eligió Render para el servidor Express y la interfaz compilada.
 Se añadió \path{render.yaml}, con el plan gratuito como supuesto de demostración,
@@ -137,3 +147,14 @@ La revisión de \path{src/participationApi.ts} y
 \path{server/services/training-service.js} identificó dependencias pendientes
 en trabajadores, inscripciones y asistencia. Se conservaron los contratos del servidor
 y las evidencias históricas. La revisión humana queda pendiente.
+
+
+\subsection{Validacion integrada de Daniela, 19/12/2026}
+
+Se organizaron los cambios en cuatro commits locales y se preparo una rama temporal de integracion con los avances de los integrantes. Se resolvieron nueve conflictos, conservando los contratos y las funcionalidades compartidas.
+
+La verificacion con PostgreSQL 19.0 aislado obtuvo 224 pruebas de Node aprobadas, con TypeScript y build correctos. La primera regresion Playwright obtuvo 30 de 31 casos.
+
+En AD-70 se identifico una incompatibilidad entre la respuesta simulada de detalle y el componente de sesiones. Se corrigieron exclusivamente los datos simulados, conservando las aserciones originales. La prueba individual aprobo y la regresion completa final obtuvo 31 de 31 casos, con codigo de salida cero.
+
+Se conservan los respaldos, las evidencias historicas y los cambios pendientes del importador. La revision humana, la publicacion y la ejecucion remota de CI quedan pendientes.

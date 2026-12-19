@@ -343,6 +343,12 @@ Fecha de elaboración: 2026-11-12, America/Lima. Las decisiones de implementaci�
   No se ofrece down automático que borre datos nuevos. Detalle/diccionario/diagramas:
   docs/evidencias/sprint2/adel/ARQUITECTURA_Y_DATOS.md.
 
+## ADR-S2-DANIELA-01 — Validadores frontend puros y cobertura por capa
+
+Los formularios de instructores, capacitaciones, marcas, campañas y sesiones preparan datos para el contrato de Adel en módulos TypeScript independientes de React. Las pruebas usan `node:test` y el soporte de TypeScript de Node 24, sin transpilar la interfaz ni sumar dependencias. Los escenarios de Chrome cubren navegación, borradores, estados y permisos visibles. Las pruebas de API y PostgreSQL cubren autorización definitiva, persistencia e integridad.
+
+Reutilizar los validadores del servidor en el navegador introduciría dependencias de Zod y detalles de la API en el frontend. Se optó por mantener las comprobaciones de entrada local y contrastarlas con casos de borde del contrato. La [auditoría](AUDITORIA_FRONTEND_DANIELA_SPRINT2.md) registra las divergencias encontradas y los acuerdos pendientes, incluida la obligatoriedad de la especialidad.
+
 ## AD-76 — Render y Supabase, 18/12/2026
 
 El usuario eligió Render para publicar la aplicación. Se prepara un Web Service

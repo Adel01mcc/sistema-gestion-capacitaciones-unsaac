@@ -393,6 +393,43 @@ revisión visualPDF atribuida. Verificación de fuentes no equivale a compilaci�
 [informe](latex/sprint2_adel/README.md). Revisión humana, reglas provisionales e
 integración a main continúan pendientes según DoD.
 
+## Frontend de marcas, campañas y sesiones
+
+Verificación del 18/12/2026 en `feature/daniela-refactor-capacitaciones` con Node 24, Chrome y esquemas PostgreSQL aislados, usando datos ficticios.
+
+- `node --test --test-concurrency=1 tests/commercial.test.js tests/sprint2-sessions.test.js tests/sprint2-session-rules.test.js` aprobó 18 pruebas.
+- La suite de navegador `tests/ui.spec.ts` aprobó 21 pruebas. Los cuatro nuevos escenarios cubren marcas, campañas, sesiones y permisos. Se usó el procedimiento aislado para Windows: Express en un puerto temporal, Playwright apuntando al servidor iniciado por la prueba y cierre del servidor con eliminación del esquema en `finally`. No se depende del cierre automático de `webServer`.
+- `npm.cmd run typecheck`, `npm.cmd run build` y `git diff --check` aprobaron.
+
+La edición y el borrado de campañas o sesiones quedan fuera de la interfaz porque las rutas activas carecen de esas operaciones.
+
+## Auditoría frontend de Daniela
+
+La [matriz de auditoría](AUDITORIA_FRONTEND_DANIELA_SPRINT2.md) relaciona las siete historias con criterios, implementación y pruebas. La corrida focal de `node --test tests/frontend-forms.test.js` aprobó los 10 casos de instructores, capacitación, catálogos, fechas y sesiones.
+
+La primera corrida de `npm.cmd run check` obtuvo 158 aprobadas y tres fallos. Dos casos SQL se interrumpieron por timeout de conexión a PostgreSQL y un caso de cupos recibió HTTP 500 al actualizar la capacitación. El build del encadenamiento quedó sin ejecutar; el build independiente sí pasó. En la primera corrida aislada de Chrome pasaron 22 de 23 casos. El caso nuevo de HU-17 se detuvo durante el login del coordinador porque la API devolvió un error genérico, antes de abrir Instructores. No se atribuye a ese fallo de login una causa interna que el registro no identifica.
+
+### Cierre para integración · 18/12/2026
+
+Vite excluye `.verification` del watcher. Una prueba con un servidor Vite real y un archivo temporal bajo `.verification/browser-tmp` confirmó que el árbol no se vigila y que el archivo no generó eventos. `git check-ignore` confirmó la exclusión de los perfiles y resultados y `git ls-files -- .verification` no devolvió rutas.
+
+Las capturas del panel que habían sustituido las imágenes históricas se respaldaron byte a byte como `docs/evidencias/sprint2-panel-escritorio-resguardo.png` y `docs/evidencias/sprint2-panel-movil-resguardo.png`. Las dos rutas `v1-*.png` se restauraron a sus versiones históricas. La prueba existente captura ahora en el directorio de resultados de Playwright.
+
+La propuesta local de Daniela para el workflow utilizó PostgreSQL 17 con `pg_isready` y variables `PG_TEST_*`. Posteriormente, la rama remota de integración incorporó PostgreSQL 18.4, instalación de Chromium y ejecución automatizada de Playwright. Se conservará la configuración compartida del equipo, previa verificación y coordinación con Franshesco. Los resultados de GitHub Actions sobre la versión integrada permanecen pendientes. La verificación local en Windows utilizó el lanzador aislado.
+
+Las dos capturas de resguardo se conservan exclusivamente en el entorno local y no forman parte de los archivos publicados en el repositorio.
+
+`npm.cmd run check` aprobó **161 pruebas, cero fallos y cero omitidas**, seguido del build. El build independiente y `git diff --check` también aprobaron. La primera corrida de navegador de este cierre aprobó 23 de 24 casos. El caso HU-20 encontró dos elementos con rol `status` durante la recarga del vínculo. Se ajustó el localizador para identificar el aviso de asociación y la suite completa posterior aprobó **24 de 24 casos**.
+
+| Vista revisada | Chrome 1440 × 900 | Chrome 390 × 844 |
+|---|---|---|
+| Marcas | [Escritorio](evidencias/sprint2-marcas-escritorio.png) | [Móvil](evidencias/sprint2-marcas-movil-390.png) |
+| Campañas | [Escritorio](evidencias/sprint2-campanas-escritorio.png) | [Móvil](evidencias/sprint2-campanas-movil-390.png) |
+| Instructores | [Escritorio](evidencias/sprint2-instructores-escritorio.png) | [Móvil](evidencias/sprint2-instructores-movil-390.png) |
+| Sesiones | [Escritorio](evidencias/sprint2-sesiones-escritorio.png) | [Móvil](evidencias/sprint2-sesiones-movil-390.png) |
+
+Las ocho capturas se inspeccionaron a partir de la ejecución real con registros ficticios. Las tablas anchas conservan desplazamiento horizontal dentro de su panel. La prueba verificó que la página no desborda el ancho del viewport. En Instructores, la evidencia visual se tomó con el permiso de administrador; la ausencia de la columna de correo para Coordinación se comprueba en el caso HU-17.
+
 ## Comprobación local de PostgreSQL del 18/12/2026
 
 Consulta del usuario sobre el funcionamiento después del cambio de SQLite a
@@ -525,3 +562,33 @@ PostgreSQL 18.4 local, limitado a 127.0.0.1:55487, base paz_sur_tests y esquemas
 Verificación automatizada y revisión técnica por IA. No acredita revisión humana, despliegue ni cierre de las historias.
 
 Repetición local del 18/12/2026 con CI=true y PLAYWRIGHT_CHROMIUM=1 fuera del entorno restringido de Windows. npm run test:ui finalizó automáticamente con 21/21 aprobadas y código 0.
+
+
+## Validacion integrada de Daniela - 19/12/2026
+
+La rama temporal `integracion/daniela-sprint2-local` combina los cuatro commits de Daniela con la referencia `e97a370` de `origin/integracion/pruebas-equipo`. Se resolvieron nueve conflictos conservando las funcionalidades compartidas.
+
+### Entorno de verificacion
+
+- Windows, Node 24.18.0 y npm 11.16.0.
+- PostgreSQL 19.0 local, base dedicada paz_sur_tests y esquemas aislados.
+- Datos ficticios, sin ejecutar pruebas contra Supabase.
+- Playwright con Chrome y resultados temporales en .verification.
+
+### Resultados
+
+| Control | Resultado |
+|---|---|
+| npm run check | 224/224 pruebas aprobadas en dos ejecuciones |
+| TypeScript y Vite | Compilacion correcta |
+| Primera regresion Playwright | 30/31 aprobadas |
+| Correccion individual AD-70 | 1/1 aprobada |
+| Regresion final Playwright | 31/31 aprobadas, codigo de salida 0 |
+
+AD-70 presentaba una respuesta simulada de detalle sin la propiedad sessions. Se ajustaron exclusivamente los datos simulados para respetar el contrato del backend, conservando las aserciones originales y la logica de participacion.
+
+Se recuperaron selectivamente las pruebas de rechazo de instructor inactivo mediante PUT y de integridad referencial del instructor en PostgreSQL.
+
+Los resultados corresponden a la validacion automatizada local. No acreditan revision humana, despliegue, cierre en Jira ni ejecucion remota de GitHub Actions.
+
+La CI compartida utiliza PostgreSQL 18.4. Su ejecucion remota queda pendiente, junto con la coordinacion de las mejoras adicionales del importador y el control de concurrencia de estados.

@@ -35,8 +35,8 @@ export function Field({ label, children, hint, wide = false }: { label: string; 
   return <label className={`field ${wide ? 'wide' : ''}`}><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }
 
-export function EmptyState({ title, description }: { title: string; description: string }) {
-  return <div className="empty-state"><div className="empty-icon"><Icon name="book" size={28} /></div><h3>{title}</h3><p>{description}</p></div>;
+export function EmptyState({ title, description }: { title: string; description?: string }) {
+  return <div className="empty-state"><div className="empty-icon"><Icon name="book" size={28} /></div><h3>{title}</h3>{description && <p>{description}</p>}</div>;
 }
 
 export function Loading() { return <div className="loading" role="status"><span className="spinner" />Cargando información…</div>; }

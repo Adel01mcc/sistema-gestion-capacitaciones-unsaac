@@ -40,6 +40,18 @@ export interface Training {
   available_seats: number;
 }
 
+export interface TrainingSession {
+  id: number;
+  training_id: number;
+  title: string;
+  date: string;
+  start_time: string;
+  end_time: string;
+  created_at: string;
+}
+
+export interface TrainingDetail extends Training { sessions: TrainingSession[] }
+
 export interface PageMeta { page: number; pageSize: number; total: number; totalPages: number }
 export interface ListResponse<T> { data: T[]; meta: PageMeta }
 export interface DashboardData {

@@ -35,7 +35,7 @@ No deben mostrarse como funciones disponibles si no están implementadas.
 
 | HU | Criterios/casos | Módulo/relación de diseño | Evidencia necesaria | Estado de alcance |
 | --- | --- | --- | --- | --- |
-| HU-05 Asignar instructor | CA-05-1..3; CP-05-V/I/L | Capacitación + perfil instructor; `instructor_id`. | Asignación válida, identidad/rol inválido y sustitución. | Candidato V2; un campo opcional en V1 no cierra la historia. |
+| HU-05 Asignar instructor | CA-05-1..3; CP-05-V/I/L | Capacitación + perfil instructor; `instructor_id`. | Asignación válida, rechazo de inactivos y sustitución en API y navegador. | Pendiente un caso explícito de sustitución sobre una capacitación con inscritos. |
 | HU-06 Registrar participantes | CA-06-1..3; CP-06-V/I/L | Inscripciones; `/trainings/:id/enrollments`. | Persistencia, duplicado, permisos y carrera por último cupo. | Candidato V2. |
 | HU-07 Consultar asignadas | CA-07-1..3; CP-07-V/I/L | Consulta de capacitaciones con alcance de instructor. | Lista/detalle propios y denegación de datos ajenos. | Candidato V2; el soporte de alcance en API V1 no prueba todo el flujo. |
 | HU-08 Asistencia | CA-08-1..3; CP-08-V/I/L | Sesiones, inscripciones y `attendance`; `/sessions/:id/attendance`. | Lote válido, lote inválido atómico y corrección. | Candidato V3. |
@@ -45,19 +45,19 @@ No deben mostrarse como funciones disponibles si no están implementadas.
 | HU-12 Resultados | CA-12-1..3; CP-12-V/I/L | Consulta de evaluación/asistencia propias. | Resultado, aislamiento y pendiente distinto de cero. | Candidato V3. |
 | HU-13 Historial | CA-13-1..3; CP-13-V/I/L | `/history`, inscripciones y resultados. | Consolidación correcta, alcance y filtro límite. | Candidato V3. |
 | HU-14 Reportes | CA-14-1..3; CP-14-V/I/L | `/reports`, `/reports/export.csv`. | Cálculo conocido, permisos y denominador vacío. | Candidato V4; requiere división. |
-| HU-15 Estado | CA-15-1..3; CP-15-V/I/L | Campo `status`, filtro y modelo de transiciones. | Estado persistido, filtro inválido y transición. | Consulta básica prevista V1; historia no cerrada por ello. |
-| HU-17 Instructores | CA-17-1..3; CP-17-V/I/L | Identidad común + rol/especialidad; `/instructors`. | Perfil, prevención de escalamiento e inactividad. | Candidato V2. |
+| HU-15 Estado | CA-15-1..3; CP-15-V/I/L | Campo `status`, filtro y modelo de transiciones. | Estado persistido, ámbito del instructor y filtro inválido. | Consulta verificada; el PUT concurrente completo requiere coordinación aparte. |
+| HU-17 Instructores | CA-17-1..3; CP-17-V/I/L | Identidad común + rol/especialidad; `/instructors` con proyección según permisos. | Alta, edición, desactivación y acceso al correo según permisos. | Pendiente alinear la obligatoriedad de especialidad entre formulario y API. |
 | HU-18 Descargar certificado | CA-18-1..3; CP-18-V/I/L | `/certificates/:id/download`, documento PDF. | Archivo real, propiedad y legibilidad. | Candidato V4. |
-| HU-19 Cupos | CA-19-1..3; CP-19-V/I/L | Capacidad y conteo de inscripciones activas. | Reducción inválida y transacción frente a concurrencia. | Candidato V2; validación del campo en V1 es apoyo parcial. |
-| HU-20 Marcas | CA-20-1..3; CP-20-V/I/L | Catálogo de marca y relación opcional con capacitación. | Alta, duplicado e historia sin borrado. | Candidato V4; sin rutas comprometidas. |
-| HU-21 Campañas | CA-21-1..3; CP-21-V/I/L | Campaña con período y relación opcional. | Asociación, intervalo inválido y límite temporal. | Candidato V4. |
+| HU-19 Cupos | CA-19-1..3; CP-19-V/I/L | Capacidad y conteo de inscripciones activas. | Reducción inválida, cero cupos y concurrencia en PostgreSQL. | Gestión de capacidad y consulta verificadas; la interfaz de inscripción depende de HU-06. |
+| HU-20 Marcas | CA-20-1..3; CP-20-V/I/L | Catálogo de marca y relación opcional con capacitación. | Alta, duplicado, desactivación con vínculo histórico y permisos en API y navegador. | Catálogo y asociación disponibles en Sprint 2. |
+| HU-21 Campañas | CA-21-1..3; CP-21-V/I/L | Campaña con período y relación opcional. | Asociación, intervalo inválido, período de un día y permisos en API y navegador. | Consulta, alta y asociación disponibles en Sprint 2. El contrato carece de edición y borrado. |
 | HU-22 Sede/área | CA-22-1..3; CP-22-V/I/L | Catálogos y pertenencia del trabajador. | Referencias, alcance y traslado según política. | Candidato V4; requiere división. |
 | HU-23 Pendientes | CA-23-1..3; CP-23-V/I/L | Necesidad/población y cumplimiento por período. | Definición aprobada, conjunto conocido y vencimiento límite. | Candidato V4; incertidumbre de negocio. |
 | HU-24 Por marca | CA-24-1..3; CP-24-V/I/L | Filtro sobre relación HU-20. | Resultado exacto, ID inválido y conjunto vacío. | Candidato V4. |
 | HU-25 Por sede | CA-25-1..3; CP-25-V/I/L | Filtro sobre relación sede/capacitación validada. | Semántica de sede, alcance y virtual/multisede. | Candidato V4. |
 | HU-26 Alertas | CA-26-1..3; CP-26-V/I/L | Notificación por canal aprobado. | Entrega real aislada, cancelación e idempotencia. | Candidato V4; canal/infraestructura no aprobados. |
 | HU-27 Reprogramación | CA-27-1..3; CP-27-V/I/L | Cambios de fecha con sesiones y avisos. | Conservación de vínculos, rechazo y sesiones fuera de intervalo. | Candidato V4; editar fechas en V1 no cubre efectos futuros. |
-| HU-28 Sesiones | CA-28-1..3; CP-28-V/I/L | `training_sessions`; `/trainings/:id/sessions`. | Sesión persistida, fuera de intervalo y duplicado/límites. | Candidato V3. |
+| HU-28 Sesiones | CA-28-1..3; CP-28-V/I/L | `training_sessions`; `/trainings/:id/sessions`. | Registro, intervalo, duplicado, estados terminales y permisos en API y navegador. | Consulta y registro disponibles en Sprint 2. El contrato carece de edición y borrado. |
 
 ## Tareas técnicas transversales
 
@@ -213,3 +213,21 @@ Corte vigente sobre [participationApi.ts](../src/participationApi.ts), [validaci
 | AD-72 / HU-08 | El detalle real contiene sessions con training_id. Faltan la lista de inscritos y GET/PUT de /sessions/:id/attendance para consultar y confirmar el lote de marcas. |
 
 [Escenarios](../tests/participationScenarios.ts) de AD-64, AD-66, AD-70 y AD-72 interceptan HTTP. Estas dependencias siguen pendientes de integración. Se conservó la lógica del backend.
+
+
+## Regresion integrada del 19/12/2026
+
+| Historia | Funcionalidad | Resultado automatizado |
+|---|---|---|
+| HU-05 / AD-5 | Asignacion de instructores | Aprobado |
+| HU-15 / AD-15 | Gestion de estados | Aprobado |
+| HU-17 / AD-17 | Gestion de instructores | Aprobado |
+| HU-19 / AD-19 | Control de cupos | Aprobado |
+| HU-20 / AD-40 | Marcas proveedoras | Aprobado |
+| HU-21 / AD-41 | Campanas comerciales | Aprobado |
+| HU-28 / AD-48 | Registro de sesiones | Aprobado |
+| AD-70 | Consulta propia y detalle de inscripcion | Regresion corregida y aprobada |
+
+La suite integrada obtuvo 224/224 pruebas de Node y 31/31 casos Playwright.
+
+Los resultados complementan la matriz existente y no sustituyen los criterios parciales, las dependencias ni la aceptacion humana. Los escenarios simulados conservan su naturaleza y no acreditan por si solos una integracion real de extremo a extremo.
