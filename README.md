@@ -1,4 +1,8 @@
-﻿# Sistema de Gestión de Capacitaciones · Paz Sur
+# Sistema de Gestión de Capacitaciones · Paz Sur
+
+## Ampliaci?n del Sprint 2 ? 19/12/2026
+
+Se completan pantallas de instructores, participantes, marcas y campa?as, y el flujo de inscripciones, sesiones y asistencia. La decisi?n vigente es PostgreSQL preparado para Supabase. Consulta [entrega y pendientes reales](docs/CIERRE_SPRINT_2.md) y [API de participaci?n](docs/API_PARTICIPACION.md). La cuenta/proyecto cloud, revisi?n humana e integraci?n se acreditan por separado.
 
 Proyecto académico de Ingeniería de Software I, UNSAAC. **Motor vigente: PostgreSQL, preparado para Supabase**, según la decisión del equipo del 17/12/2026. React/TypeScript/Vite consume Express mediante `/api`; las credenciales de PostgreSQL pertenecen exclusivamente al servidor.
 

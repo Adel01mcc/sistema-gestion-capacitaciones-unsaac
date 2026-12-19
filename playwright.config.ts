@@ -11,7 +11,7 @@ process.env.TMP = browserTemp;
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: 'ui.spec.ts',
+  testMatch: '*.spec.ts',
   timeout: 60_000,
   expect: { timeout: 10_000 },
   workers: 1,

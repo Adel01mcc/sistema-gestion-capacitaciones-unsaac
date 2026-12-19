@@ -1,5 +1,9 @@
 # Contrato de implementación
 
+## Ampliaci?n vigente ? 19/12/2026
+
+La solicitud de completar los pendientes del Sprint 2 autoriza las pantallas e integraci?n de participaci?n. `003_attendance.sql` a?ade asistencia a las 16 tablas previas (17 tablas de aplicaci?n). Participantes reutilizan usuarios/roles. Inscripciones y asistencia ya tienen rutas ejecutables: [API_PARTICIPACION.md](API_PARTICIPACION.md). Evaluaciones, certificados, reportes integrales y sedes siguen fuera de esta ampliaci?n. [Entrega y l?mites](CIERRE_SPRINT_2.md). Este estado sustituye las menciones anteriores que describen asistencia o frontend como pendientes.
+
 Motor vigente desde el 17/12/2026: **PostgreSQL preparado para Supabase**, conector `pg` y operaciones async/await. Esta decisión reemplaza MariaDB; los motores anteriores solo son antecedentes o fuentes de importación explícita. React + TypeScript + Vite conserva `/api` de Express, cookie HttpOnly `sgc_session`, CSRF y permisos verificados en servidor. Las claves de base de datos no se entregan a React.
 
 Campos usuario: id,first_name,last_name,email,document,active (boolean),department,specialty,roles:string[],permissions:string[]. POST /users acepta esos campos + password; PUT /users/:id los campos excepto password opcional; roles se asignan con PUT /users/:id/roles {roles:string[]}. GET /users?search=&role=&page=&pageSize=. GET /users/:id. /instructors y /participants (GET/POST/PUT :id) equivalentes restringidos al rol apropiado: coordinador puede crear/editar usuarios de esos roles sin asignar permisos administrativos. GET /roles devuelve [{id,code,name,permissions:string[]}]; GET /permissions [{code,name}]; PUT /roles/:id {name,permissions:string[]}. Roles fijos, permisos editables salvo administrador protegido.

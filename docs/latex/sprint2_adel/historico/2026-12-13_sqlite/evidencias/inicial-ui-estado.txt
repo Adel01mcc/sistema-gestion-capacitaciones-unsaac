@@ -1,0 +1,1 @@
+﻿Fecha Lima: 2026-12-13; npm.cmd run test:ui; 14 casos completaron comprobaciones; el runner no terminó y fue interrumpido; exit del ejecutor: 1. Sin resumen final de Playwright.

@@ -41,6 +41,11 @@ export interface Training {
 }
 
 export interface PageMeta { page: number; pageSize: number; total: number; totalPages: number }
+export interface TrainingSession { id: number; date: string; title: string; start_time: string; end_time: string }
+export interface Enrollment { id: number; participant_id: number; participant_name: string; status: 'inscrito' | 'cancelado' }
+export interface TrainingDetail extends Training { sessions: TrainingSession[]; enrollments: Enrollment[] }
+export type AttendanceStatus = 'presente' | 'ausente' | 'tardanza';
+export interface AttendanceRecord { enrollment_id: number; status: AttendanceStatus }
 export interface ListResponse<T> { data: T[]; meta: PageMeta }
 export interface DashboardData {
   trainings: number;

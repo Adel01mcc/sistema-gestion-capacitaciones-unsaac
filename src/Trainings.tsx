@@ -3,15 +3,20 @@ import { errorMessage, request } from './api';
 import { EmptyState, formatDate, Icon, Loading, Modal, Notice, Pagination, StatusBadge } from './components';
 import { usePaged } from './hooks';
 import { TrainingForm } from './TrainingForm.tsx';
+import { TrainingParticipation } from './TrainingParticipation';
 import { trainingEditStatuses, type TrainingPayload } from './trainingForm.ts';
-import { modalityLabels, statusLabels, type DashboardData, type Training, type User } from './types';
+import { modalityLabels, statusLabels, type DashboardData, type Training, type TrainingDetail, type User } from './types';
 
-function TrainingDetails({ id, onClose, inline = false }: { id: number; onClose: () => void; inline?: boolean }) {
-  const [training, setTraining] = useState<Training | null>(null);
+function TrainingDetails({ id, onClose, inline = false, user }: { id: number; onClose: () => void; inline?: boolean; user?: User }) {
+  const [training, setTraining] = useState<TrainingDetail | null>(null);
   const [error, setError] = useState('');
+  async function reload() {
+    const { data } = await request<{ data: TrainingDetail }>(`/trainings/${id}`);
+    setTraining(data);
+  }
   useEffect(() => {
     let active = true;
-    request<{ data: Training }>(`/trainings/${id}`).then((response) => { if (active) setTraining(response.data); })
+    request<{ data: TrainingDetail }>(`/trainings/${id}`).then((response) => { if (active) setTraining(response.data); })
       .catch((failure) => { if (active) setError(errorMessage(failure)); });
     return () => { active = false; };
   }, [id]);
@@ -19,6 +24,7 @@ function TrainingDetails({ id, onClose, inline = false }: { id: number; onClose:
       <div className="detail-top"><span className="code-label">{training.code}</span><StatusBadge status={training.status} /></div>
       <p className="detail-description">{training.description || 'Sin descripción adicional.'}</p>
       <dl className="detail-grid"><div><dt>Inicio</dt><dd>{formatDate(training.start_date)} · {training.start_time}</dd></div><div><dt>Fin</dt><dd>{formatDate(training.end_date)} · {training.end_time}</dd></div><div><dt>Modalidad</dt><dd>{modalityLabels[training.modality]}</dd></div><div><dt>Lugar o enlace</dt><dd className="break-word">{training.location || 'Por definir'}</dd></div><div><dt>Instructor</dt><dd>{training.instructor_name || 'Sin asignar'}</dd></div><div><dt>Capacidad</dt><dd>{training.capacity} personas</dd></div></dl>
+      {!inline && user && <TrainingParticipation key={id} training={training} user={user} onReload={reload} />}
     </>}</>;
   if (inline) return <section aria-label="Versión vigente" className="panel modal-body">
     <h3>{training?.title ?? 'Versión vigente'}</h3>
@@ -109,7 +115,7 @@ export function TrainingsPage({ user }: { user: User }) {
     </section>
     {creating && <TrainingForm training={null} onClose={() => setCreating(false)} onSubmit={(payload) => saveTraining(payload, null)} />}
     {editingId !== null && <TrainingEditor key={editingId} id={editingId} onClose={() => setEditingId(null)} onSubmit={(payload) => saveTraining(payload, editingId)} />}
-    {detailId !== null && <TrainingDetails id={detailId} onClose={() => setDetailId(null)} />}
+    {detailId !== null && <TrainingDetails id={detailId} user={user} onClose={() => { setDetailId(null); reload(); }} />}
   </>;
 }
 
@@ -138,6 +144,6 @@ export function DashboardPage({ user, onNavigate }: { user: User; onNavigate: ()
       <section className="welcome-banner"><div><span className="section-kicker">CADA APRENDIZAJE CUENTA</span><h2>Prepara hoy el crecimiento<br />de tu equipo.</h2><p>Consulta las actividades y mantén su programación al día.</p><button className="button banner-button" onClick={onNavigate}>Explorar capacitaciones<Icon name="arrow" size={18} /></button></div><div className="banner-art" aria-hidden="true"><div className="art-orbit" /><div className="art-book"><Icon name="book" size={76} /></div><div className="art-check"><Icon name="check" size={25} /></div><span className="art-dot one" /><span className="art-dot two" /></div></section>
       <section className="panel"><div className="panel-topline"><div><div className="title-with-icon"><span className="small-icon"><Icon name="calendar" size={18} /></span><h2>En la agenda</h2></div><p>Próximas capacitaciones planificadas y programadas.</p></div><button className="button ghost" onClick={onNavigate}>Ver todas<Icon name="arrow" size={17} /></button></div>{data.upcoming.length === 0 ? <EmptyState title="Tu agenda está despejada" description="Las próximas capacitaciones aparecerán aquí cuando estén registradas y disponibles para tu cuenta." /> : <div className="agenda-list">{data.upcoming.map((training) => <button className="agenda-item" key={training.id} onClick={() => setDetailId(training.id)}><div className="agenda-date"><strong>{training.start_date.slice(8, 10)}</strong><span>{new Date(`${training.start_date}T12:00:00`).toLocaleDateString('es-PE', { month: 'short' }).replace('.', '')}</span></div><div className="agenda-copy"><strong>{training.title}</strong><span>{formatDate(training.start_date)} <span>·</span> {training.start_time} <span>·</span> {modalityLabels[training.modality]}</span></div><StatusBadge status={training.status} /><Icon name="arrow" size={18} /></button>)}</div>}</section>
     </>}
-    {detailId !== null && <TrainingDetails id={detailId} onClose={() => setDetailId(null)} />}
+    {detailId !== null && <TrainingDetails id={detailId} user={user} onClose={() => { setDetailId(null); setRevision(value => value + 1); }} />}
   </>;
 }

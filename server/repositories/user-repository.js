@@ -18,8 +18,8 @@ export function createUserRepository(db) {
     async find(id) { return (await hydrate(await db.prepare(`SELECT ${columns} FROM users u WHERE u.id=?`).all(id)))[0] || null; },
     async search({ search, role, page, pageSize }) {
       const filter = role ? ' AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=u.id AND r.code=?)' : '';
-      const where = `(LOWER(u.first_name) LIKE LOWER(?) ESCAPE '!' OR LOWER(u.last_name) LIKE LOWER(?) ESCAPE '!' OR LOWER(u.email) LIKE LOWER(?) ESCAPE '!')${filter}`;
-      const args = [searchPattern(search), searchPattern(search), searchPattern(search), ...(role ? [role] : [])];
+      const where = `(LOWER(u.first_name) LIKE LOWER(?) ESCAPE '!' OR LOWER(u.last_name) LIKE LOWER(?) ESCAPE '!' OR LOWER(u.email) LIKE LOWER(?) ESCAPE '!' OR LOWER(CONCAT(u.first_name,' ',u.last_name)) LIKE LOWER(?) ESCAPE '!')${filter}`;
+      const args = [searchPattern(search), searchPattern(search), searchPattern(search), searchPattern(search), ...(role ? [role] : [])];
       const total = (await db.prepare(`SELECT COUNT(*) AS total FROM users u WHERE ${where}`).get(...args)).total;
       const rows = await db.prepare(`SELECT ${columns} FROM users u WHERE ${where} ORDER BY u.last_name,u.first_name,u.id LIMIT ? OFFSET ?`).all(...args, pageSize, (page - 1) * pageSize);
       return { rows: await hydrate(rows), total };

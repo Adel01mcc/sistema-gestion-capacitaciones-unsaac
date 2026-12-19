@@ -1,0 +1,14 @@
+flowchart TB
+  UI[React + TypeScript / Vite: interfaz existente del equipo] -->|HTTP /api; cookie y CSRF| HTTP[Express: sesión, autorización, rutas]
+  HTTP --> VALID[Validadores Zod]
+  HTTP --> SVC[Servicios de negocio]
+  SVC --> REPO[Repositorios SQL parametrizados]
+  REPO --> DB[(SQLite node:sqlite)]
+  SVC --> TX[transaction BEGIN IMMEDIATE]
+  TX --> DB
+  SVC --> AUD[Auditoría en la misma transacción]
+  AUD --> DB
+  SVC --> EVT[Puerto de eventos existente de Franshesco]
+  EVT --> OUT[(Outbox existente)]
+  OUT --> OBS[Observer y bandeja interna existentes]
+  MIG[Migraciones 001 a 006] --> DB

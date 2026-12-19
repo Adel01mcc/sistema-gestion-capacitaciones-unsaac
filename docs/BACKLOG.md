@@ -1,5 +1,9 @@
 # Product Backlog candidato
 
+## Estado t?cnico posterior ? 19/12/2026
+
+La tabla candidata de noviembre se conserva como planificaci?n hist?rica. El incremento del Sprint 2 incorpora HU-05/17/19/20/21/28/15 con interfaz e integra HU-06/07/08/11 en el flujo de participaci?n. No se marcan Hechas sin revisi?n humana e integraci?n. C?digo, pruebas y pasos externos se relacionan en [CIERRE_SPRINT_2.md](CIERRE_SPRINT_2.md).
+
 Fecha: **2026-11-12, America/Lima**. Todas las prioridades y puntos siguientes
 son una **propuesta nueva**. No proceden de una consulta a Jira, no reemplazan
 estimaciones históricas y no certifican aprobación del cliente. Los puntos

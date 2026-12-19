@@ -47,7 +47,8 @@ export async function saveTraining(db, id, value, timestamp) {
 export async function readTrainingDashboard(db, scope, today, includeAccounts) {
   const trainings = (await db.prepare(`SELECT COUNT(*) AS total FROM trainings t WHERE ${scope.where}`).get(...scope.args)).total;
   const upcoming = await db.prepare(`${select} WHERE (${scope.where}) AND t.status IN ('planificada','programada') AND t.start_date>=? ORDER BY t.start_date,t.start_time,t.id LIMIT 5`).all(...scope.args, today);
-  const enrollments = (await db.prepare(`SELECT COUNT(*) AS total FROM enrollments e JOIN trainings t ON t.id=e.training_id WHERE e.status='inscrito' AND (${scope.where})`).get(...scope.args)).total;
+  const enrollments = (await db.prepare(`SELECT COUNT(*) AS total FROM enrollments e JOIN trainings t ON t.id=e.training_id WHERE e.status='inscrito' AND (${scope.where})${scope.participantId ? ' AND e.participant_id=?' : ''}`)
+    .get(...scope.args, ...(scope.participantId ? [scope.participantId] : []))).total;
   const users = includeAccounts ? (await db.prepare('SELECT COUNT(*) AS total FROM users').get()).total : null;
   const roles = includeAccounts ? (await db.prepare('SELECT COUNT(*) AS total FROM roles').get()).total : null;
   return { trainings, users, roles, enrollments, certificates: 0, upcoming };

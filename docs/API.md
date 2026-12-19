@@ -1,5 +1,9 @@
 # API REST V1 — contrato ejecutable
 
+## API incorporada ? 19/12/2026
+
+Participantes, inscripciones, consulta por alcance y asistencia disponen de rutas ejecutables. Contrato y l?mites: [API_PARTICIPACION.md](API_PARTICIPACION.md). Las pantallas consumen estas rutas de misma procedencia; se conserva la protecci?n de sesi?n, CSRF y permisos. Diagn?stico de servidor sin escritura: `npm run db:verify`.
+
 Actualización17/12/2026: PostgreSQL preparado para Supabase conserva los campos,
 roles, cookies y CSRF del frontend. El administrador inicial se crea por el
 comando de servidor `npm run db:admin`, sin endpoint público de autorregistro.

@@ -1,5 +1,34 @@
 # Registro de decisiones técnicas
 
+## ADR-SP2-2026-12-19 — Completar la integración del Sprint 2
+
+**Decisión:** completar las pantallas pendientes y participación real sobre
+PostgreSQL, conservando Express como frontera de autorización. El usuario
+amplió el encargo al pedir terminar los pendientes; se registra la instrucción,
+sin inventar coordinación ni revisión de los compañeros.
+
+**Alternativas:** mantener sólo contratos de participación dejaba cupos y
+sesiones sin un flujo utilizable; duplicar participantes/instructores como
+identidades separadas produciría inconsistencias con login y roles; conectar
+React directamente a Supabase cambiaría el modelo de permisos existente.
+Se reutilizan usuarios/roles y el servicio restringido de perfiles, y se añade
+una migración aditiva para asistencia sin cambiar las versiones 001/002.
+
+**Justificación e impacto:** inscripción, cancelación/reactivación y asistencia
+usan transacciones y bloqueo del padre; el instructor actúa sólo por asignación
+y el participante sólo consulta datos propios. La identidad de inscripción se
+conserva al reactivar, incluidas marcas anteriores: regla provisional para
+validación del cliente. La pantalla confirma lotes de hasta 100 registros por
+página para respetar el límite HTTP sin dividir silenciosamente una transacción.
+No registrar no equivale a ausente; no existe borrado implícito de marcas.
+
+**Límites:** las 28 HU no se convierten en alcance comprometido. Cuenta/proyecto
+Supabase y administrador real requieren los datos privados que aportará el
+equipo. `db:verify` ofrece un diagnóstico de sólo lectura, sin credenciales en
+salida. Revisión humana, CI remota e integración no se sustituyen con pruebas
+locales. Evidencia y contrato: [CIERRE_SPRINT_2.md](CIERRE_SPRINT_2.md),
+[API_PARTICIPACION.md](API_PARTICIPACION.md).
+
 Fecha de elaboración: 2026-11-12, America/Lima. Las decisiones de implementación corresponden al incremento local autorizado en esta sesión; las reglas de negocio provisionales requieren validación. No equivalen a aprobaciones humanas ni a decisiones verificadas en Jira.
 
 ## ADR-001 — Conservar el contrato y construir una base nueva

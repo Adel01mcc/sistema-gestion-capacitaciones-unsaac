@@ -105,3 +105,9 @@ La verificación debe incluir migración/rollback DDL, checksum, reapertura, FK,
 Playwright final aprobó14 casos, salida0, con el navegador real contra PostgreSQL; se conservaron las capturas históricas. La revisión técnica por IA detectó un posible uso de un esquema distinto con nombres en mayúsculas; se corrigió rechazándolos en configuración y conexión explícita, y se revalidaron11 casos de núcleo/configuración, salida0, en `final-config-review.txt`. No se necesita modificar el frontend para este cambio.
 
 La cuenta/proyecto cloud, su conexión real y los datos del administrador de empresa siguen a cargo del equipo. No se afirma una importación de datos, publicación, aprobación remota de GitHub Actions o revisión humana que no haya ocurrido. Guía para registrar comandos, runs, PR y evidencias: [PRUEBAS_INTEGRACION_CONTINUA.md](PRUEBAS_INTEGRACION_CONTINUA.md).
+
+## Actualización de integración — 19/12/2026
+
+Se añade `003_attendance.sql`: el esquema vigente contiene 17 tablas de aplicación, más `schema_migrations`. Las pantallas y rutas de participación ya funcionan contra PostgreSQL local; ver [CIERRE_SPRINT_2.md](CIERRE_SPRINT_2.md). Verificación ejecutada: 167 backend/build y 21 navegador, cero fallos, salida cero. Las cifras del 17/12 anteriores permanecen como evidencia histórica.
+
+Después de configurar el proyecto real, migrar y crear la primera cuenta, ejecutar `npm.cmd run db:verify`. Es un diagnóstico de sólo lectura que verifica versión, checksums, RLS y administrador activo sin mostrar datos privados. Retorna 1 ante requisitos incompletos; no aplica migraciones ni crea cuentas. Su prueba automatizada usa un esquema ficticio; no acredita conexión cloud.

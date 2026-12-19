@@ -1,5 +1,9 @@
 # Arquitectura del Sistema de Gestión de Capacitaciones
 
+## Incremento del Sprint 2 ? 19/12/2026
+
+Las pantallas de personas y cat?logos reutilizan React/TypeScript y la API Express existente. Participaci?n a?ade servicios/repositorios parametrizados y migraci?n PostgreSQL `003_attendance.sql`; las versiones 001/002 se conservan. El servicio compartido de perfiles restringidos evita duplicar la protecci?n de cuentas de instructor/participante. No se a?aden dependencias. [Entrega](CIERRE_SPRINT_2.md), [API](API_PARTICIPACION.md).
+
 ## Estado vigente — 17/12/2026: PostgreSQL preparado para Supabase
 
 React/TypeScript/Vite → Express `/api` → servicios/repositorios asíncronos →

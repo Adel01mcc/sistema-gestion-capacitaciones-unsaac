@@ -6,17 +6,26 @@ import { calculateAvailableSeats } from './capacity-service.js';
 import { parseTrainingInput, parseTrainingQuery } from '../validation/training-validation.js';
 import { findTraining, lockTraining, searchTrainings, isActiveInstructor, trainingCodeExists, insertTraining, saveTraining, readTrainingDashboard } from '../repositories/training-repository.js';
 import { hasSessionsOutside, listTrainingSessions } from '../repositories/session-repository.js';
+import { listTrainingEnrollments } from '../repositories/enrollment-repository.js';
 
 function accessFilter(user) {
   if (user.permissions.includes('trainings.view_all') || user.permissions.includes('trainings.manage')) return { where: '1=1', args: [] };
-  if (user.permissions.includes('teaching.manage')) return { where: 't.instructor_id=?', args: [user.id] };
-  // V1 aún no tiene inscripciones; el participante no obtiene datos de terceros.
-  return { where: '0=1', args: [] };
+  const parts = [], args = [];
+  if (user.permissions.includes('teaching.manage')) { parts.push('t.instructor_id=?'); args.push(user.id); }
+  if (user.permissions.includes('learning.view')) {
+    parts.push("EXISTS(SELECT 1 FROM enrollments own WHERE own.training_id=t.id AND own.participant_id=? AND own.status='inscrito')");
+    args.push(user.id);
+  }
+  return { where: parts.length ? parts.map(part => `(${part})`).join(' OR ') : '0=1', args,
+    participantId: user.permissions.includes('learning.view') && !user.permissions.includes('teaching.manage') ? user.id : null };
 }
 export async function getTraining(db, id, user) {
   const row = await findTraining(db, id, accessFilter(user));
   if (!row) throw new HttpError(404, 'La capacitación no existe o no está disponible para su cuenta.');
-  return { ...row, sessions: await listTrainingSessions(db, id), enrollments: [] };
+  const roster = user.permissions.includes('trainings.manage') || (user.permissions.includes('teaching.manage') && row.instructor_id === user.id);
+  const enrollments = roster ? await listTrainingEnrollments(db, id)
+    : user.permissions.includes('learning.view') ? await listTrainingEnrollments(db, id, user.id) : [];
+  return { ...row, sessions: await listTrainingSessions(db, id), enrollments };
 }
 export async function listTrainings(db, query, user) {
   const filters = parseTrainingQuery(query);

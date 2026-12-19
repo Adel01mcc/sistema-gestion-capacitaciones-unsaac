@@ -1,0 +1,3 @@
+﻿Fecha Lima: 2026-12-13
+Comando: npm.cmd run check (incluye npm run test y npm run build)
+ExitCode: 0

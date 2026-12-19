@@ -171,3 +171,16 @@ No existe aprobación remota de Actions ni conexión Supabase acreditada todaví
 Evidencias: docs/evidencias/postgresql/. Cuenta/proyecto y datos del administrador
 por el equipo; revisión humana e integración por PR siguen pendientes. Guía:
 PRUEBAS_INTEGRACION_CONTINUA.md. No se hicieron commits, push ni merge nuevos.
+
+## Incremento de integración del Sprint 2 — 19/12/2026
+
+| HU/tarea | Código vigente | Pruebas/evidencia | Estado |
+| --- | --- | --- | --- |
+| HU-05/17 | `TrainingForm.tsx`, `Instructors.tsx`, servicios de instructor/perfil restringido | `sprint2-instructors.test.js`, `sprint2-ui.spec.ts` y regresiones existentes | Verificación local; revisión/integración pendientes |
+| HU-19/06 | Servicios/repositorios de inscripción, `TrainingParticipation.tsx` | `participation.test.js` CP-04 HTTP + concurrencia, `sprint2-capacity.test.js`, `participation-ui.spec.ts` | Verificación local |
+| HU-20/21/24 | `Commercial.tsx`, servicio/repositorio comercial | `commercial.test.js`, `sprint2-ui.spec.ts` | Verificación local |
+| HU-28/08 | `003_attendance.sql`, servicios de sesiones/asistencia, `TrainingParticipation.tsx` | `participation.test.js`, `sprint2-sessions.test.js`, `participation-ui.spec.ts` | Verificación local |
+| HU-07/11/15 | Alcance en servicio/repositorio de capacitación; máquina de estados conservada | `participation.test.js`, `trainings.test.js`, navegador con instructor/participante | Verificación local |
+| Operación PostgreSQL | `verify-database.js`, script `db:verify` | `database-verification.test.js` | Verificado en fixture; cloud pendiente |
+
+Resultados ejecutados: 167 backend y build, 21 interfaz, cero fallos y salida cero. Ver logs/fechas en `docs/evidencias/cierre-sprint2/`. Esta ampliación fue solicitada por el usuario después del alcance individual histórico; la IA asistió implementación/revisión, sin atribuir revisión humana ni autoría manual de los compañeros. La DoD no se marca cumplida por estos resultados locales.

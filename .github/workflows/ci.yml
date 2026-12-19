@@ -46,4 +46,5 @@ jobs:
             .verification/playwright/
             docs/evidencias/v1-escritorio.png
             docs/evidencias/v1-movil.png
+            docs/evidencias/cierre-sprint2/*.png
           if-no-files-found: ignore

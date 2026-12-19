@@ -5,8 +5,10 @@ import { DashboardPage, TrainingsPage } from './Trainings';
 import { RolesPage, UsersPage } from './Users';
 import { roleLabels, type User } from './types';
 import { NotificationsPage } from './Notifications';
+import { InstructorsPage, ParticipantsPage } from './Instructors';
+import { CommercialPage } from './Commercial';
 
-type View = 'dashboard' | 'trainings' | 'users' | 'roles' | 'notifications';
+type View = 'dashboard' | 'trainings' | 'users' | 'roles' | 'notifications' | 'instructors' | 'participants' | 'brands' | 'campaigns';
 type AuthResponse = { data: { user: User; csrfToken: string } };
 
 function Login({ onLogin, initialError }: { onLogin: (result: AuthResponse) => void; initialError: string }) {
@@ -73,6 +75,10 @@ export default function App() {
   const nav: { id: View; label: string; icon: IconName; visible: boolean }[] = [
     { id: 'dashboard', label: 'Vista general', icon: 'grid', visible: true },
     { id: 'trainings', label: 'Capacitaciones', icon: 'calendar', visible: true },
+    { id: 'instructors', label: 'Instructores', icon: 'users', visible: can('users.manage') || can('people.manage') },
+    { id: 'participants', label: 'Participantes', icon: 'users', visible: can('users.manage') || can('people.manage') },
+    { id: 'brands', label: 'Marcas proveedoras', icon: 'book', visible: can('trainings.manage') || can('trainings.view_all') },
+    { id: 'campaigns', label: 'Campañas comerciales', icon: 'calendar', visible: can('trainings.manage') || can('trainings.view_all') },
     { id: 'users', label: 'Usuarios', icon: 'users', visible: can('users.manage') },
     { id: 'roles', label: 'Roles y permisos', icon: 'shield', visible: can('roles.manage') },
     { id: 'notifications', label: 'Avisos', icon: 'book', visible: true },
@@ -91,6 +97,10 @@ export default function App() {
       <main className="main-content" id="main-content" tabIndex={-1}><Notice message={logoutError} />
         {activeView === 'dashboard' && <DashboardPage user={user} onNavigate={() => navigate('trainings')} />}
         {activeView === 'trainings' && <TrainingsPage user={user} />}
+        {activeView === 'instructors' && <InstructorsPage user={user} />}
+        {activeView === 'participants' && <ParticipantsPage user={user} />}
+        {activeView === 'brands' && <CommercialPage key="brands" user={user} kind="brands" />}
+        {activeView === 'campaigns' && <CommercialPage key="campaigns" user={user} kind="campaigns" />}
         {activeView === 'users' && <UsersPage currentUser={user} onSessionRefresh={refreshSession} />}
         {activeView === 'roles' && <RolesPage onSessionRefresh={refreshSession} />}
         {activeView === 'notifications' && <NotificationsPage user={user} />}

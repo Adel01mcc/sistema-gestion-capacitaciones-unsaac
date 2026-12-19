@@ -1,0 +1,40 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, copyFileSync, rmSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { createDatabase } from '../server/db.js';
+
+test('AD76: migrar 003 a 006 conserva datos previos, permisos, auditoría y horarios; reapertura idempotente', t => {
+  const base = resolve('.verification'); mkdirSync(base, { recursive: true });
+  const directory = mkdtempSync(join(base, 'sprint2-upgrade-'));
+  const migrationsDirectory = join(directory, 'migrations'); mkdirSync(migrationsDirectory);
+  const versions = ['001_initial.sql', '002_training_dates.sql', '003_notifications.sql', '004_capacity.sql', '005_commercial_catalogs.sql', '006_training_sessions.sql'];
+  for (const version of versions.slice(0, 3)) copyFileSync(new URL(`../server/migrations/${version}`, import.meta.url), join(migrationsDirectory, version));
+  const path = join(directory, 'isolated.sqlite');
+  let db = createDatabase(path, { migrationsDirectory });
+  t.after(() => {
+    db?.close();
+    if (dirname(resolve(directory)) !== base) throw new Error('Ruta de limpieza fuera de .verification.');
+    rmSync(directory, { recursive: true, force: true });
+  });
+  db.prepare("INSERT INTO users(id,first_name,last_name,email,password_hash,created_at,updated_at) VALUES(1,'Usuario','Ficticio','migracion@demo.test','no-login','2026-12-13','2026-12-13')").run();
+  db.prepare("INSERT INTO trainings(id,code,title,start_date,end_date,start_time,end_time,modality,location,capacity,status,responsible_id,created_at,updated_at) VALUES(1,'LEGACY','Histórico ficticio','2027-01-20','2027-01-22','09:00','11:00','presencial','Sala ficticia',10,'planificada',1,'2026-12-13','2026-12-13')").run();
+  db.prepare("UPDATE roles SET name='Nombre local conservado' WHERE code='coordinador'").run();
+  db.prepare("INSERT INTO audit_log(user_id,action,entity,entity_id,created_at) VALUES(1,'create','training',1,'2026-12-13')").run();
+  const snapshot = table => db.prepare(`SELECT * FROM ${table} ORDER BY 1`).all();
+  const tables = ['users', 'trainings', 'roles', 'role_permissions', 'audit_log'];
+  const before = Object.fromEntries(tables.map(table => [table, snapshot(table)]));
+  db.close(); db = undefined;
+  for (const version of versions.slice(3)) copyFileSync(new URL(`../server/migrations/${version}`, import.meta.url), join(migrationsDirectory, version));
+  db = createDatabase(path, { migrationsDirectory });
+  assert.deepEqual(Object.fromEntries(tables.map(table => [table, snapshot(table)])), before);
+  assert.equal(snapshot('schema_migrations').length, 6);
+  assert.equal(snapshot('training_sessions').length, 0, 'No crear sesiones históricas que no ocurrieron.');
+  db.prepare("INSERT INTO training_sessions(training_id,date,title,start_time,end_time,created_at) VALUES(1,'2027-01-20','Sesión ficticia','09:00','10:00','2026-12-13')").run();
+  const sessions = snapshot('training_sessions');
+  db.close(); db = createDatabase(path, { migrationsDirectory });
+  assert.deepEqual(snapshot('training_sessions'), sessions);
+  assert.deepEqual(snapshot('trainings'), before.trainings);
+  assert.equal(snapshot('schema_migrations').length, 6);
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+});

@@ -123,3 +123,9 @@ obtiene por sí sola el rol administrador de Paz Sur.
 No registrar la contraseña ni afirmar que la empresa aceptó el flujo sin una
 validación real. La DoD requiere revisión humana e integración además de pruebas
 aprobadas. El docente puede verificar código y evidencia sin acceder a secretos.
+
+## Entrega integrada del Sprint 2 — 19/12/2026
+
+El workflow ahora descubre todos los `*.spec.ts`: conserva las 14 regresiones y añade siete casos de personas, catálogos y participación. Adjunta las capturas nuevas sin reemplazar las históricas. PostgreSQL efímero y variables `PG_TEST_*` continúan separados de la configuración privada de Supabase.
+
+La comprobación local ejecutada aprobó 167 pruebas backend, build y 21 casos de navegador, salida cero. Guardar una fila de evidencia por ejecución con fecha/comando/resultado/log; los registros de esta entrega están en `docs/evidencias/cierre-sprint2/`. Al integrar, añadir URL de run y SHA reales, nombre de revisor humano/observaciones y PR/merge si se autorizan y ejecutan. Sin esos registros, el estado es verificado localmente, no CI remota aprobada ni historia Hecha. [Guía de entrega y pasos cloud](CIERRE_SPRINT_2.md).

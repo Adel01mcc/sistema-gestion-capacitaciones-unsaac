@@ -57,7 +57,7 @@ export function Modal({ title, description, children, onClose }: { title: string
 export function Pagination({ meta, onPage }: { meta: PageMeta | null; onPage: (page: number) => void }) {
   if (!meta) return null;
   const start = meta.total === 0 ? 0 : (meta.page - 1) * meta.pageSize + 1;
-  return <div className="pagination"><span>{start}–{Math.min(meta.page * meta.pageSize, meta.total)} de {meta.total} registros</span><div><button className="button secondary small" disabled={meta.page <= 1} onClick={() => onPage(meta.page - 1)}>Anterior</button><span className="page-number">{meta.page} / {Math.max(1, meta.totalPages)}</span><button className="button secondary small" disabled={meta.page >= meta.totalPages} onClick={() => onPage(meta.page + 1)}>Siguiente</button></div></div>;
+  return <div className="pagination"><span>{start}–{Math.min(meta.page * meta.pageSize, meta.total)} de {meta.total} registros</span><div><button type="button" className="button secondary small" disabled={meta.page <= 1} onClick={() => onPage(meta.page - 1)}>Anterior</button><span className="page-number">{meta.page} / {Math.max(1, meta.totalPages)}</span><button type="button" className="button secondary small" disabled={meta.page >= meta.totalPages} onClick={() => onPage(meta.page + 1)}>Siguiente</button></div></div>;
 }
 
 export function formatDate(value: string) {
