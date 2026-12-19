@@ -265,3 +265,139 @@ Fecha de elaboración: 2026-11-12, America/Lima. Las decisiones de implementaci�
 4. AD-72. Se envían solo cambios. La corrección requiere que el ID retornado permanezca estable. La validación del cliente evita duplicados en el lote. La transacción y autorización pertenecen al backend. No se dividen automáticamente lotes mayores a 64 KiB porque varias solicitudes no garantizan atomicidad conjunta.
 5. AD-73. Se mantienen las modificaciones anteriores de ci.yml y playwright.config.ts separadas para revisión con Franshesco. No hubo cambios adicionales en esos archivos. No se alteró el servidor de pruebas. Se conservó la versión mínima de Node y se comprobó el incremento con una copia portátil 24.16.0.
 6. AD-74. Se conserva SQLite de prueba. Una migración posterior a PostgreSQL exige comparar en bases aisladas GET propios y ajenos, los tipos JSON de ID, fechas sin desfase, catálogos paginados, la unicidad de la inscripción, el último cupo concurrente, la identidad de una corrección y la reversión de un lote erróneo. Ninguna prueba unitaria nueva necesita SQL.
+
+## ADR-S2-ADEL-01 — Continuar sobre main integrado sin sustituir aportes
+
+- Fecha: 13/12/2026, America/Lima; AD76 y siete subtareas del encargo actual.
+- Hechos: árbol limpio en main99736e7; fetch comprobado; rama individual existente
+  f74a071 sin divergencia,13 commits detrás. Se reutilizó y adelantó con ff-only.
+- Alternativa descartada: reiniciar proyecto o inventar ramas nuevas. Se conserva
+  la arquitectura, frontend y módulos ajenos. La solicitud vigente amplía alcance
+  de Adel y usa docente Alfredo Rozas Dávila; los documentos previos son históricos.
+- No se hicieron commits, push, PR ni integración de los nuevos cambios. La DoD
+  sigue pendiente de revisión humana, reglas de negocio e integración autorizada.
+
+## ADR-S2-ADEL-02 — Identidad común y caso de uso acotado para instructores
+
+- HU17/AD51: users+user_roles, sin tabla duplicada Instructor. Alternativa de
+  duplicar identidad descartada por referencias e integridad. Servicio propio
+  recibe puertos existentes por inyección; no modifica user-management de Franshesco.
+- POST fija rol instructor y rechaza rol personalizado privilegiado. PUT conserva
+  roles; GET detalle permite recuperar perfil editable sin hash; cuentas con roles
+  o permisos adicionales se administran por usuarios. Permisos se revalidan tras await.
+- Desactivar/cambiar contraseña revoca sesiones sin borrar asignación histórica.
+- Límite: externos sin cuenta y vínculo con marca siguen pendientes. Especialidad
+  opcional y usuario con cuenta conservan modelo anterior; no se inventan obligaciones.
+
+## ADR-S2-ADEL-03 — Invariante de cupo compartida sin duplicar HU06
+
+- HU19/AD53: 004 agrega enrollments con contrato previo y UNIQUE curso/persona;
+  conteos activos reales en Training y dashboard scoped. Regla pura y puerto
+  assertAvailableSeat para el futuro servicio de inscripción de Franshesco.
+- Alternativas: ocupación paralela duplicaría datos; mantener ceros daría datos
+  incorrectos; implementar HU06 invadiría alcance. Se elige tabla compartida sin ruta.
+- BEGIN IMMEDIATE serializa escritores. Triggers protegen insertar/reactivar/mover
+  y reducir cupo; cancelación libera lugar. No sobrecupos ni lista de espera.
+- Límite: CP04 es SQL/servicio con carrera real de conexiones; falta integración
+  HTTP y validación del participante en HU06. No se declara HU19 Hecha.
+
+## ADR-S2-ADEL-04 — Catálogos comerciales mínimos y relaciones opcionales
+
+- HU20/AD55, HU21/AD57: 005 agrega marca(nombre, activo) y campaña(nombre, período).
+  Propuesta provisional de duplicidad: nombre NFC/espacios colapsados/minúsculas,
+  conserva acentos. Sin RUC/razón social porque no están acordados.
+- Alternativas: identificador legal requiere definición; FK única en Training
+  impondría cardinalidad0..1; relación obligatoria impediría capacitación interna.
+  Se usan tablas puente N:M opcionales sin modificar datos históricos.
+- Permitir superposición/múltiples campañas y marcas es decisión provisional que
+  requiere validación, registrada antes de introducir tablas. No equivale a aprobación.
+- Desactivar marca conserva vínculos. Auditoría y operación son atómicas; no se
+  reimplementa Observer ni se inventan eventos o destinatarios nuevos.
+
+## ADR-S2-ADEL-05 — Sesiones compatibles y preservación temporal
+
+- HU28/AD59: 006 agrega training_sessions con fecha/título/horas. POST date/title
+  anterior sigue válido y hereda horario padre; ambas horas explícitas son opcionales.
+- Conserva una sesión por fecha del contrato anterior y un instructor por Training.
+  Alternativa de múltiples encuentros diarios requiere decidir granularidad antes
+  de cambiar UNIQUE. No se generan sesiones históricas que no ocurrieron.
+- Sesión dentro del período y horario diario padre (horario es regla provisional).
+  Servicio y triggers rechazan intervalos inválidos; reprogramación que excluya
+  sesiones se rechaza sin borrar/mover historia. No hay borrado ni asistencia nueva.
+- El ID de sesión está disponible para FK de futura asistencia de Franshesco.
+  No se decide instructor por sesión ni se implementa el registro de asistencia.
+
+## ADR-S2-ADEL-06 — Migraciones aditivas y compatibilidad con esquemas anteriores
+
+- AD76: 004/005/006 no reconstruyen tablas previas; migrador existente registra
+  cada versión atómicamente. Ensayos en bases aisladas preservan roles/permisos,
+  usuarios, capacitaciones, auditoría y reapertura idempotente; no base de trabajo.
+- Regresión real: primer check falló1/131 porque el ensayo histórico de003 usa
+  seedDemo sobre001/002 y las lecturas nuevas suponían enrollments/training_sessions.
+- Corrección: comprobar existencia de esas tablas en repositorios y devolver
+  vacío/cero solo en esquema previo; no capturar errores SQL generales ni cambiar
+  las aserciones/pruebas de compañeros. En arranque normal se aplican todas.
+- Se preserva salida fallida y se repite regresión. La revisión técnica IA además
+  detectó detalle de instructor ausente y total panel constante, corregidos con tests.
+- Respaldo consistente y coordinación de versiones antes de aplicar a base compartida.
+  No se ofrece down automático que borre datos nuevos. Detalle/diccionario/diagramas:
+  docs/evidencias/sprint2/adel/ARQUITECTURA_Y_DATOS.md.
+
+## AD-76 — Render y Supabase, 18/12/2026
+
+El usuario eligió Render para publicar la aplicación. Se prepara un Web Service
+Node que sirve Express y la interfaz compilada desde el mismo origen. PostgreSQL
+en Supabase es la decisión del 17/12 y reemplaza la elección histórica de MariaDB.
+
+Se consideró Cloudflare Workers, cuya integración requiere adaptar el arranque,
+el acceso a archivos y las migraciones al runtime. Render admite el proceso
+Node existente y permite conservar el contrato `/api`, cookies y CSRF.
+
+`render.yaml` define build, arranque, health check y variables, con DATABASE_URL
+solicitada como secreto. Se eligió `free` como supuesto para la demostración
+académica. El límite de suspensión por inactividad afecta la primera visita.
+Los scripts activos cargan `.env`; se retiran las entradas npm del helper local
+MariaDB, que queda como archivo histórico. `.env.example` documenta PostgreSQL
+y su conexión de pruebas separada.
+
+Las migraciones continúan ejecutándose al arrancar, antes de abrir HTTP, con
+transacción y bloqueo asesor. La semilla sigue siendo explícita y crea cuentas
+y capacitaciones ficticias. La publicación y la comprobación con Supabase real
+dependen del acceso a las cuentas y de la configuración privada del destino.
+Procedimiento en [DESPLIEGUE_RENDER.md](DESPLIEGUE_RENDER.md).
+
+## AD-76 — Auditoría integral de producción del 18/12/2026
+
+El usuario autorizó preparar el repositorio, comprobarlo y publicar los commits
+en origin/dev/franshesco. El servicio Render será creado por el usuario desde
+el Dashboard, con plan Free y el PostgreSQL Supabase existente.
+
+Se eligió DB_SSL_ROOT_CERT para cargar la CA de PostgreSQL de forma explícita
+y permanente. Conserva la verificación de identidad y evita depender del
+entorno de cada terminal. La alternativa NODE_EXTRA_CA_CERTS afecta el almacén
+general del proceso y requiere configuración antes de iniciarlo. El certificado
+público local se ignora por proyecto y Render lo recibe como Secret File de un
+Environment Group previo llamado paz-sur-supabase.
+
+Se corrigieron los checksums CRLF/LF conservando los registros anteriores y el
+rechazo de cambios SQL reales. Se fijó LF para SQL mediante .gitattributes.
+Se ajustaron fixtures e importador a PostgreSQL y se avanzan IDENTITY con ALTER
+SEQUENCE RESTART dentro de la transacción. Se conserva el nombre exportado del
+importador anterior como alias compatible para consumidores previos.
+
+Se configuraron HOST de producción, trust proxy limitado por TRUST_PROXY_HOPS,
+comprobación de dist/index.html, logs de arranque con códigos y 404 para assets
+ausentes. Las cookies, CSRF y contratos de API conservan sus mecanismos.
+Node se fija en 24.18.0 y CI utiliza PostgreSQL aislado y Chromium. El Blueprint
+espera checks aprobados antes de desplegar actualizaciones.
+
+Límites de ejecución real en [PRUEBAS.md](PRUEBAS.md). La topología de proxy y
+HTTPS públicos se comprueban al crear el servicio. El formulario existente
+permite rotar las claves de demostración y revoca sus sesiones. El propietario
+elige y cambia las claves compartidas antes de hacer público el servicio.
+
+## AD-73 · Integración de regresiones del Sprint 2 · 18/12/2026
+
+Se mantiene PostgreSQL 18.4 como motor de pruebas y de CI. SQLite y MariaDB corresponden a etapas anteriores. Para evitar escrituras en la base de trabajo o Supabase, [CI](../.github/workflows/ci.yml) crea un servicio efímero y [la fixture](../tests/database.js) genera esquemas independientes dentro de paz_sur_tests. El servidor de navegador usa esa misma estrategia y datos ficticios.
+
+Se descartó exigir Chrome del sistema en el runner. [Playwright](../playwright.config.ts) usa Chromium en CI o con PLAYWRIGHT_CHROMIUM=1 y Chrome local por defecto. Las capturas de regresión usan testInfo.outputPath para evitar colisiones. Se conserva el límite de 20 minutos y se ejecuta la compilación antes del navegador. Las simulaciones cubren comportamiento de interfaz y dejan pendiente la integración indicada en TRAZABILIDAD.md.

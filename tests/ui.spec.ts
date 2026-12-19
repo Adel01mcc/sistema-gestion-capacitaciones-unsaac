@@ -1,6 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
 import type { Training, User } from '../src/types';
 
 const demoPassword = 'Pruebas-ficticias-2026!';
@@ -31,12 +30,11 @@ test('rechaza credenciales incorrectas y permite entrar y cerrar la sesión', as
   await expect(page.getByRole('button', { name: 'Iniciar sesión', exact: true })).toBeVisible();
 });
 
-test('muestra el panel en escritorio y móvil y obtiene capturas del navegador real', async ({ page }) => {
+test('muestra el panel en escritorio y móvil y obtiene capturas del navegador real', async ({ page }, testInfo) => {
   await login(page);
   await expect(page.getByRole('heading', { name: 'En la agenda', exact: true })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'Cargando información' })).toHaveCount(0);
-  mkdirSync(resolve('.verification/screenshots'), { recursive: true });
-  await page.screenshot({ path: resolve('.verification/screenshots/v1-escritorio.png'), fullPage: true, animations: 'disabled' });
+  await page.screenshot({ path: testInfo.outputPath('v1-escritorio.png'), fullPage: true, animations: 'disabled' });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('button', { name: 'Abrir menú', exact: true })).toBeVisible();
   await expect.poll(() => page.locator('.sidebar').evaluate((sidebar) => sidebar.getBoundingClientRect().right)).toBeLessThanOrEqual(0);
@@ -49,7 +47,7 @@ test('muestra el panel en escritorio y móvil y obtiene capturas del navegador r
       return element.scrollWidth <= element.clientWidth && bounds.left >= 0 && bounds.right <= window.innerWidth;
     }), `El texto ${selector} debe caber completo en el móvil`).toBe(true);
   }
-  await page.screenshot({ path: resolve('.verification/screenshots/v1-movil.png'), fullPage: true, animations: 'disabled' });
+  await page.screenshot({ path: testInfo.outputPath('v1-movil.png'), fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: 'Abrir menú', exact: true }).click();
   await page.getByRole('button', { name: 'Capacitaciones', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Capacitaciones', exact: true })).toBeVisible();

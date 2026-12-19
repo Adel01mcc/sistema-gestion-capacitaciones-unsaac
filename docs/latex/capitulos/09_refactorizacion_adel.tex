@@ -118,4 +118,15 @@ La contribución separa responsabilidades concretas y refuerza una invariante te
 
 La implementación asistida por Codex constituye evidencia técnica, no una revisión humana ni una integración. Según la definición de terminado, siguen pendientes la revisión por otro integrante, la integración autorizada y la validación de supuestos comerciales. Los textos para Jira y el guion oral están en \path{docs/adel/}; no se fabrican fechas de Sprint, reuniones o revisiones.
 
+\section{Continuación del Sprint 2: 13 de diciembre de 2026}
+La solicitud vigente amplía el backend de Adel para HU-05, HU-17, HU-19, HU-20, HU-21, HU-28 y HU-15, con soporte de arquitectura AD-76. Se reutilizó \texttt{feature/adel-refactor-backend} y se actualizó por fast-forward a la base integrada \texttt{99736e7}, después de comprobar el árbol limpio y ejecutar fetch. No se crean commits, push ni merge de la nueva ampliación en esta sesión.
+
+Se conservan la asignación de instructor y el mapa de estados existentes. Se incorporan administración acotada de instructores, conteo y guardas de capacidad, catálogos comerciales y sesiones persistidas mediante migraciones aditivas 004--006. La inscripción y la asistencia continúan bajo responsabilidad de Franshesco, y el frontend bajo la distribución vigente del equipo. Observer y las notificaciones recibidas se conservan y no se atribuyen a esta ampliación.
+
+El informe individual completo está en \path{docs/latex/sprint2_adel/main.tex}, con contratos, diagramas, diccionario, guiones y preguntas. El código 231446 fue confirmado por Adel en la conversación actual. Los resultados iniciales y finales se registran en \path{docs/evidencias/sprint2/adel/} y en \path{docs/PRUEBAS.md}; no se sustituyen las cifras históricas de las secciones anteriores. Las reglas comerciales y la integración con participantes/asistencia contienen supuestos pendientes. La revisión humana e integración siguen pendientes según la DoD.
+
+Verificación final local: \texttt{npm.cmd run check}, 133 pruebas aprobadas, cero fallos y build TypeScript/Vite correcto, salida cero; \texttt{npm.cmd run test:ui}, 14 pruebas aprobadas, salida cero. La ampliación añade 37 pruebas backend a la línea base de 96. Se corrigió una regresión de compatibilidad de lectores con los esquemas históricos de migración sin alterar la prueba anterior de Franshesco. Estos resultados no acreditan una ejecución remota nueva de GitHub Actions.
+
+No se encontró un compilador LaTeX en el entorno comprobado. Se entrega el proyecto autónomo para Overleaf; no se afirma que exista un PDF nuevo compilado ni revisado visualmente.
+
 \endgroup

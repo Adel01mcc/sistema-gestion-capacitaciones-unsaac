@@ -152,3 +152,64 @@ La [matriz de aceptación y dependencias](AUDITORIA_INTERFACES_SPRINT2.md) y las
 | AD-72 / HU-08 | attendanceBody, checkMarks, saveMarks, errorMessage | Corrección y consulta posterior simuladas | AD-71 y AD-59 |
 
 El módulo [participationScenarios.ts](../tests/participationScenarios.ts) se registra en ui.spec.ts. Pruebas superadas localmente sin cierre en Jira. La CI remota y las pruebas reales pendientes siguen abiertas.
+
+## Sprint 2 de Adel — 13/12/2026
+
+Incremento backend sobre main integrado99736e7, sin sustituir frontend ni módulos
+de compañeros. Matriz detallada CA→código→API→prueba→evidencia:
+[trazabilidad de Sprint2](evidencias/sprint2/adel/TRAZABILIDAD_SPRINT2.md).
+
+| HU / Jira aportado por encargo | Existía antes | Contribución nueva y comprobación | Estado |
+|---|---|---|---|
+| HU05 / AD5 / AD49 | instructor_id y elegibilidad, catálogo y cambios | CP03 API, asignación/reemplazo/desasignación/permisos | Verificada para casos; revisión humana/integración pendientes |
+| HU17 / AD17 / AD51 | Identidad+roles y consulta mínima | GET detalle/POST/PUT restringidos, validaciones/historial/rollback | Backend verificado; externos sin cuenta pendiente |
+| HU19 / AD19 / AD53 | Campo capacity; conteosconstantes | Conteos reales, puerto,004/triggers, CP04 SQL y concurrencia | Parcial integral: falta HU06 HTTP de Franshesco |
+| HU20 / AD40 / AD55 | Solo diseño | Catálogo marcas, unicidad provisional, vínculo opcional, historial | Backend verificado; reglas comerciales provisionales |
+| HU21 / AD41 / AD57 | Solo diseño | Campañas/período, consultas, vínculosN:M opcionales | Backend verificado; cardinalidad/superposición pendientes |
+| HU28 / AD48 / AD59 | Fechas/horario padre, sessions vacío | Sesión con horas, consulta, ID y protección de intervalo | Backend verificado; asistencia a cargo de Franshesco |
+| HU15 / AD15 / AD61 | Estados y matriz25 pares | Filtro desconocido/persistencia explícitos | Implementación conservada y regresión verificada |
+| AD76 | Monolito/Repository/Observer existentes | 004/005/006, capas específicas, contratos, diagramas, informe | Preparado localmente; sin revisión humana/PR nuevo |
+
+Base96→final133 pruebas backend aprobadas, build correcto. UI inicial14 aprobadas
+tras reintento; resultado final en evidencia final-ui. La primera regresión falló
+por una lectura nueva sobre esquema anterior; se corrigió código sin cambiar
+pruebasFran. CP04 no es una prueba HTTP de inscripción inexistente. Fuentes y
+salidas completas en evidencias/sprint2/adel; límites de DoD se mantienen.
+
+## Preparación Render del 18/12/2026
+
+AD-76 incorpora `render.yaml`, scripts npm alineados con PostgreSQL y variables
+de ejemplo para Supabase y pruebas aisladas. Mantiene los puntos de entrada de
+Express y React, la autenticación y las migraciones existentes. La guía
+[DESPLIEGUE_RENDER.md](DESPLIEGUE_RENDER.md) describe la primera preparación,
+la semilla de demostración y la comprobación pública.
+
+Build y siete pruebas de configuración aprobados localmente. La conexión real
+Supabase, las pruebas de integración PostgreSQL y la creación del servicio
+Render permanecen pendientes. Resultados en [PRUEBAS.md](PRUEBAS.md).
+
+## Continuación integral AD-76 para producción
+
+La preparación final del 18/12/2026 verificó Supabase mediante TLS y consultas
+de solo lectura, 154 pruebas backend, build, 14 casos Chrome e instalación
+limpia. El ensayo npm start de producción comprobó panel, sesiones, CSRF,
+capacitaciones y persistencia tras reiniciar sobre datos aislados. La regresión
+CRLF/LF protege la migración de Windows a Render y conserva checksums previos.
+CI pasa de MariaDB a PostgreSQL y el Blueprint fija dev/franshesco, Free,
+Secret File y actualización tras checks. La publicación HTTPS y la rotación
+de las claves compartidas corresponden al usuario. La guía previa
+franshesco/SPRINT_2_GUIA_Y_CONTRATO.md conserva su alcance de Sprint 2.
+
+## Revisión de contratos tras integrar PostgreSQL · 18/12/2026
+
+Corte vigente sobre [participationApi.ts](../src/participationApi.ts), [validaciones](../src/participation.ts), [vistas](../src/ParticipationPages.tsx), [permisos](../server/constants.js) y [servicio de capacitaciones](../server/services/training-service.js). Las rutas se expresan bajo /api. SQLite y MariaDB quedan como antecedentes.
+
+| Tarea | Soporte real y brecha observada |
+| --- | --- |
+| AD-64 / HU-22 | Falta workers.manage en el catálogo de permisos. No hay rutas de sedes, áreas ni trabajadores para los filtros y el alta o edición de saveWorker. |
+| AD-66 / HU-06 | GET /users?role=participante admite people.manage y el listado de capacitaciones ofrece available_seats. Faltan GET y POST de /trainings/:id/enrollments. El detalle devuelve enrollments vacío incluso con tabla de cupos. Queda por acordar la reinscripción tras cancelar, pues enrollmentBody rechaza cualquier ID ya listado. |
+| AD-68 / HU-07 | GET /trainings y GET /trainings/:id aplican el filtro por instructor con teaching.manage sin permisos globales. Listado y detalle reales. El reintento tras error se simula. |
+| AD-70 / HU-11 | Falta GET /enrollments para ownPath. El filtro de acceso también excluye del detalle a quien solo tiene learning.view. Se requiere autorización por inscripción propia vigente. |
+| AD-72 / HU-08 | El detalle real contiene sessions con training_id. Faltan la lista de inscritos y GET/PUT de /sessions/:id/attendance para consultar y confirmar el lote de marcas. |
+
+[Escenarios](../tests/participationScenarios.ts) de AD-64, AD-66, AD-70 y AD-72 interceptan HTTP. Estas dependencias siguen pendientes de integración. Se conservó la lógica del backend.

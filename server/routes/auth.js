@@ -12,10 +12,10 @@ export function createAuthRouter(db, { secureCookies = false, rateLimitEnabled =
     res.cookie('sgc_session', token, { ...cookieOptions, maxAge: 8 * 60 * 60 * 1000 });
     res.json({ data: { user, csrfToken } });
   }));
-  router.post('/auth/logout', requireAuth, (req, res) => {
-    service.logout(req.session.token_hash);
+  router.post('/auth/logout', requireAuth, asyncRoute(async (req, res) => {
+    await service.logout(req.session.token_hash);
     res.clearCookie('sgc_session', cookieOptions);
-    res.json({ data: { message: 'Sesi?n cerrada.' } });
-  });
+    res.json({ data: { message: 'Sesión cerrada.' } });
+  }));
   return router;
 }

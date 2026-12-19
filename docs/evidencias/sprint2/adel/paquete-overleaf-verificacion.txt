@@ -1,0 +1,8 @@
+﻿Fecha Lima: 2026-12-13
+Paquete: docs/latex/Sprint_2_Adel_Merma_Overleaf.zip
+Entradas: 123
+Archivos comparados por SHA-256 contra fuentes finales: 123
+main.tex, resultados.tex y referencias.bib en raíz ZIP sin wrapper.
+Incluye escudo, capturas reales, código, seis diagramas,40preguntas y guiones con cifras finales.
+Sin PDF nuevo, .env, SQLite ni auxiliares de compilación.
+ExitCode: 0

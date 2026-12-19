@@ -1,0 +1,19 @@
+﻿✔ Persistencia MariaDB real: migraciones/seed idempotentes y datos conservados al reabrir conexiones (1041.9092ms)
+✔ Integridad InnoDB: rollback revierte toda operación de negocio y SQL protege referencias (275.0851ms)
+✔ Migraciones MariaDB incrementales: una segunda migración conserva roles y permisos personalizados (213.1944ms)
+✔ AD76 MariaDB: instalar integridad conserva datos previos, permisos, auditoría y horarios; reapertura idempotente (307.7159ms)
+✔ HU-03/HU-04 MariaDB: migrar 001 a 002 conserva registros, auditoría, permisos personalizados y FK; reapertura idempotente (305.9977ms)
+✔ HU-03/HU-04 MariaDB: SQL rechaza INSERT y UPDATE de fechas/horas inválidas sin alterar registros (301.5264ms)
+✔ AD-76 MariaDB: migración con sentencia inexistente conserva históricos y no registra versión, sin fingir rollback DDL (211.307ms)
+✔ AD-76 MariaDB: migración con referencia inexistente conserva históricos y no registra versión, sin fingir rollback DDL (247.3086ms)
+✔ AD-76 MariaDB: reintentar una migración DDL parcial completa la versión sin perder datos y permite reapertura (284.7957ms)
+✔ AD-76 MariaDB: un checksum modificado impide reaplicar SQL y conserva datos, permisos y versión originales (190.279ms)
+✔ AD-53/AD-76 MariaDB: trigger consulta cupo actual aunque el escritor conserve un snapshot REPEATABLE READ anterior (285.9347ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4688.5018

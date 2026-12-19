@@ -186,3 +186,19 @@ La migración aditiva 003 crea `training_events` y `notifications`, con índices
 claves foráneas. El acceso a la bandeja exige propietario y alcance vigente de
 capacitación. La política de destinatarios es un supuesto pendiente de validación.
 Arquitectura, procedimiento y límites: [Franshesco](franshesco/README.md).
+
+## Incremento backend de Adel — Sprint2, 13/12/2026
+
+Se conserva el monolito React/Express/SQLite. Nuevas rutas y servicios específicos
+para instructores, capacidad, catálogos y sesiones reutilizan autenticación,
+validación, repositorios y transacciones existentes. Instructores usan users y
+user_roles; DIP se aplica en su servicio con puertos reales. No se rehace Observer.
+004 añade contrato enrollments y defensas de cupo;005 catálogos y relaciones
+opcionales;006 sesiones con horario y restricciones frente a reprogramación.
+No cambia esquema previo de Training ni se fabrican registros históricos.
+
+[Arquitectura y diccionario reales](evidencias/sprint2/adel/ARQUITECTURA_Y_DATOS.md),
+[seis diagramas editables](latex/sprint2_adel/diagramas/) y
+[contratos implementados](CONTRATOS_API_ADEL_SPRINT2.md).
+Las nuevas migraciones solo se verificaron en bases aisladas. Revisión humana,
+validación de supuestos y coordinación HU06/HU08 siguen pendientes.

@@ -2,11 +2,11 @@ import { z } from 'zod';
 import { validate, paginationSchema } from '../errors.js';
 import { MODALITIES, TRAINING_STATUSES } from '../constants.js';
 
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use una fecha YYYY-MM-DD.').refine(value => {
+export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use una fecha YYYY-MM-DD.').refine(value => {
   const date = new Date(`${value}T12:00:00Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }, 'La fecha no existe.');
-const timeSchema = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, 'Use una hora HH:mm.');
+export const timeSchema = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, 'Use una hora HH:mm.');
 const trainingSchema = z.object({
   code: z.string().trim().min(1, 'Ingrese el código.').max(30),
   title: z.string().trim().min(3, 'Ingrese un título de al menos 3 caracteres.').max(160),
