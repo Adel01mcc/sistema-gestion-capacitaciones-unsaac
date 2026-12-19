@@ -1,0 +1,69 @@
+\chapter{PostgreSQL, Supabase y pruebas de integración continua}
+
+\section{Decisión vigente y alcance}
+El 17 de diciembre de 2026 el usuario sustituyó la decisión de MariaDB por
+PostgreSQL alojable en Supabase. El equipo creará su correo, cuenta y proyecto.
+Esta tarea prepara el código, las migraciones, el alta inicial y la CI; no
+acredita la existencia de un proyecto cloud ni una cuenta administradora real.
+Los documentos anteriores se conservan como antecedentes fechados.
+
+React y TypeScript mantienen el frontend y sus peticiones a Express bajo
+\texttt{/api}. El backend conecta con PostgreSQL mediante \texttt{pg}; no
+entrega credenciales de base de datos al navegador. Sesión HttpOnly, CSRF,
+permisos y alcance continúan en servidor. La cuenta que administra Supabase
+es distinta del usuario que tiene el rol administrador dentro de Paz Sur.
+
+\section{SQL y persistencia}
+Las fuentes activas son
+\path{server/migrations/postgresql/001_schema.sql} y
+\path{server/migrations/postgresql/002_integrity.sql}. Contienen dieciséis
+tablas de aplicación, claves foráneas, índices, validación temporal y seis
+triggers PL/pgSQL. Los identificadores usan identidad de PostgreSQL y se
+rechazan valores que excedan el entero seguro de JavaScript.
+
+La aplicación usa un esquema privado, por defecto \texttt{paz\_sur}. RLS
+está activado y se revocan permisos públicos; el backend propietario conserva
+su autorización por usuario. Los tests usan una base dedicada y esquemas
+aleatorios. La migración DDL y su versión/checksum se confirman en una
+transacción serializada mediante bloqueo asesor.
+
+Cada operación de negocio conserva una conexión durante sus \texttt{await}
+mediante AsyncLocalStorage. El aislamiento de escritura es READ COMMITTED.
+Los bloqueos sobre la capacitación padre protegen cupos y sesiones. Un
+escritor con un snapshot incompatible se rechaza antes de producir sobrecupo;
+esto se comprobó con conexiones reales. No se reimplementan inscripción o
+asistencia de otros integrantes al cambiar el motor.
+
+\section{Administrador conforme al frontend}
+\path{server/bootstrap-admin.js} reutiliza validación, hashing, repositorios y
+auditoría del módulo de usuarios. Recibe nombres, apellidos, correo y contraseña;
+documento y área son opcionales, según \path{src/Users.tsx}. Fija el rol
+administrador activo y solo admite la inicialización cuando no hay otro.
+Dos altas simultáneas se serializan y producen una única cuenta.
+
+\lstinputlisting[language=JavaScript,firstline=13,lastline=29,caption={Alta inicial real: validación y exclusión de dos administradores iniciales.}]{codigo/postgresql/bootstrap-admin.js}
+
+El comando es \texttt{npm.cmd run db:admin}. El equipo configurará
+\texttt{ADMIN\_FIRST\_NAME}, \texttt{ADMIN\_LAST\_NAME},
+\texttt{ADMIN\_EMAIL} y \texttt{ADMIN\_PASSWORD} en su entorno privado.
+Después accede por el login existente y gestiona cuentas desde Usuarios/Roles.
+No se crea un endpoint público de alta privilegiada ni se inventan datos de empresa.
+
+\section{Verificación y documentación}
+El 17/12/2026, \texttt{npm.cmd run check} aprobó 153 pruebas con cero fallos
+y cero omitidas, además del build TypeScript/Vite; salida cero.
+\texttt{npm.cmd run test:ui} aprobó 14 pruebas de Chrome contra PostgreSQL;
+salida cero. Se usó PostgreSQL 17.12 local, datos ficticios y esquemas aislados.
+Se comprobaron permisos, rollback, FK, migraciones, parámetros, concurrencia,
+privacidad del esquema y funcionamiento del administrador inicial.
+
+Las salidas reales están en \path{docs/evidencias/postgresql/}. El workflow
+prepara PostgreSQL efímero, ejecuta instalación, pruebas, build y navegador,
+y conserva artefactos. No usa secretos del proyecto Supabase. Su configuración
+no equivale a una ejecución remota aprobada.
+
+La guía \path{docs/PRUEBAS_INTEGRACION_CONTINUA.md} relaciona decisión,
+contrato, SQL, HU, pruebas, logs, SHA, run de Actions y revisión humana.
+\path{docs/SUPABASE_POSTGRESQL.md} explica la configuración y distingue los
+pendientes del equipo. No se declaran revisión humana, aceptación de negocio,
+integración o despliegue que no se hayan ejecutado.

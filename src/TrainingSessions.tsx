@@ -5,7 +5,7 @@ import { prepareSession, type SessionInput } from './sessionForm';
 import { trainingEditStatuses } from './trainingForm';
 import type { TrainingDetail, TrainingSession } from './types';
 
-export function TrainingSessions({ training, canManage }: { training: TrainingDetail; canManage: boolean }) {
+export function TrainingSessions({ training, canManage, onReload }: { training: TrainingDetail; canManage: boolean; onReload?: () => Promise<void> }) {
   const [sessions, setSessions] = useState(training.sessions);
   const [draft, setDraft] = useState<SessionInput | null>(null);
   const [saving, setSaving] = useState(false);
@@ -31,6 +31,7 @@ export function TrainingSessions({ training, canManage }: { training: TrainingDe
       setSessions(current => [...current, data].sort((first, second) => first.date.localeCompare(second.date)));
       setDraft(null);
       setSuccess('Sesión registrada.');
+      await onReload?.();
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {

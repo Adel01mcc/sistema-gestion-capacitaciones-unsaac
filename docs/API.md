@@ -1,5 +1,14 @@
 # API REST V1 — contrato ejecutable
 
+## API incorporada ? 19/12/2026
+
+Participantes, inscripciones, consulta por alcance y asistencia disponen de rutas ejecutables. Contrato y l?mites: [API_PARTICIPACION.md](API_PARTICIPACION.md). Las pantallas consumen estas rutas de misma procedencia; se conserva la protecci?n de sesi?n, CSRF y permisos. Diagn?stico de servidor sin escritura: `npm run db:verify`.
+
+Actualización17/12/2026: PostgreSQL preparado para Supabase conserva los campos,
+roles, cookies y CSRF del frontend. El administrador inicial se crea por el
+comando de servidor `npm run db:admin`, sin endpoint público de autorregistro.
+Luego se utiliza el login existente y Usuarios/Roles. [Guía](SUPABASE_POSTGRESQL.md).
+
 Base local: `http://127.0.0.1:3001/api`. Desarrollo web: proxy desde `127.0.0.1:5173/api`. Se conserva el idioma de campos y rutas de `IMPLEMENTATION_CONTRACT.md`; ese documento cubre también módulos futuros. Esta página describe **únicamente lo disponible**.
 
 ## Formato y seguridad
@@ -12,7 +21,7 @@ Login limita diez intentos por IP en una ventana de quince minutos, incluidos co
 
 | HTTP | Ruta | Autorización | Resultado |
 |---|---|---|---|
-| GET | `/health` | Pública | 200, conexión SQLite comprobada |
+| GET | `/health` | Pública | 200, conexión PostgreSQL comprobada; data.database="postgresql" |
 | POST | `/auth/login` | Pública; JSON | 200, usuario + CSRF + cookie |
 | GET | `/auth/me` | Sesión activa | 200, usuario + CSRF |
 | POST | `/auth/logout` | Sesión + CSRF | 200, cierra sesión y cookie |

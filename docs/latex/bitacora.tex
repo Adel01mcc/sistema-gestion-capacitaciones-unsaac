@@ -158,3 +158,18 @@ La verificacion con PostgreSQL 19.0 aislado obtuvo 224 pruebas de Node aprobadas
 En AD-70 se identifico una incompatibilidad entre la respuesta simulada de detalle y el componente de sesiones. Se corrigieron exclusivamente los datos simulados, conservando las aserciones originales. La prueba individual aprobo y la regresion completa final obtuvo 31 de 31 casos, con codigo de salida cero.
 
 Se conservan los respaldos, las evidencias historicas y los cambios pendientes del importador. La revision humana, la publicacion y la ejecucion remota de CI quedan pendientes.
+\subsection{Decisión vigente: PostgreSQL y preparación para Supabase, 17/12/2026}
+El usuario sustituyó MariaDB por PostgreSQL y reservó al equipo la creación del
+correo/cuenta/proyecto de Supabase. Se conservaron cambios anteriores y el
+frontend. El backend usa \texttt{pg}, SQL parametrizado y transacciones sobre
+una conexión. Se añadió esquema privado con RLS, migraciones DDL atómicas y
+alta inicial de administrador conforme a Usuarios/Login del frontend.
+
+Verificación local real: 153 pruebas backend, build correcto y 14 casos
+Playwright aprobados, sin fallos; códigos de salida cero. Base PostgreSQL 17.12
+aislada con datos ficticios. Workflow actualizado para PostgreSQL, pruebas y
+navegador, sin ejecución remota atribuida. Guías y evidencias en
+\path{docs/SUPABASE_POSTGRESQL.md},
+\path{docs/PRUEBAS_INTEGRACION_CONTINUA.md} y
+\path{docs/evidencias/postgresql/}. Cuenta cloud y administrador real pendientes
+de configuración por el equipo; no se publicaron commits ni cambios a main.

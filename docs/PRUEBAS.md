@@ -592,3 +592,51 @@ Se recuperaron selectivamente las pruebas de rechazo de instructor inactivo medi
 Los resultados corresponden a la validacion automatizada local. No acreditan revision humana, despliegue, cierre en Jira ni ejecucion remota de GitHub Actions.
 
 La CI compartida utiliza PostgreSQL 18.4. Su ejecucion remota queda pendiente, junto con la coordinacion de las mejoras adicionales del importador y el control de concurrencia de estados.
+## PostgreSQL / Supabase — verificación local del17/12/2026
+
+El cambio de motor preserva las intenciones de las pruebas anteriores y adapta
+SQL, migraciones y transacciones al motor real. Se añadieron comprobaciones de
+TLS/precedencia de DATABASE_URL, esquema privado/RLS y alta inicial de administrador.
+
+| Control | Resultado real | Evidencia en docs/evidencias/postgresql |
+|---|---|---|
+| npm.cmd run check |153 aprobadas,0 fallos,0 omitidas; TypeScript/Vite correctos;exit0 | final-check-first.txt y estado |
+| npm.cmd run test:ui |14 aprobadas en Chrome;exit0 | final-ui.txt y estado |
+| Grupo usuarios/auth/core |31 aprobadas;exit0 | identity-core-check.txt |
+| Grupo catálogos/cupos |19 aprobadas;exit0 | domain-first.txt |
+| Grupo administrador/migraciones |14 aprobadas;exit0 | admin-migrations-first.txt |
+
+Entorno:PostgreSQL17.12 real en127.0.0.1:55432; esquemas ficticios de una base
+paz_sur_tests separada. Ningún control usa el proyecto Supabase o datos de Paz Sur.
+Las capturas nuevas están en imagenes/ y las históricas se conservaron intactas.
+Los tiempos indicados son del runner, no latencia de aplicación.
+
+Casos adicionales: rollback después deawait, dos transacciones con clientes
+independientes, dos desactivaciones de administradores, doble reintento de outbox,
+último cupo concurrente, FK/CHECK, preservación/reapertura, checksum, rollback de
+DDL, parámetros SQL y secuencias al importar. db:admin se probó con datos ficticios:
+login y acceso a usuarios/roles, errores de validación y dos altas paralelas con
+una sola cuenta resultante. No se creó un administrador real sin sus datos.
+
+El workflow configura PostgreSQL17.12, npmci, check e instalación/ejecución de
+Chrome/Playwright, con artefactos. No hay una ejecución remota nueva acreditada;
+registrar runURL/commit/revisor al publicarse con autorización. Guía:
+[PRUEBAS_INTEGRACION_CONTINUA.md](PRUEBAS_INTEGRACION_CONTINUA.md).
+
+## Sprint 2 integrado — 19/12/2026
+
+Base real PostgreSQL 17.12, base dedicada `paz_sur_tests`, esquemas aleatorios y datos ficticios. Se conservó la línea base de 153 pruebas/build aprobados antes de las nuevas rutas.
+
+| Comando | Resultado ejecutado | Evidencia |
+| --- | --- | --- |
+| `npm.cmd run check` | 167/167 backend, 0 fallos, 0 omitidas, TypeScript/Vite correcto; salida 0 | `evidencias/cierre-sprint2/check-final.txt` y estado |
+| Focal backend participación + regresión | 38/38; salida 0 | `evidencias/cierre-sprint2/backend-participacion.txt` |
+| `npm.cmd run test:ui` | 21/21 navegador real; salida 0 | `evidencias/cierre-sprint2/ui-final.txt` y estado |
+
+Se añadieron 13 casos backend de participación y uno de diagnóstico de base; el navegador incorpora seis casos de personas/catálogos y un flujo completo de inscripción/sesión/asistencia con tres roles. Se conservaron las 14 regresiones de interfaz anteriores.
+
+El primer ensayo focal falló al buscar/seleccionar por nombre completo. La búsqueda SQL se amplió con nombre y apellido parametrizados y los selectores recibieron etiquetas accesibles explícitas. El primer ensayo general detectó codificación dañada en etiquetas de personas; se corrigió el archivo UTF-8 y se repitió. Los intentos están en `participation-ui-first.txt` y `ui-intermedio.txt`; este último se interrumpió tras detectar los problemas y no representa un resultado completo de 21 casos. El cierre del servidor E2E requirió ejecución fuera del aislamiento de procesos de Windows. Los avisos NO_COLOR/FORCE_COLOR son del entorno; el código de salida final fue cero.
+
+La revisión técnica por IA corrigió botones de paginación que podían enviar el formulario y la opción de limpiar una marca sin endpoint de borrado. La inspección visual posterior revisa las capturas reales; no sustituye revisión humana. Las imágenes históricas `v1-escritorio.png` y `v1-movil.png` se restauraron byte a byte y las nuevas se guardaron en `evidencias/cierre-sprint2/`.
+
+Pendientes externos: conectar y verificar el proyecto Supabase creado por el equipo, crear el administrador real con datos privados, registrar un run remoto del SHA revisado y completar revisión humana/integración autorizada. [Entrega](CIERRE_SPRINT_2.md), [API](API_PARTICIPACION.md).

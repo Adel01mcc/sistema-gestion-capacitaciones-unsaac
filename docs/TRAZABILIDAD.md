@@ -200,7 +200,7 @@ Secret File y actualización tras checks. La publicación HTTPS y la rotación
 de las claves compartidas corresponden al usuario. La guía previa
 franshesco/SPRINT_2_GUIA_Y_CONTRATO.md conserva su alcance de Sprint 2.
 
-## Revisión de contratos tras integrar PostgreSQL · 18/12/2026
+Revisión histórica de contratos · 18/12/2026
 
 Corte vigente sobre [participationApi.ts](../src/participationApi.ts), [validaciones](../src/participation.ts), [vistas](../src/ParticipationPages.tsx), [permisos](../server/constants.js) y [servicio de capacitaciones](../server/services/training-service.js). Las rutas se expresan bajo /api. SQLite y MariaDB quedan como antecedentes.
 
@@ -215,7 +215,7 @@ Corte vigente sobre [participationApi.ts](../src/participationApi.ts), [validaci
 [Escenarios](../tests/participationScenarios.ts) de AD-64, AD-66, AD-70 y AD-72 interceptan HTTP. Estas dependencias siguen pendientes de integración. Se conservó la lógica del backend.
 
 
-## Regresion integrada del 19/12/2026
+Regresión integrada de Daniela · 19/12/2026
 
 | Historia | Funcionalidad | Resultado automatizado |
 |---|---|---|
@@ -231,3 +231,35 @@ Corte vigente sobre [participationApi.ts](../src/participationApi.ts), [validaci
 La suite integrada obtuvo 224/224 pruebas de Node y 31/31 casos Playwright.
 
 Los resultados complementan la matriz existente y no sustituyen los criterios parciales, las dependencias ni la aceptacion humana. Los escenarios simulados conservan su naturaleza y no acreditan por si solos una integracion real de extremo a extremo.
+## PostgreSQL y Supabase — trazabilidad del 17/12/2026
+
+| HU/tarea | Criterio/comportamiento | Fuente actual | API/comando | Prueba y evidencia |
+|---|---|---|---|---|
+| AD76 | Sustituir motor sin duplicar negocio | server/db.js, migrations/postgresql, repositorios | db:migrate; API conservada | 153 casos + build, final-check-first.txt |
+| HU01/02/16 | Alta inicial con campos frontend, rol protegido y login | bootstrap-admin.js, user-management; src/Users.tsx/App.tsx | db:admin; auth/login, users, roles | bootstrap-admin.test.js; admin-migrations-first.txt |
+| HU05/17 | Identidad instructor y elegibilidad conservadas | instructor/training services y repositorios | instructors, trainings | Regresión PostgreSQL y UI14 |
+| HU19 | Conteo/cupo/reducción/concurrencia | capacity-service, locks y triggers PG | Contrato SQL/servicio; HU06 HTTP pendiente | CP04 y dos conexiones, domain-first.txt |
+| HU20/21 | Catálogos y relaciones opcionales | commercial service/repository, esquema PG | brands, campaigns y relaciones | 19 focales de dominio, domain-first.txt |
+| HU28 | Sesión persistida/intervalos/historia | session service/repository y funciones PG | trainings/:id/sessions | Suite global y tests de migración |
+| HU15 | Estados/filtros/matriz25 pares preservados | TRANSITIONS, training-service | GET/PUT trainings | tests/trainings y UI terminales |
+| RNF seguridad | TLS, esquema privado/RLS, parámetros y alcance | db.js, SQL001/002, tests/database | DATABASE_URL solo en backend | postgresql-config/core, privacidad |
+| CI | Base efímera, test/build/navegador | .github/workflows/ci.yml | check, test:ui | Local153 +14 aprobados; run remoto pendiente |
+
+Resultados locales del 17/12 sobre PostgreSQL17.12 real con datos ficticios.
+No existe aprobación remota de Actions ni conexión Supabase acreditada todavía.
+Evidencias: docs/evidencias/postgresql/. Cuenta/proyecto y datos del administrador
+por el equipo; revisión humana e integración por PR siguen pendientes. Guía:
+PRUEBAS_INTEGRACION_CONTINUA.md. No se hicieron commits, push ni merge nuevos.
+
+Ampliación del Sprint 2 de Adel — 19/12/2026
+
+| HU/tarea | Código vigente | Pruebas/evidencia | Estado |
+| --- | --- | --- | --- |
+| HU-05/17 | `TrainingForm.tsx`, `Instructors.tsx`, servicios de instructor/perfil restringido | `sprint2-instructors.test.js`, `sprint2-ui.spec.ts` y regresiones existentes | Verificación local; revisión/integración pendientes |
+| HU-19/06 | Servicios/repositorios de inscripción, `TrainingParticipation.tsx` | `participation.test.js` CP-04 HTTP + concurrencia, `sprint2-capacity.test.js`, `participation-ui.spec.ts` | Verificación local |
+| HU-20/21/24 | `Commercial.tsx`, servicio/repositorio comercial | `commercial.test.js`, `sprint2-ui.spec.ts` | Verificación local |
+| HU-28/08 | `003_attendance.sql`, servicios de sesiones/asistencia, `TrainingParticipation.tsx` | `participation.test.js`, `sprint2-sessions.test.js`, `participation-ui.spec.ts` | Verificación local |
+| HU-07/11/15 | Alcance en servicio/repositorio de capacitación; máquina de estados conservada | `participation.test.js`, `trainings.test.js`, navegador con instructor/participante | Verificación local |
+| Operación PostgreSQL | `verify-database.js`, script `db:verify` | `database-verification.test.js` | Verificado en fixture; cloud pendiente |
+
+Resultados ejecutados: 167 backend y build, 21 interfaz, cero fallos y salida cero. Ver logs/fechas en `docs/evidencias/cierre-sprint2/`. Esta ampliación fue solicitada por el usuario después del alcance individual histórico; la IA asistió implementación/revisión, sin atribuir revisión humana ni autoría manual de los compañeros. La DoD no se marca cumplida por estos resultados locales.

@@ -1,3 +1,5 @@
+> Actualización del17/12/2026: este material se conserva como antecedente. El motor vigente es PostgreSQL preparado para Supabase; consultar docs/SUPABASE_POSTGRESQL.md y el README principal.
+
 # Informe individual de Adel — Sprint 2
 
 > **Nota histórica — 14/12/2026:** este informe y su ZIP documentan la entrega del **13/12/2026 con SQLite**. El proyecto activo migró después a **MariaDB**; consulta [la documentación actual](../../MIGRACION_MARIADB.md) y [el capítulo de migración](../capitulos/09_migracion_mariadb.tex). Se conservan las copias de código, pruebas y evidencias del día 13 y el ZIP original, sin reinterpretar sus cifras como resultados de MariaDB. Los comandos de preparación/verificación de fuentes descritos abajo corresponden a aquel árbol: **no ejecutes el preparador contra el código actual para reconstruir la entrega histórica**, porque reemplazaría sus copias. Para compilar esa entrega utiliza las fuentes conservadas o el ZIP existente. El verificador que compara contra el repositorio activo puede detectar diferencias esperadas tras la migración; eso no convierte el informe histórico en una evidencia nueva.

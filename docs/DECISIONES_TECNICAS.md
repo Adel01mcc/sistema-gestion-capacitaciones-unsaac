@@ -1,5 +1,34 @@
 # Registro de decisiones técnicas
 
+## ADR-SP2-2026-12-19 — Completar la integración del Sprint 2
+
+**Decisión:** completar las pantallas pendientes y participación real sobre
+PostgreSQL, conservando Express como frontera de autorización. El usuario
+amplió el encargo al pedir terminar los pendientes; se registra la instrucción,
+sin inventar coordinación ni revisión de los compañeros.
+
+**Alternativas:** mantener sólo contratos de participación dejaba cupos y
+sesiones sin un flujo utilizable; duplicar participantes/instructores como
+identidades separadas produciría inconsistencias con login y roles; conectar
+React directamente a Supabase cambiaría el modelo de permisos existente.
+Se reutilizan usuarios/roles y el servicio restringido de perfiles, y se añade
+una migración aditiva para asistencia sin cambiar las versiones 001/002.
+
+**Justificación e impacto:** inscripción, cancelación/reactivación y asistencia
+usan transacciones y bloqueo del padre; el instructor actúa sólo por asignación
+y el participante sólo consulta datos propios. La identidad de inscripción se
+conserva al reactivar, incluidas marcas anteriores: regla provisional para
+validación del cliente. La pantalla confirma lotes de hasta 100 registros por
+página para respetar el límite HTTP sin dividir silenciosamente una transacción.
+No registrar no equivale a ausente; no existe borrado implícito de marcas.
+
+**Límites:** las 28 HU no se convierten en alcance comprometido. Cuenta/proyecto
+Supabase y administrador real requieren los datos privados que aportará el
+equipo. `db:verify` ofrece un diagnóstico de sólo lectura, sin credenciales en
+salida. Revisión humana, CI remota e integración no se sustituyen con pruebas
+locales. Evidencia y contrato: [CIERRE_SPRINT_2.md](CIERRE_SPRINT_2.md),
+[API_PARTICIPACION.md](API_PARTICIPACION.md).
+
 Fecha de elaboración: 2026-11-12, America/Lima. Las decisiones de implementación corresponden al incremento local autorizado en esta sesión; las reglas de negocio provisionales requieren validación. No equivalen a aprobaciones humanas ni a decisiones verificadas en Jira.
 
 ## ADR-001 — Conservar el contrato y construir una base nueva
@@ -407,3 +436,32 @@ elige y cambia las claves compartidas antes de hacer público el servicio.
 Se mantiene PostgreSQL 18.4 como motor de pruebas y de CI. SQLite y MariaDB corresponden a etapas anteriores. Para evitar escrituras en la base de trabajo o Supabase, [CI](../.github/workflows/ci.yml) crea un servicio efímero y [la fixture](../tests/database.js) genera esquemas independientes dentro de paz_sur_tests. El servidor de navegador usa esa misma estrategia y datos ficticios.
 
 Se descartó exigir Chrome del sistema en el runner. [Playwright](../playwright.config.ts) usa Chromium en CI o con PLAYWRIGHT_CHROMIUM=1 y Chrome local por defecto. Las capturas de regresión usan testInfo.outputPath para evitar colisiones. Se conserva el límite de 20 minutos y se ejecuta la compilación antes del navegador. Las simulaciones cubren comportamiento de interfaz y dejan pendiente la integración indicada en TRAZABILIDAD.md.
+## ADR-PG-2026-12-17 — PostgreSQL en Supabase y contrato de integración
+
+- Decisión explícita del usuario del17/12: sustituir MariaDB por PostgreSQL y
+  preparar Supabase. El equipo creará el correo Google y el proyecto; esta tarea
+  no crea cuentas externas ni inventa credenciales o un administrador de empresa.
+- Alternativas: mantener MariaDB (descartado por la nueva decisión), volver a
+  SQLite (no corresponde al objetivo), conectar React directamente a Data API
+  (exigiría cambiar autenticación y políticas), conservar Express y SQL PostgreSQL.
+- Se conserva el contrato frontend/API, auth con cookie HttpOnly y CSRF. El
+  backend usa pg8.23.1, async/await, un cliente por transacción y esquema privado.
+  DATABASE_URL tiene prioridad y las conexiones remotas exigen TLS verificado.
+- 001_schema/002_integrity de PostgreSQL reemplazan las migraciones activas.
+  DDL y checksum son transaccionales; bloqueo asesor evita migradores simultáneos.
+  Los triggers usan bloqueo del padre y READ COMMITTED; un escritor con snapshot
+  incompatible falla cerrado. Se preservan las reglas y responsabilidades de HU.
+- SQL permite identidad, FK, CHECK, índicesLOWER y RLS. El backend propietario
+  mantiene autorización por usuario; no se entregan credenciales al navegador.
+- db:admin crea solamente la primera cuenta administradora usando los campos de
+  src/Users.tsx. Reutiliza hashing, validación y auditoría; serializa inicializaciones
+  concurrentes. La cuenta del proveedor no otorga roles de la aplicación.
+- CI ahora prepara PostgreSQL efímero, pruebas/build y Playwright; no usa el
+  proyecto Supabase compartido ni sus secretos. Actions remoto no ejecutado aquí.
+- Pruebas locales reales:153 backend+build y14UI, salida0. Evidencia íntegra en
+  docs/evidencias/postgresql/. Revisión humana y conexión cloud pendientes.
+- SQLite solo puede ser fuente explícita de importación, con archivo intacto y
+  destino vacío. Las secuencias PostgreSQL se ajustan tras IDs importados. Los
+  archivos/evidencias de motores anteriores se conservan fechados como antecedentes.
+- Guías operativas y de documentación: SUPABASE_POSTGRESQL.md y
+  PRUEBAS_INTEGRACION_CONTINUA.md. No hay commits, push o merge nuevos.

@@ -1,4 +1,4 @@
-// Capturas reproducibles: aplicación real, MariaDB aislada, sin cargar .env.
+// Capturas reproducibles: aplicación real, PostgreSQL aislado, sin cargar .env.
 // node scripts/capture-franshesco.mjs --phase antes --root .verification/franshesco/inicio
 // node scripts/capture-franshesco.mjs --phase despues --root .
 import { chromium, expect } from '@playwright/test';
@@ -83,7 +83,7 @@ try {
   const { listUsers } = await load('server/services/user-service.js');
   const measured = listUsers({ prepare(sql) { if (/^SELECT/i.test(sql)) selects++; return db.prepare(sql); } }, { page: 1, pageSize: 100 });
   const paginationMeasurement = { fictionalUsers: measured.meta.total, pageSize: measured.data.length, selects, includesAuthentication: false };
-  const manifest = { phase, capturedAt: new Date().toISOString(), revision, sourceViews, database: 'MariaDB aislada (datos ficticios)', browser: await browser.version(), api, paginationMeasurement, imagesAndSources: files.map(path => ({ path: path.slice(project.length + 1).replaceAll('\\', '/'), sha256: createHash('sha256').update(readFileSync(path)).digest('hex') })) };
+  const manifest = { phase, capturedAt: new Date().toISOString(), revision, sourceViews, database: 'PostgreSQL aislado (datos ficticios)', browser: await browser.version(), api, paginationMeasurement, imagesAndSources: files.map(path => ({ path: path.slice(project.length + 1).replaceAll('\\', '/'), sha256: createHash('sha256').update(readFileSync(path)).digest('hex') })) };
   writeFileSync(join(evidence, `captura_${phase}.json`), JSON.stringify(manifest, null, 2) + '\n');
   console.log(`${phase}: ${files.length} evidencias y manifiesto verificados.`);
 } finally {

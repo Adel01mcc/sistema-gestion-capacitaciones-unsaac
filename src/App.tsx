@@ -8,9 +8,10 @@ import { RolesPage, UsersPage } from './Users';
 import { roleLabels, type User } from './types';
 import { NotificationsPage } from './Notifications';
 import { InstructorsPage } from './Instructors';
+import { ParticipantsPage } from './Participants';
 import { CatalogPage } from './Catalogs';
 
-type View = 'workers' | 'members' | 'own' | 'attendance' | 'dashboard' | 'trainings' | 'users' | 'roles' | 'notifications' | 'instructors' | 'brands' | 'campaigns';
+type View = 'workers' | 'members' | 'own' | 'attendance' | 'dashboard' | 'trainings' | 'users' | 'roles' | 'notifications' | 'instructors' | 'participants' | 'brands' | 'campaigns';
 type AuthResponse = { data: { user: User; csrfToken: string } };
 
 function Login({ onLogin, initialError }: { onLogin: (result: AuthResponse) => void; initialError: string }) {
@@ -85,6 +86,7 @@ export default function App() {
     { id: 'attendance', label: 'Asistencia', icon: 'calendar', visible: can('trainings.manage') || can('teaching.manage') },
     { id: 'users', label: 'Usuarios', icon: 'users', visible: can('users.manage') },
     { id: 'instructors', label: 'Instructores', icon: 'users', visible: can('users.manage') || can('people.manage') },
+    { id: 'participants', label: 'Participantes', icon: 'users', visible: can('users.manage') || can('people.manage') },
     { id: 'roles', label: 'Roles y permisos', icon: 'shield', visible: can('roles.manage') },
     { id: 'notifications', label: 'Avisos', icon: 'book', visible: true },
   ];
@@ -108,7 +110,8 @@ export default function App() {
         {activeView === 'attendance' && <ParticipationPage key="attendance" attendance />}
         {activeView === 'own' && <OwnPage />}
         {activeView === 'users' && <UsersPage currentUser={user} onSessionRefresh={refreshSession} />}
-        {activeView === 'instructors' && <InstructorsPage canViewEmail={can('users.manage')} />}
+{activeView === 'participants' && <ParticipantsPage user={user} />}        {activeView === 'instructors' && <InstructorsPage canViewEmail={can('users.manage')} />}
+{activeView === 'participants' && <ParticipantsPage user={user} />}
         {activeView === 'roles' && <RolesPage onSessionRefresh={refreshSession} />}
         {activeView === 'notifications' && <NotificationsPage user={user} />}
       </main><footer className="workspace-footer"><span>Paz Sur · Gestión de capacitaciones</span><span>Demostración académica con datos ficticios</span></footer>

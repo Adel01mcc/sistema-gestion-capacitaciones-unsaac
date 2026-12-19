@@ -1,0 +1,1 @@
+﻿19/12/2026: intento npm.cmd run test:ui interrumpido (salida 1) tras detectar etiquetas/codificación; sin resultado final de la suite. Se conserva ui-intermedio.txt. No equivale a 21 casos fallidos.
