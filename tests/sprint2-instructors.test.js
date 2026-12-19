@@ -96,10 +96,15 @@ test('AD-51/HU-17: fallo de auditoría revierte alta y edición; no revela error
         const input = userInput({ roles: ['instructor'], email: 'instructor@demo.test', document: null });
         const before = await context.db.prepare('SELECT * FROM users ORDER BY id').all();
         const rolesBefore = await context.db.prepare('SELECT * FROM user_roles ORDER BY user_id,role_id').all();
-        await context.db.exec(`DELIMITER $$
-CREATE TRIGGER fail_instructor_audit BEFORE INSERT ON audit_log FOR EACH ROW
-BEGIN IF NEW.entity='instructor' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='fallo ficticio'; END IF; END$$
-DELIMITER ;`);
+        await context.db.exec(`CREATE FUNCTION fail_instructor_audit_fn() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.entity='instructor' THEN
+    RAISE EXCEPTION 'fallo ficticio';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER fail_instructor_audit BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION fail_instructor_audit_fn();`);
         t.mock.method(console, 'error', () => { });
         for (const operation of [
             actor.agent.post('/api/instructors').set('X-CSRF-Token', actor.csrf).send({ ...input, email: 'fallo@demo.test' }),
@@ -140,6 +145,29 @@ test('AD-51/HU-17: rol instructor con privilegios alterados no permite escalamie
         await context.close();
     }
 });
+test('PUT /api/trainings/:id rechaza un instructor inactivo y conserva la asignación anterior', async (t) => {
+    const context = await fixture();
+    t.after(() => context.close());
+    const admin = await login(context.app);
+    const activeInstructor = await login(context.app, 'instructor@demo.test');
+    const inactive = (await admin.agent.post('/api/users').set('X-CSRF-Token', admin.csrf)
+        .send(userInput({ roles: ['instructor'], active: false })).expect(201)).body.data;
+    assert.deepEqual(inactive.roles, ['instructor']);
+    assert.equal(inactive.active, false);
+
+    const input = trainingInput({ instructor_id: activeInstructor.user.id });
+    const created = (await admin.agent.post('/api/trainings').set('X-CSRF-Token', admin.csrf)
+        .send(input).expect(201)).body.data;
+    assert.equal(created.instructor_id, activeInstructor.user.id);
+
+    const path = `/api/trainings/${created.id}`;
+    const rejected = await admin.agent.put(path).set('X-CSRF-Token', admin.csrf)
+        .send({ ...input, instructor_id: inactive.id }).expect(422);
+    assert.ok(rejected.body.error.fields.instructor_id);
+    const current = (await admin.agent.get(path).expect(200)).body.data;
+    assert.equal(current.instructor_id, created.instructor_id);
+});
+
 test('AD-49/CP-03: asignar, reemplazar y desasignar mantiene capacitación y alcance', async () => {
     const context = await fixture();
     try {

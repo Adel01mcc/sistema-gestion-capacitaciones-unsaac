@@ -76,6 +76,12 @@ Por solicitud del usuario se conservaron intactas las 14 imágenes de comparaci�
 \subsection{Revisión y cierre autorizado de Franshesco}
 El usuario solicitó revisar el informe contra las 23 imágenes y publicar la rama propia con mensaje \texttt{Punto final fran 1}. Se reorganizó el capítulo por diagnóstico, arquitectura, SRP/DIP, usuarios, autorización, Observer, recuperación, pruebas y evidencia. Se separan mecanismos preexistentes y ampliación parcial de HU-26; las capturas previas conservan su contexto histórico. Verificación final aislada: 95 pruebas backend y cinco escenarios Chrome aprobados, tipos y build correctos. Salidas y alcance en \path{docs/franshesco/ENTREGA.md}. La publicación autorizada no equivale a revisión humana, integración por PR ni despliegue.
 
+\subsection{14 de diciembre de 2026. Regresión de Brenda}
+Se conservaron las evidencias y el Laboratorio 10. Se añadieron diez unitarias y dos escenarios de navegador, se amplió la CI y se compiló el informe independiente \path{docs/latex/sprint2-brenda.pdf}. El servidor temporal requirió cierre manual al terminar los casos. Persistencia intacta. Pendientes las API de participación, revisión humana e integración.
+
+\subsection{14 de diciembre de 2026. Interfaces y trazabilidad AD-74}
+Se ampliaron las cinco vistas, se aislaron las respuestas simuladas y se conservó la evidencia inicial. Se verificaron 152 casos de Node y 21 de Chrome con Node 24.16.0 portátil. El cierre automático funcionó fuera del entorno que impedía terminar el proceso temporal. Se compiló el informe individual de once páginas con el escudo del laboratorio y se prepararon dos guiones. Quedan pendientes la integración de servicios, la revisión humana y la ejecución remota a coordinar con Franshesco.
+
 \subsection{Adel: continuación del Sprint 2, 13/12/2026}
 Se verificó el árbol limpio en main y, tras fetch, se reutilizó \texttt{feature/adel-refactor-backend}, trece commits detrás y sin divergencia, mediante fast-forward hasta \texttt{99736e7}. La línea base repitió 96 pruebas backend aprobadas, build correcto y 14 pruebas Playwright aprobadas en el reintento; el primer intento con cierre bloqueado se conserva en evidencia. No se descartó trabajo ni se alteraron ramas de compañeros.
 
@@ -103,3 +109,52 @@ La verificación local con datos ficticios aprobó 18 pruebas relacionadas de se
 El directorio de instructores consume la proyección por permisos y reserva la columna de correo a la gestión de usuarios. Vite excluye los perfiles temporales de Chromium. Se preservaron las imágenes históricas y se revisaron ocho capturas ficticias del Sprint 2 en escritorio y móvil a 390 px. El workflow PostgreSQL conserva las comprobaciones de CI y queda pendiente de ejecución remota y revisión con Franshesco. El control de concurrencia de estados queda pendiente con Adel. El registro de la regresión y los enlaces a las capturas están en \path{docs/PRUEBAS.md}.
 
 El cierre local aprobó 161 pruebas de Node, 24 de Chrome, la compilación y la revisión del diff.
+
+\subsection{Preparación para Render y Supabase, 18/12/2026}
+El usuario eligió Render para el servidor Express y la interfaz compilada.
+Se añadió \path{render.yaml}, con el plan gratuito como supuesto de demostración,
+variables de producción y \path{/api/health}. Se actualizaron scripts, ejemplo
+de entorno y documentación vigente para PostgreSQL, decisión del 17/12 que
+sustituye la elección histórica de MariaDB. Las credenciales se configuran de
+forma privada mediante \texttt{DATABASE\_URL}.
+
+Build y siete pruebas de configuración aprobados. El arranque local sigue
+rechazado por la conexión PostgreSQL del puerto 5432. La conexión a Supabase,
+las pruebas de integración y la publicación remota permanecen pendientes de
+configuración y accesos. Detalle en \path{docs/DESPLIEGUE_RENDER.md} y
+\path{docs/PRUEBAS.md}.
+
+\subsection{Auditoría integral para Render y Supabase}
+Se confirmó la conexión real mediante CA y consultas de solo lectura. Las
+escrituras de pruebas usaron PostgreSQL 18.4 aislado. Resultado final local,
+154 pruebas backend y 14 casos Chrome aprobados, tipos y build correctos,
+instalación limpia y ensayo de producción mediante \texttt{npm start} con
+sesión y capacitación persistentes después de reiniciar. La primera suite
+falló cinco casos por restos SQL de MariaDB, corregidos conservando su alcance.
+
+Se corrigió la incompatibilidad de checksums entre Windows CRLF y Linux LF,
+conservando versiones previas y rechazando cambios SQL. Se prepararon proxy,
+certificado permanente, Secret Files y CI PostgreSQL con Chromium. Los reintentos
+Windows, el archivo nativo bloqueado y la recuperación de dependencias y
+capturas históricas se registran en \path{docs/PRUEBAS.md}. La guía definitiva
+está en \path{docs/DESPLIEGUE_RENDER.md}. El usuario realizará la rotación de
+claves compartidas y la creación del servicio desde el Dashboard.
+
+\subsection{18 de diciembre de 2026. Integración en la rama de Brenda}
+Se combinaron las regresiones de Brenda con los avances de Adel y Franshesco.
+PostgreSQL es el motor vigente. SQLite y MariaDB corresponden a etapas previas.
+La revisión de \path{src/participationApi.ts} y
+\path{server/services/training-service.js} identificó dependencias pendientes
+en trabajadores, inscripciones y asistencia. Se conservaron los contratos del servidor
+y las evidencias históricas. La revisión humana queda pendiente.
+
+
+\subsection{Validacion integrada de Daniela, 19/12/2026}
+
+Se organizaron los cambios en cuatro commits locales y se preparo una rama temporal de integracion con los avances de los integrantes. Se resolvieron nueve conflictos, conservando los contratos y las funcionalidades compartidas.
+
+La verificacion con PostgreSQL 19.0 aislado obtuvo 224 pruebas de Node aprobadas, con TypeScript y build correctos. La primera regresion Playwright obtuvo 30 de 31 casos.
+
+En AD-70 se identifico una incompatibilidad entre la respuesta simulada de detalle y el componente de sesiones. Se corrigieron exclusivamente los datos simulados, conservando las aserciones originales. La prueba individual aprobo y la regresion completa final obtuvo 31 de 31 casos, con codigo de salida cero.
+
+Se conservan los respaldos, las evidencias historicas y los cambios pendientes del importador. La revision humana, la publicacion y la ejecucion remota de CI quedan pendientes.

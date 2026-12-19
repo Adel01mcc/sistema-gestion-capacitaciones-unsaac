@@ -81,3 +81,35 @@ Separar por fragmentos los archivos que mezclan pruebas de producto y compatibil
 Para el cierre, agrupar `vite.config.ts`, `playwright.config.ts` y la redirección de capturas antiguas en un cambio de herramientas de prueba. Revisar el workflow PostgreSQL por separado con Franshesco. Incluir las ocho capturas revisadas y su índice de evidencias. Mantener los dos resguardos del panel como copias de conservación hasta acordar su incorporación, y excluir `.verification`, perfiles, capturas de fallos, `dist` y archivos de entorno.
 
 La verificación de cierre obtuvo 161/161 pruebas de Node y 24/24 casos de Chrome. El build independiente y `git diff --check` aprobaron. La ejecución de GitHub Actions en el remoto sigue pendiente. El historial local permanece sobre el commit de Adel, por lo que el equipo debe acordar cómo incorporar esa base a `integracion/pruebas-equipo`.
+
+
+## Cierre de validacion integrada - 19/12/2026
+
+Los resultados anteriores y las referencias de ramas se conservan como antecedentes historicos.
+
+### Commits locales realizados
+
+| Commit | Alcance |
+|---|---|
+| 31f467b | Implementacion frontend de las siete historias |
+| c76cf26 | Pruebas funcionales y de interfaz |
+| 5789322 | Documentacion, trazabilidad y evidencias |
+| c201143 | Aislamiento del watcher de Vite |
+
+Se preparo una rama temporal de integracion y se combinaron los avances de los integrantes. Los nueve conflictos se resolvieron conservando las funcionalidades compartidas.
+
+### Verificacion integrada
+
+- Node: 224/224 pruebas aprobadas.
+- TypeScript y build: correctos.
+- Playwright inicial: 30/31.
+- Correccion individual AD-70: 1/1.
+- Playwright final: 31/31, salida cero.
+
+La correccion de AD-70 actualiza exclusivamente la respuesta simulada de detalle para incorporar las sesiones y los agregados esperados por el frontend.
+
+### Conservacion y pendientes
+
+Se mantienen los respaldos y el stash de cambios PostgreSQL pendientes. Las mejoras adicionales del importador requieren coordinacion con Adel. El workflow compartido de Franshesco se conserva sin sustituir su configuracion.
+
+La validacion local no sustituye la revision humana, la aprobacion de criterios parciales ni la ejecucion remota de CI. Al registrar este resultado, el commit de integracion y su publicacion permanecen pendientes.

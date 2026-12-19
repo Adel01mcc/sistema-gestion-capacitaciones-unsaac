@@ -279,6 +279,59 @@ contribuciones de compañeros diferenciadas. Las imágenes conservan sus rótulo
 históricos anteriores al commit; la entrega se identifica por el mensaje
 `Punto final fran 1`. No se acredita revisión humana ni integración por PR.
 
+## Sprint 2 de Brenda · 14/12/2026
+
+Resultados locales en [despues](evidencias/sprint2/despues/) frente a [antes](evidencias/sprint2/antes/). El Laboratorio 10 corresponde a otro estado de la rama.
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| node --test tests/title.test.js | red.txt | 2 pasan y 3 fallan antes del cambio |
+| node --test tests/title.test.js tests/participation.test.js | green.txt | 10 unitarias aprobadas |
+| npm.cmd test | node.txt | 106/106 frente a 96/96 |
+| npm.cmd run build | build.txt | TypeScript y Vite correctos |
+| npm.cmd run test:ui | ui.txt | 16/16 frente a 14/14 en Chrome |
+| pdflatex "-output-directory=.verification/sprint2" -interaction=nonstopmode -halt-on-error docs/latex/sprint2-brenda.tex | [PDF](latex/sprint2-brenda.pdf) | 2 páginas según pdfinfo, copiado desde el directorio de salida |
+
+Crear el directorio de salida antes de compilar. MiKTeX necesitó acceso al perfil y la ruta entre comillas. Node local 24.12.0 inferior al mínimo 24.16.0, dependencias existentes. Datos ficticios y bases aisladas. Tras los casos se detuvo el proceso del servidor E2E que quedó abierto en Windows y Playwright terminó con código 0. Capturas automáticas en .verification/screenshots para preservar evidencias previas. El escenario AD-7 intercepta permisos del cliente y listado. CP-01 y CP-02 son simulaciones locales. Sin ejecución remota de CI ni revisión humana. Véase el [guion](GUION_SPRINT2_BRENDA.md).
+
+## Interfaces y AD-74 · 14/12/2026 · ejecución posterior a la auditoría
+
+[Salidas y capturas](evidencias/sprint2/interfaces/) · [Matriz unitaria](MATRIZ_UNITARIAS_SPRINT2.md) · [Auditoría completa](AUDITORIA_INTERFACES_SPRINT2.md). Se conservan antes/ y despues/ sin alterar. Los comandos se ejecutan desde la raíz con dependencias existentes. SQLite aislada y datos sintéticos para integración. Las unitarias no inician servidores, motor SQL ni navegador.
+
+| Control local | Resultado y archivo |
+|---|---|
+| node --test tests/organization.test.js, tres momentos | red.txt, 1/2 aprobado. green.txt y refactor.txt, 2/2 aprobados. La ruta absoluta de la traza roja se redujo al nombre relativo. Se preservó el original fuera de Git. |
+| npm.cmd run test con Node 24.12.0 | local-test.txt, 152/152 provisionales por incompatibilidad. |
+| node --test tests/organization.test.js tests/participation.test.js tests/participationApi.test.js tests/trainingViews.test.js tests/title.test.js | unit.txt, 56/56 con 24.16.0. Conteo adicional mediante instrumentación temporal de assert/strict en ejecución secuencial, aserciones.txt. Se registraron 59 llamadas, incluyendo las cuatro del caso de identificadores inválidos. |
+| npm.cmd run build con 24.16.0 | build.txt, TypeScript y Vite correctos. |
+| npm.cmd run check con CI=true y 24.16.0 | check.txt, 152 aprobadas, cero fallidas u omitidas y compilación correcta. Incluye npm run test. |
+| npm.cmd run test:ui con 24.16.0, Chrome local y SPRINT2_EVIDENCE=1 | ui.txt, 21/21 aprobadas. Cinco capturas ad64.png a ad72.png tomadas por los escenarios nuevos. AD-68 con servicio real local, las otras cuatro con rutas simuladas. |
+| Revisión de dist/assets y comparación de nombres de casos | verificacion.txt, sin marcadores comprobados del prototipo ni fixtures. Permanecen los 96 Node y 14 escenarios de la línea base, y los 16 escenarios del corte anterior. |
+| pdflatex y pdfinfo | 11 páginas, 20 secciones, carátula, escudo, cinco capturas, código y diagrama. Sin desbordes en la compilación final. Revisión de páginas renderizadas con pdftoppm. |
+
+La primera ejecución de las unitarias HTTP detectó una ruta TypeScript sin extensión. Se corrigieron las importaciones ejecutadas directamente por Node. En Windows, el filtro de pruebas con barras verticales se pasó directamente a la CLI de Playwright al fallar su interpretación por npm.cmd. La corrida completa final usa npm.cmd run test:ui sin filtros.
+
+La auditoría de cierre del servidor registró acceso denegado a taskkill en el entorno restringido. El mismo control fuera de esa restricción pasó dos escenarios y cerró el servidor automáticamente. La ejecución completa actual finalizó con código cero y puerto 3101 libre. Se conserva scripts/serve-e2e.js sin cambios.
+
+### Node en Windows x64
+
+El proyecto exige >=24.16.0 y <25. La versión del sistema sigue en 24.12.0. Se verificó el ejecutable portátil oficial 24.16.0 con la suma SHA-256 de la distribución. Para usarlo en esta copia local, en una terminal PowerShell nueva desde la raíz:
+
+    $env:Path=(Resolve-Path .verification/node2416).Path+';'+$env:Path
+    node -v
+    npm.cmd run check
+    npm.cmd run test:ui
+
+Para actualizar Windows de forma permanente, cerrar procesos de Node y descargar el instalador Windows x64 node-v24.16.0-x64.msi desde el [archivo oficial](https://nodejs.org/en/download/archive/v24.16.0). Comprobar la firma del instalador y su hash contra SHASUMS256.txt de la misma distribución. Ejecutar el asistente con la opción de PATH, cerrar y volver a abrir VS Code y PowerShell. Verificar Get-Command node -All, node -v y npm.cmd -v en una terminal sin la ruta portátil. En el repositorio ejecutar npm.cmd ci, npm.cmd run check y npm.cmd run test:ui. La instalación limpia y GitHub Actions remotos no se ejecutaron en esta verificación.
+
+### Informe individual desde la raíz
+
+    New-Item -ItemType Directory -Force .verification/informe14
+    pdflatex "-output-directory=.verification/informe14" -interaction=nonstopmode -halt-on-error docs/latex/sprint2-brenda.tex
+    pdfinfo .verification/informe14/sprint2-brenda.pdf
+
+Repetir pdflatex para actualizar los marcadores. Copiar el PDF verificado a docs/latex/sprint2-brenda.pdf. El informe se apoya en el escudo original, las capturas y los archivos TypeScript reales del repositorio.
+
 ## Sprint 2 de Adel — 13 de diciembre de 2026, America/Lima
 
 Base99736e7; rama feature/adel-refactor-backend. Todas las pruebas usan datos
@@ -376,3 +429,166 @@ Las dos capturas de resguardo se conservan exclusivamente en el entorno local y 
 | Sesiones | [Escritorio](evidencias/sprint2-sesiones-escritorio.png) | [Móvil](evidencias/sprint2-sesiones-movil-390.png) |
 
 Las ocho capturas se inspeccionaron a partir de la ejecución real con registros ficticios. Las tablas anchas conservan desplazamiento horizontal dentro de su panel. La prueba verificó que la página no desborda el ancho del viewport. En Instructores, la evidencia visual se tomó con el permiso de administrador; la ausencia de la columna de correo para Coordinación se comprueba en el caso HU-17.
+
+## Comprobación local de PostgreSQL del 18/12/2026
+
+Consulta del usuario sobre el funcionamiento después del cambio de SQLite a
+PostgreSQL. Entorno Windows, Node v24.18.0. Se inspeccionó la configuración
+sin publicar contraseñas ni el contenido de `.env`.
+
+El runtime importa `pg` en `server/db.js` y selecciona exclusivamente
+`server/migrations/postgresql/`. El archivo histórico
+`server/migrations/003_notifications.sql` conserva sintaxis SQLite y queda
+fuera del directorio seleccionado. README, AGENTS.md, scripts locales y el
+ejemplo de entorno conservan referencias históricas a otros motores.
+
+| Comprobación ejecutada | Resultado observado |
+|---|---|
+| `npm.cmd run build` | Salida 0. TypeScript y Vite compilaron. Vite advirtió sobre un bundle superior a 500 kB. |
+| Primer `npm.cmd test` | Salida 1. Faltaba el paquete `pg` en las dependencias instaladas. |
+| `npm.cmd install --ignore-scripts --no-save --package-lock=false --no-audit --no-fund` | Salida 0. Se instalaron las dependencias declaradas para continuar el diagnóstico. |
+| `npm.cmd start` después de instalar dependencias | Salida 1. `ECONNREFUSED 127.0.0.1:5432` antes de iniciar HTTP. |
+| Segundo `npm.cmd test` | Salida 1. 124 pruebas, 26 aprobadas, 98 fallidas, cero omitidas. Las pruebas de integración encontraron `ECONNREFUSED 127.0.0.1:55432`. |
+| Lectura de configuración efectiva con los mismos archivos de entorno del arranque | Conexión local al puerto 5432, base y esquema `paz_sur`, contraseña sin configurar. El `.env` conserva `DATABASE_PATH` y carece de variables de conexión PostgreSQL. |
+
+La migración está implementada en el código. El funcionamiento integral queda
+pendiente de una conexión PostgreSQL accesible, la aplicación de sus migraciones
+y la verificación de los flujos sobre ese destino. Esta ejecución no pudo
+comprobar migraciones aplicadas, persistencia, inicio de sesión ni transferencia
+de datos históricos porque el servidor de base de datos rechazó la conexión.
+
+## Preparación Render del 18/12/2026
+
+AD-76 prepara `render.yaml` para un servicio Node que sirve Express y `dist/`
+desde el mismo origen. Se seleccionó `free` como supuesto para la demostración.
+Se ajustaron scripts npm, `.env.example`, instrucciones vigentes y el procedimiento
+de despliegue. Se retiraron las entradas npm del helper histórico MariaDB.
+
+| Comando ejecutado | Resultado observado |
+|---|---|
+| `npm.cmd run build` | Salida 0, TypeScript y Vite correctos. Permanece el aviso del bundle superior a 500 kB. |
+| `node --test tests/dev-config.test.js` | Salida 0, siete aprobadas, cero fallos y cero omitidas. Comprueba precedencia de entorno, proxy, puerto y listeners comodín. |
+| Comprobación directa de `.env.example` mediante `parseEnv` y `databaseConfig` | Salida 0. Puerto PostgreSQL local 5432, esquema `paz_sur`, TLS remoto verificado y entradas npm activas sin referencia a MariaDB. |
+| `npm.cmd start` con los scripts actualizados | Salida 1, `ECONNREFUSED 127.0.0.1:5432`. El backend llega al conector PostgreSQL y falla antes de abrir HTTP. |
+| `git diff --check` | Salida 0 tras los cambios. |
+
+El Blueprint se contrastó con la referencia oficial de campos de Render.
+Su validación mediante el servicio remoto queda pendiente del acceso a Render.
+Se encontró su integración disponible para conectar desde esta sesión, sin una
+conexión confirmada. La configuración privada de Supabase también queda pendiente.
+El resultado anterior de la suite PostgreSQL completa permanece registrado en
+el diagnóstico del mismo día. Estas pruebas de configuración y build tienen
+alcance local. La guía de publicación está en
+[DESPLIEGUE_RENDER.md](DESPLIEGUE_RENDER.md).
+
+## Auditoría integral para Render y Supabase del 18/12/2026
+
+Continuación de la preparación anterior, con la conexión real de Supabase ya
+configurada por el usuario. Se fijó Node 24.18.0 mediante .nvmrc y CI.
+Las escrituras de prueba usaron PostgreSQL 18.4 local en paz_sur_tests, puerto
+55432, con esquemas generados por tests/database.js. La configuración privada
+se conserva en .env.postgresql.test.local, ignorada por Git.
+
+| Comprobación | Resultado final |
+|---|---|
+| Conexión real Supabase con DB_SSL_ROOT_CERT | Exit 0, TLS verificado, consultas de solo lectura. Dos migraciones, 16 tablas de aplicación más schema_migrations y cuatro cuentas con hash scrypt. |
+| Primera suite completa | Exit 1, 144/149 aprobadas. Cinco fallos por SQL MariaDB en fixtures e importador. Se corrigieron y se conservaron las aserciones de integridad y rollback. |
+| npm run check final | Exit 0, 154/154 pruebas aprobadas, cero fallos y cero omitidas, seguido de TypeScript/Vite correctos. |
+| npm run test:ui | Exit 0, 14/14 casos Chrome aprobados en el reintento fuera del aislamiento de Windows. |
+| npm ci --include=dev en carpeta aislada | Exit 0, 146 paquetes instalados desde package-lock.json. |
+| npm run build tras instalación limpia | Exit 0, frontend de producción con bundle JS de 270.65 kB. |
+| npm start con NODE_ENV=production y PORT asignado | Exit 0 en el ensayo aislado. Health, SPA, assets, login, panel, flags Secure/HttpOnly/SameSite, CSRF, alta/edición, reinicio con persistencia de sesión y capacitación, logout y revocación verificados. |
+| Simulación Linux con migraciones LF y registros CRLF previos | Exit 0, arranque y flujos de producción completos. La prueba de regresión conserva el rechazo de cambios SQL reales. |
+| Blueprint | Exit 0 frente al esquema JSON oficial descargado de https://render.com/schema/render.yaml.json, con Ajv 2020 y parser YAML en herramientas temporales ignoradas. |
+| Workflow CI | YAML válido con PostgreSQL aislado, build y Chromium. Su resultado remoto se comprueba después del push. |
+| Desarrollo local existente | GET /api/health de los puertos 3001 y 5173 devolvió 200 y motor postgresql al finalizar la reparación. |
+| Git | fetch origin correcto. Revisión inicial de ocho commits pendientes, 304 objetos y 200 blobs de texto, sin coincidencias con valores privados locales ni patrones de tokens secretos o claves privadas. Se repite la revisión antes del push. |
+
+Se detectó el bloqueo de checksums entre Windows CRLF y Git/Linux LF. Se
+normalizan los nuevos checksums sobre LF y se aceptan checksums CRLF previos
+para el mismo contenido, conservando el registro existente. .gitattributes
+fija LF para SQL. Se añadió regresión específica de esa compatibilidad y del
+rechazo de cambios SQL. La importación explícita ahora escribe SQL PostgreSQL
+y ajusta las secuencias IDENTITY transaccionalmente. Se probaron conservación,
+rollback y nuevas altas después de importar, exclusivamente con fuentes ficticias.
+
+El intento inicial de npm ci sobre la carpeta en uso encontró EPERM por el
+binario nativo de Vite abierto y dejó dependencias incompletas. Se restauraron
+con npm install sin cambiar package.json ni lockfile por dependencias nuevas.
+La instalación limpia definitiva se comprobó en .verification/render-clean-install.
+Los dos endpoints de desarrollo volvieron a responder correctamente.
+
+El primer ensayo UI ejecutó sus 14 casos pero se bloqueó al cerrar procesos
+por las restricciones del entorno Windows y se interrumpió con exit 1. El
+reintento fuera del aislamiento terminó con 14 aprobados y exit 0. Las capturas
+históricas sobrescritas por la prueba original se recuperaron byte a byte desde
+HEAD, pues estaban limpias al comenzar. Las nuevas capturas se guardan mediante
+testInfo.outputPath dentro de .verification/playwright.
+
+Los archivos locales de ejecución y salidas están en .verification, ignorados.
+El build desde la raíz conserva el aviso de bundle mayor a 500 kB por el
+NODE_ENV=development del .env local. La instalación limpia de producción,
+que reproduce Render, produjo 270.65 kB y terminó correctamente.
+
+La contraseña expuesta de demostración queda pendiente de rotación por el
+propietario en el formulario de Usuarios. Las pruebas confirman cambio de hash,
+revocación de sesiones y acceso con clave nueva en una base aislada. Esta tarea
+preparó la publicación y mantiene la creación del servicio Render a cargo del
+usuario. Procedimiento definitivo en [DESPLIEGUE_RENDER.md](DESPLIEGUE_RENDER.md).
+
+La revisión previa a publicar también comprobó 434 archivos de texto del árbol
+actual, sin hallazgos de los valores privados locales, tokens secretos o claves
+privadas examinados. .env, supabase.crt, configuración de pruebas y artefactos
+están ignorados. Los tres ensayos de rollback adaptados se repitieron después
+del ajuste de legibilidad SQL y aprobaron con exit 0.
+
+Primer commit de correcciones de producción, beb2100. El archivo previo
+franshesco/SPRINT_2_GUIA_Y_CONTRATO.md se conserva como cambio de otro alcance
+pendiente de versionar. La configuración y guía de Render se agrupan en un
+segundo commit de despliegue.
+
+## AD-73 · Regresión conjunta en feature/brenda-mayhuire · 18/12/2026
+
+PostgreSQL 18.4 local, limitado a 127.0.0.1:55487, base paz_sur_tests y esquemas aleatorios de [tests/database.js](../tests/database.js). Sin tráfico de pruebas a Supabase. SQLite y MariaDB son antecedentes. Se utilizó una instancia temporal en .verification, sin instalar un servicio permanente. Para repetir, iniciar un PostgreSQL de pruebas, configurar PG_TEST_HOST, PG_TEST_PORT, PG_TEST_DATABASE, PG_TEST_USER y PG_TEST_PASSWORD según [la guía](SUPABASE_POSTGRESQL.md) y ejecutar en orden los controles siguientes.
+
+| Control | Resultado local |
+| --- | --- |
+| npm ci --include=dev --no-audit | Primer intento bloqueado por red. Reintento correcto, 146 paquetes. npm advirtió EBADENGINE al usar Node 24.12.0 para instalar. Para ejecutar los controles se usó Node 24.16.0. CI fija 24.18.0 en .nvmrc. |
+| npm run check | 213/213 aprobadas, sin omisiones ni cancelaciones. Incluye unitarias de validaciones y contratos con dobles, e integración de API, permisos, migraciones y persistencia PostgreSQL. El total de Node agrupa ambos tipos. TypeScript y Vite compilaron correctamente. |
+| npm run build y npm run test:ui con PLAYWRIGHT_CHROMIUM=1 | Compilación correcta y 21/21 en Chromium, código 0. El primer servidor E2E requirió cierre manual en Windows después del último caso. Los escenarios simulados se detallan en [trazabilidad](TRAZABILIDAD.md). |
+| YAML de CI | Análisis local del YAML y comprobación de eventos push y pull_request, puerto, base y secuencia de pasos. Sin ejecución remota de GitHub Actions. |
+| XeLaTeX desde docs/latex | Una pasada de xelatex --disable-installer -interaction=nonstopmode -halt-on-error con salida temporal y main.tex generó 88 páginas. Quedan advertencias de referencias que requieren nuevas pasadas. |
+
+Verificación automatizada y revisión técnica por IA. No acredita revisión humana, despliegue ni cierre de las historias.
+
+Repetición local del 18/12/2026 con CI=true y PLAYWRIGHT_CHROMIUM=1 fuera del entorno restringido de Windows. npm run test:ui finalizó automáticamente con 21/21 aprobadas y código 0.
+
+
+## Validacion integrada de Daniela - 19/12/2026
+
+La rama temporal `integracion/daniela-sprint2-local` combina los cuatro commits de Daniela con la referencia `e97a370` de `origin/integracion/pruebas-equipo`. Se resolvieron nueve conflictos conservando las funcionalidades compartidas.
+
+### Entorno de verificacion
+
+- Windows, Node 24.18.0 y npm 11.16.0.
+- PostgreSQL 19.0 local, base dedicada paz_sur_tests y esquemas aislados.
+- Datos ficticios, sin ejecutar pruebas contra Supabase.
+- Playwright con Chrome y resultados temporales en .verification.
+
+### Resultados
+
+| Control | Resultado |
+|---|---|
+| npm run check | 224/224 pruebas aprobadas en dos ejecuciones |
+| TypeScript y Vite | Compilacion correcta |
+| Primera regresion Playwright | 30/31 aprobadas |
+| Correccion individual AD-70 | 1/1 aprobada |
+| Regresion final Playwright | 31/31 aprobadas, codigo de salida 0 |
+
+AD-70 presentaba una respuesta simulada de detalle sin la propiedad sessions. Se ajustaron exclusivamente los datos simulados para respetar el contrato del backend, conservando las aserciones originales y la logica de participacion.
+
+Se recuperaron selectivamente las pruebas de rechazo de instructor inactivo mediante PUT y de integridad referencial del instructor en PostgreSQL.
+
+Los resultados corresponden a la validacion automatizada local. No acreditan revision humana, despliegue, cierre en Jira ni ejecucion remota de GitHub Actions.
+
+La CI compartida utiliza PostgreSQL 18.4. Su ejecucion remota queda pendiente, junto con la coordinacion de las mejoras adicionales del importador y el control de concurrencia de estados.

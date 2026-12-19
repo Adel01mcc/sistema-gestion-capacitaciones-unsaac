@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import type { Training, User } from '../src/types';
 
@@ -33,7 +34,7 @@ test('muestra el panel en escritorio y móvil y obtiene capturas del navegador r
   await login(page);
   await expect(page.getByRole('heading', { name: 'En la agenda', exact: true })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'Cargando información' })).toHaveCount(0);
-  await page.screenshot({ path: testInfo.outputPath('panel-escritorio.png'), fullPage: true, animations: 'disabled' });
+  await page.screenshot({ path: testInfo.outputPath('v1-escritorio.png'), fullPage: true, animations: 'disabled' });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('button', { name: 'Abrir menú', exact: true })).toBeVisible();
   await expect.poll(() => page.locator('.sidebar').evaluate((sidebar) => sidebar.getBoundingClientRect().right)).toBeLessThanOrEqual(0);
@@ -46,7 +47,7 @@ test('muestra el panel en escritorio y móvil y obtiene capturas del navegador r
       return element.scrollWidth <= element.clientWidth && bounds.left >= 0 && bounds.right <= window.innerWidth;
     }), `El texto ${selector} debe caber completo en el móvil`).toBe(true);
   }
-  await page.screenshot({ path: testInfo.outputPath('panel-movil.png'), fullPage: true, animations: 'disabled' });
+  await page.screenshot({ path: testInfo.outputPath('v1-movil.png'), fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: 'Abrir menú', exact: true }).click();
   await page.getByRole('button', { name: 'Capacitaciones', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Capacitaciones', exact: true })).toBeVisible();
@@ -847,3 +848,67 @@ test('Fran: programar genera avisos reales, permite leerlos y funciona en móvil
   await page.getByRole('button', { name: 'Reintentar avisos pendientes', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: /Eventos procesados:/ })).toBeVisible();
 });
+
+test('CP-01 y CP-02 simulados sin mutaciones HTTP', async ({ page }) => {
+  await login(page);
+  await page.goto('/?demo=sprint2');
+  const writes: string[] = [];
+  page.on('request', req => {
+    if (req.method() !== 'GET' && /\/(attendance|enrollments)/.test(req.url())) writes.push(req.method());
+  });
+  await page.getByRole('button', { name: 'Capacitaciones', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Capacitaciones', exact: true })).toBeVisible();
+  const demo = page.getByRole('region', { name: 'Simulación de participación' });
+  await expect(demo).toHaveCount(0);
+  // El prototipo se monta solo en esta prueba, fuera del paquete de la aplicación.
+  const { build } = await import('vite');
+  const result = await build({
+    configFile: false, logLevel: 'error', define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+    build: { write: false, lib: { entry: resolve('tests/demo-entry.tsx'), name: 'Demo', formats: ['iife'] } },
+  });
+  const bundle = Array.isArray(result) ? result[0] : result;
+  if (!('output' in bundle)) throw new Error('Falta el paquete de prueba');
+  await page.route('**/test-prototype', route => route.fulfill({ contentType: 'text/html', body: '<main id="demo"></main>' }));
+  await page.goto('/test-prototype');
+  await page.addScriptTag({ content: bundle.output[0].code });
+  const enroll = demo.getByRole('button', { name: 'Inscribir en la simulación' });
+  await enroll.click();
+  await expect(demo.getByRole('alert')).toContainText('Selecciona');
+  await demo.getByLabel('Participante ficticio').selectOption('4');
+  await enroll.click();
+  await expect(demo.getByRole('status')).toContainText('Persona ficticia A');
+  await enroll.click();
+  await expect(demo.getByRole('alert')).toContainText('ya está inscrita');
+  await demo.getByRole('button', { name: 'Registrar marca' }).click();
+  await expect(demo.getByRole('alert')).toContainText('Selecciona la asistencia');
+  const mark = demo.getByLabel('Asistencia de la sesión 1');
+  await mark.selectOption('presente');
+  await demo.getByRole('button', { name: 'Registrar marca' }).click();
+  await expect(demo.getByText('Sesión 1 · presente')).toBeVisible();
+  await mark.selectOption('tardanza');
+  await demo.getByRole('button', { name: 'Corregir marca' }).click();
+  await expect(demo.getByText(/^Sesión 1 ·/)).toHaveText('Sesión 1 · tardanza');
+  expect(writes).toEqual([]);
+});
+
+test('AD-7 instructor sin asignaciones recupera el listado tras error', async ({ page }) => {
+  await page.route('**/api/auth/login', async route => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.data.user.permissions = ['teaching.manage'];
+    await route.fulfill({ response, json });
+  });
+  await login(page);
+  const pattern = '**/api/trainings?*';
+  await page.route(pattern, route => route.fulfill({ status: 500, json: { error: { message: 'Error de prueba' } } }));
+  await page.getByRole('button', { name: 'Capacitaciones', exact: true }).click();
+  await expect(page.getByText(/Solo se muestran capacitaciones/)).toBeVisible();
+  await expect(page.getByText('Error de prueba')).toBeVisible();
+  await page.route(pattern, route => route.fulfill({ json: { data: [], meta: { page: 1, pageSize: 10, total: 0, totalPages: 0 } } }));
+  await page.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(page.getByText('No hay capacitaciones para mostrar')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nueva capacitación' })).toHaveCount(0);
+});
+
+import { participationScenarios } from './participationScenarios';
+participationScenarios(login);

@@ -103,10 +103,13 @@ async function applyMigrations(db, directory) {
     await connection.query('CREATE TABLE IF NOT EXISTS schema_migrations(version VARCHAR(160) PRIMARY KEY,checksum CHAR(64) NOT NULL,applied_at TEXT NOT NULL)');
     for (const version of readdirSync(directory).filter(name => name.endsWith('.sql')).sort()) {
       const script = readFileSync(resolve(directory, version), 'utf8');
-      const checksum = createHash('sha256').update(script).digest('hex');
+      const canonical = script.replace(/\r\n/g, '\n');
+      const checksum = createHash('sha256').update(canonical).digest('hex');
+      // Acepta registros previos creados en Windows con el mismo SQL en CRLF.
+      const legacyChecksum = createHash('sha256').update(canonical.replace(/\n/g, '\r\n')).digest('hex');
       const { rows } = await connection.query('SELECT checksum FROM schema_migrations WHERE version=$1', [version]);
       if (rows.length) {
-        if (rows[0].checksum !== checksum) throw new Error(`La migración ${version} cambió después de aplicarse. Cree una nueva versión.`);
+        if (![checksum, legacyChecksum].includes(rows[0].checksum)) throw new Error(`La migración ${version} cambió después de aplicarse. Cree una nueva versión.`);
         continue;
       }
       await connection.query(script);

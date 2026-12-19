@@ -42,7 +42,7 @@ test('trainingForm: el payload convierte los valores del formulario y conserva e
 });
 
 test('trainingForm: la capacidad respeta enteros, límites del contrato e inscripciones activas', () => {
-  const form = initialTrainingValues(null);
+  const form = { ...initialTrainingValues(null), title: 'Capacitacion ficticia' };
   for (const capacity of ['', '0', '-1', '1.5', '10001', 'abc']) {
     assert.ok(validateTrainingForm({ ...form, capacity }).capacity, capacity);
   }
@@ -53,7 +53,14 @@ test('trainingForm: la capacidad respeta enteros, límites del contrato e inscri
 });
 
 test('trainingForm: rechaza intervalos invertidos y conserva las transiciones editables', () => {
-  const form = { ...initialTrainingValues(null), start_date: '2027-01-21', end_date: '2027-01-20', start_time: '10:00', end_time: '10:00' };
+  const form = {
+  ...initialTrainingValues(null),
+  title: 'Capacitacion ficticia',
+  start_date: '2027-01-21',
+  end_date: '2027-01-20',
+  start_time: '10:00',
+  end_time: '10:00',
+  };
   assert.deepEqual(Object.keys(validateTrainingForm(form)), ['end_date', 'end_time']);
   assert.deepEqual(initialTrainingStatuses, ['planificada', 'programada']);
   assert.deepEqual(trainingEditStatuses, {

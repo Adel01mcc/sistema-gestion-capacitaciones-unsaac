@@ -251,6 +251,21 @@ Fecha de elaboración: 2026-11-12, America/Lima. Las decisiones de implementaci�
 - **Límites:** síncrono, local, sin cron, worker, tiempo real, canales externos ni retención automática. No se garantiza entrega exactamente una vez para proveedores externos. La semilla y llamadas directas históricas sin puerto de eventos no notifican. No se completa HU-26 ni se cambia la evaluación de State de Adel.
 - **Verificación:** evento/aviso al programar y modificar; ausencia ante validación/rollback; fallo del registro de evento revierte capacitación; fallo del observador revierte avisos parciales y conserva capacitación; reintento sin duplicado, reinicio, propiedad, CSRF, reasignación y revocación comprobados.
 
+## 14/12/2026 · Sprint 2 de Brenda
+
+- AD-6/8. Ante rutas propuestas se eligió una simulación optativa en Capacitaciones con ?demo=sprint2 para trainings.manage. Evita enviar solicitudes a rutas pendientes. El cupo único y la sesión son ficticios. Frente al escenario de duplicidad del Laboratorio 10 se adoptó provisionalmente la corrección entre solicitudes y el rechazo dentro del lote según el contrato de Franshesco. Confirmar con el equipo antes de integrar. La validación pura permite probar los cuerpos sin montar React. La API deberá volver a validar permisos, pertenencia, cupo y atomicidad.
+- CI. Se amplía el flujo existente con Chromium instalado por Playwright en Ubuntu para evitar depender de Chrome del sistema. Localmente continúa Chrome. Aumentan descarga y tiempo de CI. Sin dependencias nuevas.
+- Persistencia. La solicitud limita el cambio al frontend y pruebas. Frente a migrar ahora se conserva SQLite. Para evaluar PostgreSQL en una rama coordinada, ejecutar los mismos contratos en bases efímeras, revisar tipos de ID y fechas, unicidad por capacitación y persona, concurrencia del último cupo y rollback del lote. Exigir paridad de respuestas y una reversión ensayada antes de cambiar el motor. Sin cambios de SQL ni ejecución en PostgreSQL.
+
+## 14/12/2026 · Decisiones posteriores a la auditoría de interfaces
+
+1. AD-66 y AD-72. Se retiró la importación productiva del prototipo controlado por parámetro. Para conservar el escenario original, tests/demo-entry.tsx lo monta mediante Vite en memoria solo dentro de Playwright. La prueba comprueba primero que el parámetro ya no lo muestra. El resto utiliza intercepción HTTP por página. Esta solución evita una bandera de demostración en el producto y conserva la regresión.
+2. AD-64 a AD-72. Se separaron reglas puras, tipos, vistas y transporte. La clase ApiError usa campos explícitos para que Node pueda importar el cliente TypeScript sin transformar propiedades de parámetros. Los servicios validan la respuesta antes de confirmar. La opción de confirmar de forma optimista podía presentar un alta que la API rechazó.
+3. AD-64 y AD-66. Las tablas usan paginación. Los selectores y nóminas consultan todas las páginas y cancelan consultas obsoletas al cambiar de contexto. Reduce el riesgo de omitir duplicados más allá de la primera página y evita mezclar áreas de distintas sedes. Para catálogos grandes conviene acordar búsqueda remota con el backend.
+4. AD-72. Se envían solo cambios. La corrección requiere que el ID retornado permanezca estable. La validación del cliente evita duplicados en el lote. La transacción y autorización pertenecen al backend. No se dividen automáticamente lotes mayores a 64 KiB porque varias solicitudes no garantizan atomicidad conjunta.
+5. AD-73. Se mantienen las modificaciones anteriores de ci.yml y playwright.config.ts separadas para revisión con Franshesco. No hubo cambios adicionales en esos archivos. No se alteró el servidor de pruebas. Se conservó la versión mínima de Node y se comprobó el incremento con una copia portátil 24.16.0.
+6. AD-74. Se conserva SQLite de prueba. Una migración posterior a PostgreSQL exige comparar en bases aisladas GET propios y ajenos, los tipos JSON de ID, fechas sin desfase, catálogos paginados, la unicidad de la inscripción, el último cupo concurrente, la identidad de una corrección y la reversión de un lote erróneo. Ninguna prueba unitaria nueva necesita SQL.
+
 ## ADR-S2-ADEL-01 — Continuar sobre main integrado sin sustituir aportes
 
 - Fecha: 13/12/2026, America/Lima; AD76 y siete subtareas del encargo actual.
@@ -333,3 +348,62 @@ Fecha de elaboración: 2026-11-12, America/Lima. Las decisiones de implementaci�
 Los formularios de instructores, capacitaciones, marcas, campañas y sesiones preparan datos para el contrato de Adel en módulos TypeScript independientes de React. Las pruebas usan `node:test` y el soporte de TypeScript de Node 24, sin transpilar la interfaz ni sumar dependencias. Los escenarios de Chrome cubren navegación, borradores, estados y permisos visibles. Las pruebas de API y PostgreSQL cubren autorización definitiva, persistencia e integridad.
 
 Reutilizar los validadores del servidor en el navegador introduciría dependencias de Zod y detalles de la API en el frontend. Se optó por mantener las comprobaciones de entrada local y contrastarlas con casos de borde del contrato. La [auditoría](AUDITORIA_FRONTEND_DANIELA_SPRINT2.md) registra las divergencias encontradas y los acuerdos pendientes, incluida la obligatoriedad de la especialidad.
+
+## AD-76 — Render y Supabase, 18/12/2026
+
+El usuario eligió Render para publicar la aplicación. Se prepara un Web Service
+Node que sirve Express y la interfaz compilada desde el mismo origen. PostgreSQL
+en Supabase es la decisión del 17/12 y reemplaza la elección histórica de MariaDB.
+
+Se consideró Cloudflare Workers, cuya integración requiere adaptar el arranque,
+el acceso a archivos y las migraciones al runtime. Render admite el proceso
+Node existente y permite conservar el contrato `/api`, cookies y CSRF.
+
+`render.yaml` define build, arranque, health check y variables, con DATABASE_URL
+solicitada como secreto. Se eligió `free` como supuesto para la demostración
+académica. El límite de suspensión por inactividad afecta la primera visita.
+Los scripts activos cargan `.env`; se retiran las entradas npm del helper local
+MariaDB, que queda como archivo histórico. `.env.example` documenta PostgreSQL
+y su conexión de pruebas separada.
+
+Las migraciones continúan ejecutándose al arrancar, antes de abrir HTTP, con
+transacción y bloqueo asesor. La semilla sigue siendo explícita y crea cuentas
+y capacitaciones ficticias. La publicación y la comprobación con Supabase real
+dependen del acceso a las cuentas y de la configuración privada del destino.
+Procedimiento en [DESPLIEGUE_RENDER.md](DESPLIEGUE_RENDER.md).
+
+## AD-76 — Auditoría integral de producción del 18/12/2026
+
+El usuario autorizó preparar el repositorio, comprobarlo y publicar los commits
+en origin/dev/franshesco. El servicio Render será creado por el usuario desde
+el Dashboard, con plan Free y el PostgreSQL Supabase existente.
+
+Se eligió DB_SSL_ROOT_CERT para cargar la CA de PostgreSQL de forma explícita
+y permanente. Conserva la verificación de identidad y evita depender del
+entorno de cada terminal. La alternativa NODE_EXTRA_CA_CERTS afecta el almacén
+general del proceso y requiere configuración antes de iniciarlo. El certificado
+público local se ignora por proyecto y Render lo recibe como Secret File de un
+Environment Group previo llamado paz-sur-supabase.
+
+Se corrigieron los checksums CRLF/LF conservando los registros anteriores y el
+rechazo de cambios SQL reales. Se fijó LF para SQL mediante .gitattributes.
+Se ajustaron fixtures e importador a PostgreSQL y se avanzan IDENTITY con ALTER
+SEQUENCE RESTART dentro de la transacción. Se conserva el nombre exportado del
+importador anterior como alias compatible para consumidores previos.
+
+Se configuraron HOST de producción, trust proxy limitado por TRUST_PROXY_HOPS,
+comprobación de dist/index.html, logs de arranque con códigos y 404 para assets
+ausentes. Las cookies, CSRF y contratos de API conservan sus mecanismos.
+Node se fija en 24.18.0 y CI utiliza PostgreSQL aislado y Chromium. El Blueprint
+espera checks aprobados antes de desplegar actualizaciones.
+
+Límites de ejecución real en [PRUEBAS.md](PRUEBAS.md). La topología de proxy y
+HTTPS públicos se comprueban al crear el servicio. El formulario existente
+permite rotar las claves de demostración y revoca sus sesiones. El propietario
+elige y cambia las claves compartidas antes de hacer público el servicio.
+
+## AD-73 · Integración de regresiones del Sprint 2 · 18/12/2026
+
+Se mantiene PostgreSQL 18.4 como motor de pruebas y de CI. SQLite y MariaDB corresponden a etapas anteriores. Para evitar escrituras en la base de trabajo o Supabase, [CI](../.github/workflows/ci.yml) crea un servicio efímero y [la fixture](../tests/database.js) genera esquemas independientes dentro de paz_sur_tests. El servidor de navegador usa esa misma estrategia y datos ficticios.
+
+Se descartó exigir Chrome del sistema en el runner. [Playwright](../playwright.config.ts) usa Chromium en CI o con PLAYWRIGHT_CHROMIUM=1 y Chrome local por defecto. Las capturas de regresión usan testInfo.outputPath para evitar colisiones. Se conserva el límite de 20 minutos y se ejecuta la compilación antes del navegador. Las simulaciones cubren comportamiento de interfaz y dejan pendiente la integración indicada en TRAZABILIDAD.md.

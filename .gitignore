@@ -5,6 +5,10 @@ coverage/
 .env
 .env.*
 !.env.example
+supabase.crt
+*.key
+*.pfx
+*.p12
 data/
 *.sqlite
 *.sqlite-wal

@@ -42,3 +42,64 @@ Las pruebas de API y los flujos de navegador seleccionados no demuestran por sí
 \section{Cobertura del frontend en Sprint 2}
 
 Las pruebas unitarias ejecutan los cinco módulos de formularios con Node 24. Las pruebas de Chrome cubren el alta, edición y desactivación de instructores, los permisos visibles, asignación, cupos, estados, vínculos comerciales y registro de sesiones. Las verificaciones de servidor emplean esquemas aislados en PostgreSQL. Los resultados reales y el procedimiento de cierre en Windows quedan registrados en \path{docs/PRUEBAS.md}.
+
+\section{Sprint 2 de Brenda, 14 de diciembre de 2026}
+Pasaron 106 pruebas de Node y 16 de Chrome. En \path{tests/title.test.js} tres casos fallaron antes de validar la longitud recortada y los cinco pasaron después. Las pruebas de participación usan datos ficticios sin escritura HTTP. El escenario del instructor simula un fallo y recupera el listado. Véanse \path{docs/latex/sprint2-brenda.tex} y \path{docs/evidencias/sprint2/despues/}. La ejecución remota de Actions sigue pendiente.
+
+\section{AD-74. Verificación de las interfaces del Sprint 2}
+En el segundo corte del 14 de diciembre de 2026 pasaron 152 casos Node y 21 de navegador. La selección de 56 unitarias incluye 51 de las cinco tareas de Brenda y cinco de regresión del título. Se midieron 59 aserciones en esa selección. En AD-64 la fase roja conservaba el área anterior al cambiar de sede. El ajuste y su refactorización pasaron ambos casos. Véanse \path{tests/organization.test.js} y \path{docs/MATRIZ_UNITARIAS_SPRINT2.md}.
+
+AD-68 se comprobó con un instructor de prueba y API local. En AD-64, AD-66, AD-70 y AD-72 se interceptaron las respuestas en Playwright. La simulación anterior se monta desde \path{tests/demo-entry.tsx} fuera de la aplicación. Las capturas y registros están en \path{docs/evidencias/sprint2/interfaces/}. La ejecución compatible utilizó Node 24.16.0 portátil. Falta validar el servicio integrado y la CI remota.
+
+\section{Preparación para Render, 18/12/2026}
+La tarea técnica AD-76 incorpora \path{render.yaml} para ejecutar Express y
+la interfaz compilada en un servicio Node, con PostgreSQL alojado en Supabase.
+La configuración define \texttt{npm start}, el build y la ruta
+\path{/api/health}. Los scripts activos y el ejemplo de entorno se alinean con
+PostgreSQL. El plan gratuito se toma como supuesto de demostración académica.
+
+En esta preparación, el build y siete pruebas de configuración terminaron
+con salida cero. El arranque local sigue encontrando una conexión rechazada
+en el puerto 5432. La comprobación de Supabase y el servicio remoto requiere
+sus accesos y configuración privada. El procedimiento está en
+\path{docs/DESPLIEGUE_RENDER.md} y los resultados en \path{docs/PRUEBAS.md}.
+
+\section{Resultado de la auditoría integral posterior}
+La continuación de AD-76 configuró \path{DB_SSL_ROOT_CERT} y verificó Supabase
+mediante consultas de solo lectura. Las pruebas de escritura usaron PostgreSQL
+18.4 aislado. Se aprobaron 154 pruebas backend, 14 casos Chrome, instalación
+limpia y build. El ensayo real de \texttt{npm start} verificó frontend, API,
+panel, cookies y CSRF, edición y persistencia después de reiniciar. Se corrigió
+la diferencia CRLF/LF en los checksums sin modificar las migraciones aplicadas.
+La creación del servicio Render y la rotación de las claves compartidas quedan
+a cargo del usuario, según \path{docs/DESPLIEGUE_RENDER.md}.
+
+\section{AD-73. Regresión conjunta del 18 de diciembre de 2026}
+El motor vigente es PostgreSQL. Los resultados de SQLite y MariaDB se mantienen
+como antecedentes. El comando \texttt{npm run check} agrupa pruebas unitarias
+de validación, pruebas de integración con esquemas aislados y compilación.
+El flujo \path{.github/workflows/ci.yml} instala después Chromium para
+\texttt{npm run test:ui}. En la ejecución local se observaron 21 casos de
+interfaz satisfactorios. En \path{tests/participationScenarios.ts}, AD-68
+consulta la API real del instructor. AD-64, AD-66, AD-70 y AD-72 interceptan
+respuestas y requieren integración posterior. Véase \path{docs/PRUEBAS.md}
+para los resultados y límites de la verificación.
+
+
+\section{Regresion integrada del 19/12/2026}
+
+La integracion local de las funcionalidades del Sprint 2 se verifico con Node 24.18.0, PostgreSQL 19.0 aislado y datos ficticios.
+
+\begin{itemize}
+    \item Pruebas Node: 224 de 224 aprobadas.
+    \item TypeScript y compilacion Vite: correctos.
+    \item Primera regresion Playwright: 30 de 31 aprobadas.
+    \item Correccion individual de AD-70: aprobada.
+    \item Regresion final Playwright: 31 de 31 aprobadas.
+\end{itemize}
+
+El fallo de AD-70 correspondia a una respuesta simulada que no incluia las sesiones requeridas por el detalle de capacitacion. Se ajusto la estructura de los datos de prueba sin eliminar aserciones ni modificar la logica funcional de participacion.
+
+Los resultados representan una validacion automatizada local. Los escenarios simulados no sustituyen las pruebas reales de extremo a extremo. La revision humana y la ejecucion de GitHub Actions con PostgreSQL 18.4 permanecen pendientes.
+
+El registro detallado se encuentra en \path{docs/PRUEBAS.md}.
