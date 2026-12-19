@@ -39,6 +39,14 @@ Esta secuencia es un protocolo pendiente hasta que una persona registre fecha, c
 \section{Límites de la verificación}
 Las pruebas de API y los flujos de navegador seleccionados no demuestran por sí solos accesibilidad completa, comportamiento en todos los dispositivos, concurrencia de producción o ausencia de vulnerabilidades. La revisión visual del frontend y la revisión del PDF se registran separadamente. La ejecución de una futura CI debe enlazarse a un resultado real del repositorio.
 
+\section{Sprint 2 de Brenda, 14 de diciembre de 2026}
+Pasaron 106 pruebas de Node y 16 de Chrome. En \path{tests/title.test.js} tres casos fallaron antes de validar la longitud recortada y los cinco pasaron después. Las pruebas de participación usan datos ficticios sin escritura HTTP. El escenario del instructor simula un fallo y recupera el listado. Véanse \path{docs/latex/sprint2-brenda.tex} y \path{docs/evidencias/sprint2/despues/}. La ejecución remota de Actions sigue pendiente.
+
+\section{AD-74. Verificación de las interfaces del Sprint 2}
+En el segundo corte del 14 de diciembre de 2026 pasaron 152 casos Node y 21 de navegador. La selección de 56 unitarias incluye 51 de las cinco tareas de Brenda y cinco de regresión del título. Se midieron 59 aserciones en esa selección. En AD-64 la fase roja conservaba el área anterior al cambiar de sede. El ajuste y su refactorización pasaron ambos casos. Véanse \path{tests/organization.test.js} y \path{docs/MATRIZ_UNITARIAS_SPRINT2.md}.
+
+AD-68 se comprobó con un instructor de prueba y API local. En AD-64, AD-66, AD-70 y AD-72 se interceptaron las respuestas en Playwright. La simulación anterior se monta desde \path{tests/demo-entry.tsx} fuera de la aplicación. Las capturas y registros están en \path{docs/evidencias/sprint2/interfaces/}. La ejecución compatible utilizó Node 24.16.0 portátil. Falta validar el servicio integrado y la CI remota.
+
 \section{Preparación para Render, 18/12/2026}
 La tarea técnica AD-76 incorpora \path{render.yaml} para ejecutar Express y
 la interfaz compilada en un servicio Node, con PostgreSQL alojado en Supabase.
@@ -61,3 +69,14 @@ panel, cookies y CSRF, edición y persistencia después de reiniciar. Se corrigi
 la diferencia CRLF/LF en los checksums sin modificar las migraciones aplicadas.
 La creación del servicio Render y la rotación de las claves compartidas quedan
 a cargo del usuario, según \path{docs/DESPLIEGUE_RENDER.md}.
+
+\section{AD-73. Regresión conjunta del 18 de diciembre de 2026}
+El motor vigente es PostgreSQL. Los resultados de SQLite y MariaDB se mantienen
+como antecedentes. El comando \texttt{npm run check} agrupa pruebas unitarias
+de validación, pruebas de integración con esquemas aislados y compilación.
+El flujo \path{.github/workflows/ci.yml} instala después Chromium para
+\texttt{npm run test:ui}. En la ejecución local se observaron 21 casos de
+interfaz satisfactorios. En \path{tests/participationScenarios.ts}, AD-68
+consulta la API real del instructor. AD-64, AD-66, AD-70 y AD-72 interceptan
+respuestas y requieren integración posterior. Véase \path{docs/PRUEBAS.md}
+para los resultados y límites de la verificación.

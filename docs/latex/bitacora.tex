@@ -76,6 +76,12 @@ Por solicitud del usuario se conservaron intactas las 14 imágenes de comparaci�
 \subsection{Revisión y cierre autorizado de Franshesco}
 El usuario solicitó revisar el informe contra las 23 imágenes y publicar la rama propia con mensaje \texttt{Punto final fran 1}. Se reorganizó el capítulo por diagnóstico, arquitectura, SRP/DIP, usuarios, autorización, Observer, recuperación, pruebas y evidencia. Se separan mecanismos preexistentes y ampliación parcial de HU-26; las capturas previas conservan su contexto histórico. Verificación final aislada: 95 pruebas backend y cinco escenarios Chrome aprobados, tipos y build correctos. Salidas y alcance en \path{docs/franshesco/ENTREGA.md}. La publicación autorizada no equivale a revisión humana, integración por PR ni despliegue.
 
+\subsection{14 de diciembre de 2026. Regresión de Brenda}
+Se conservaron las evidencias y el Laboratorio 10. Se añadieron diez unitarias y dos escenarios de navegador, se amplió la CI y se compiló el informe independiente \path{docs/latex/sprint2-brenda.pdf}. El servidor temporal requirió cierre manual al terminar los casos. Persistencia intacta. Pendientes las API de participación, revisión humana e integración.
+
+\subsection{14 de diciembre de 2026. Interfaces y trazabilidad AD-74}
+Se ampliaron las cinco vistas, se aislaron las respuestas simuladas y se conservó la evidencia inicial. Se verificaron 152 casos de Node y 21 de Chrome con Node 24.16.0 portátil. El cierre automático funcionó fuera del entorno que impedía terminar el proceso temporal. Se compiló el informe individual de once páginas con el escudo del laboratorio y se prepararon dos guiones. Quedan pendientes la integración de servicios, la revisión humana y la ejecución remota a coordinar con Franshesco.
+
 \subsection{Adel: continuación del Sprint 2, 13/12/2026}
 Se verificó el árbol limpio en main y, tras fetch, se reutilizó \texttt{feature/adel-refactor-backend}, trece commits detrás y sin divergencia, mediante fast-forward hasta \texttt{99736e7}. La línea base repitió 96 pruebas backend aprobadas, build correcto y 14 pruebas Playwright aprobadas en el reintento; el primer intento con cierre bloqueado se conserva en evidencia. No se descartó trabajo ni se alteraron ramas de compañeros.
 
@@ -123,3 +129,11 @@ Windows, el archivo nativo bloqueado y la recuperación de dependencias y
 capturas históricas se registran en \path{docs/PRUEBAS.md}. La guía definitiva
 está en \path{docs/DESPLIEGUE_RENDER.md}. El usuario realizará la rotación de
 claves compartidas y la creación del servicio desde el Dashboard.
+
+\subsection{18 de diciembre de 2026. Integración en la rama de Brenda}
+Se combinaron las regresiones de Brenda con los avances de Adel y Franshesco.
+PostgreSQL es el motor vigente. SQLite y MariaDB corresponden a etapas previas.
+La revisión de \path{src/participationApi.ts} y
+\path{server/services/training-service.js} identificó dependencias pendientes
+en trabajadores, inscripciones y asistencia. Se conservaron los contratos del servidor
+y las evidencias históricas. La revisión humana queda pendiente.

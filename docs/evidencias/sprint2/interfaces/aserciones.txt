@@ -1,0 +1,5 @@
+organization.test.js {"deepEqual":4,"throws":5,"equal":2}
+participation.test.js {"deepEqual":2,"throws":12,"equal":2}
+participationApi.test.js {"rejects":5,"deepEqual":2,"equal":2,"throws":3}
+title.test.js {"deepEqual":5}
+trainingViews.test.js {"equal":10,"match":1,"deepEqual":4}

@@ -279,6 +279,59 @@ contribuciones de compañeros diferenciadas. Las imágenes conservan sus rótulo
 históricos anteriores al commit; la entrega se identifica por el mensaje
 `Punto final fran 1`. No se acredita revisión humana ni integración por PR.
 
+## Sprint 2 de Brenda · 14/12/2026
+
+Resultados locales en [despues](evidencias/sprint2/despues/) frente a [antes](evidencias/sprint2/antes/). El Laboratorio 10 corresponde a otro estado de la rama.
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| node --test tests/title.test.js | red.txt | 2 pasan y 3 fallan antes del cambio |
+| node --test tests/title.test.js tests/participation.test.js | green.txt | 10 unitarias aprobadas |
+| npm.cmd test | node.txt | 106/106 frente a 96/96 |
+| npm.cmd run build | build.txt | TypeScript y Vite correctos |
+| npm.cmd run test:ui | ui.txt | 16/16 frente a 14/14 en Chrome |
+| pdflatex "-output-directory=.verification/sprint2" -interaction=nonstopmode -halt-on-error docs/latex/sprint2-brenda.tex | [PDF](latex/sprint2-brenda.pdf) | 2 páginas según pdfinfo, copiado desde el directorio de salida |
+
+Crear el directorio de salida antes de compilar. MiKTeX necesitó acceso al perfil y la ruta entre comillas. Node local 24.12.0 inferior al mínimo 24.16.0, dependencias existentes. Datos ficticios y bases aisladas. Tras los casos se detuvo el proceso del servidor E2E que quedó abierto en Windows y Playwright terminó con código 0. Capturas automáticas en .verification/screenshots para preservar evidencias previas. El escenario AD-7 intercepta permisos del cliente y listado. CP-01 y CP-02 son simulaciones locales. Sin ejecución remota de CI ni revisión humana. Véase el [guion](GUION_SPRINT2_BRENDA.md).
+
+## Interfaces y AD-74 · 14/12/2026 · ejecución posterior a la auditoría
+
+[Salidas y capturas](evidencias/sprint2/interfaces/) · [Matriz unitaria](MATRIZ_UNITARIAS_SPRINT2.md) · [Auditoría completa](AUDITORIA_INTERFACES_SPRINT2.md). Se conservan antes/ y despues/ sin alterar. Los comandos se ejecutan desde la raíz con dependencias existentes. SQLite aislada y datos sintéticos para integración. Las unitarias no inician servidores, motor SQL ni navegador.
+
+| Control local | Resultado y archivo |
+|---|---|
+| node --test tests/organization.test.js, tres momentos | red.txt, 1/2 aprobado. green.txt y refactor.txt, 2/2 aprobados. La ruta absoluta de la traza roja se redujo al nombre relativo. Se preservó el original fuera de Git. |
+| npm.cmd run test con Node 24.12.0 | local-test.txt, 152/152 provisionales por incompatibilidad. |
+| node --test tests/organization.test.js tests/participation.test.js tests/participationApi.test.js tests/trainingViews.test.js tests/title.test.js | unit.txt, 56/56 con 24.16.0. Conteo adicional mediante instrumentación temporal de assert/strict en ejecución secuencial, aserciones.txt. Se registraron 59 llamadas, incluyendo las cuatro del caso de identificadores inválidos. |
+| npm.cmd run build con 24.16.0 | build.txt, TypeScript y Vite correctos. |
+| npm.cmd run check con CI=true y 24.16.0 | check.txt, 152 aprobadas, cero fallidas u omitidas y compilación correcta. Incluye npm run test. |
+| npm.cmd run test:ui con 24.16.0, Chrome local y SPRINT2_EVIDENCE=1 | ui.txt, 21/21 aprobadas. Cinco capturas ad64.png a ad72.png tomadas por los escenarios nuevos. AD-68 con servicio real local, las otras cuatro con rutas simuladas. |
+| Revisión de dist/assets y comparación de nombres de casos | verificacion.txt, sin marcadores comprobados del prototipo ni fixtures. Permanecen los 96 Node y 14 escenarios de la línea base, y los 16 escenarios del corte anterior. |
+| pdflatex y pdfinfo | 11 páginas, 20 secciones, carátula, escudo, cinco capturas, código y diagrama. Sin desbordes en la compilación final. Revisión de páginas renderizadas con pdftoppm. |
+
+La primera ejecución de las unitarias HTTP detectó una ruta TypeScript sin extensión. Se corrigieron las importaciones ejecutadas directamente por Node. En Windows, el filtro de pruebas con barras verticales se pasó directamente a la CLI de Playwright al fallar su interpretación por npm.cmd. La corrida completa final usa npm.cmd run test:ui sin filtros.
+
+La auditoría de cierre del servidor registró acceso denegado a taskkill en el entorno restringido. El mismo control fuera de esa restricción pasó dos escenarios y cerró el servidor automáticamente. La ejecución completa actual finalizó con código cero y puerto 3101 libre. Se conserva scripts/serve-e2e.js sin cambios.
+
+### Node en Windows x64
+
+El proyecto exige >=24.16.0 y <25. La versión del sistema sigue en 24.12.0. Se verificó el ejecutable portátil oficial 24.16.0 con la suma SHA-256 de la distribución. Para usarlo en esta copia local, en una terminal PowerShell nueva desde la raíz:
+
+    $env:Path=(Resolve-Path .verification/node2416).Path+';'+$env:Path
+    node -v
+    npm.cmd run check
+    npm.cmd run test:ui
+
+Para actualizar Windows de forma permanente, cerrar procesos de Node y descargar el instalador Windows x64 node-v24.16.0-x64.msi desde el [archivo oficial](https://nodejs.org/en/download/archive/v24.16.0). Comprobar la firma del instalador y su hash contra SHASUMS256.txt de la misma distribución. Ejecutar el asistente con la opción de PATH, cerrar y volver a abrir VS Code y PowerShell. Verificar Get-Command node -All, node -v y npm.cmd -v en una terminal sin la ruta portátil. En el repositorio ejecutar npm.cmd ci, npm.cmd run check y npm.cmd run test:ui. La instalación limpia y GitHub Actions remotos no se ejecutaron en esta verificación.
+
+### Informe individual desde la raíz
+
+    New-Item -ItemType Directory -Force .verification/informe14
+    pdflatex "-output-directory=.verification/informe14" -interaction=nonstopmode -halt-on-error docs/latex/sprint2-brenda.tex
+    pdfinfo .verification/informe14/sprint2-brenda.pdf
+
+Repetir pdflatex para actualizar los marcadores. Copiar el PDF verificado a docs/latex/sprint2-brenda.pdf. El informe se apoya en el escudo original, las capturas y los archivos TypeScript reales del repositorio.
+
 ## Sprint 2 de Adel — 13 de diciembre de 2026, America/Lima
 
 Base99736e7; rama feature/adel-refactor-backend. Todas las pruebas usan datos
@@ -456,3 +509,19 @@ Primer commit de correcciones de producción, beb2100. El archivo previo
 franshesco/SPRINT_2_GUIA_Y_CONTRATO.md se conserva como cambio de otro alcance
 pendiente de versionar. La configuración y guía de Render se agrupan en un
 segundo commit de despliegue.
+
+## AD-73 · Regresión conjunta en feature/brenda-mayhuire · 18/12/2026
+
+PostgreSQL 18.4 local, limitado a 127.0.0.1:55487, base paz_sur_tests y esquemas aleatorios de [tests/database.js](../tests/database.js). Sin tráfico de pruebas a Supabase. SQLite y MariaDB son antecedentes. Se utilizó una instancia temporal en .verification, sin instalar un servicio permanente. Para repetir, iniciar un PostgreSQL de pruebas, configurar PG_TEST_HOST, PG_TEST_PORT, PG_TEST_DATABASE, PG_TEST_USER y PG_TEST_PASSWORD según [la guía](SUPABASE_POSTGRESQL.md) y ejecutar en orden los controles siguientes.
+
+| Control | Resultado local |
+| --- | --- |
+| npm ci --include=dev --no-audit | Primer intento bloqueado por red. Reintento correcto, 146 paquetes. npm advirtió EBADENGINE al usar Node 24.12.0 para instalar. Para ejecutar los controles se usó Node 24.16.0. CI fija 24.18.0 en .nvmrc. |
+| npm run check | 213/213 aprobadas, sin omisiones ni cancelaciones. Incluye unitarias de validaciones y contratos con dobles, e integración de API, permisos, migraciones y persistencia PostgreSQL. El total de Node agrupa ambos tipos. TypeScript y Vite compilaron correctamente. |
+| npm run build y npm run test:ui con PLAYWRIGHT_CHROMIUM=1 | Compilación correcta y 21/21 en Chromium, código 0. El primer servidor E2E requirió cierre manual en Windows después del último caso. Los escenarios simulados se detallan en [trazabilidad](TRAZABILIDAD.md). |
+| YAML de CI | Análisis local del YAML y comprobación de eventos push y pull_request, puerto, base y secuencia de pasos. Sin ejecución remota de GitHub Actions. |
+| XeLaTeX desde docs/latex | Una pasada de xelatex --disable-installer -interaction=nonstopmode -halt-on-error con salida temporal y main.tex generó 88 páginas. Quedan advertencias de referencias que requieren nuevas pasadas. |
+
+Verificación automatizada y revisión técnica por IA. No acredita revisión humana, despliegue ni cierre de las historias.
+
+Repetición local del 18/12/2026 con CI=true y PLAYWRIGHT_CHROMIUM=1 fuera del entorno restringido de Windows. npm run test:ui finalizó automáticamente con 21/21 aprobadas y código 0.

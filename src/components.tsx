@@ -60,7 +60,4 @@ export function Pagination({ meta, onPage }: { meta: PageMeta | null; onPage: (p
   return <div className="pagination"><span>{start}–{Math.min(meta.page * meta.pageSize, meta.total)} de {meta.total} registros</span><div><button className="button secondary small" disabled={meta.page <= 1} onClick={() => onPage(meta.page - 1)}>Anterior</button><span className="page-number">{meta.page} / {Math.max(1, meta.totalPages)}</span><button className="button secondary small" disabled={meta.page >= meta.totalPages} onClick={() => onPage(meta.page + 1)}>Siguiente</button></div></div>;
 }
 
-export function formatDate(value: string) {
-  const date = new Date(`${value}T12:00:00`);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' });
-}
+export { formatDate } from './trainingViews';

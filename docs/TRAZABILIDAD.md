@@ -129,6 +129,30 @@ externos. Validación de destinatarios, revisión humana e integración por PR p
 Detalle: [README individual](franshesco/README.md),
 [tablero local](franshesco/SPRINT.md), [guion](franshesco/GUION_PROFESOR.md).
 
+## Sprint 2 · 14/12/2026 · Brenda
+
+| Historia o tarea | Fuente | Comprobación y límite |
+|---|---|---|
+| HU-03/04 | src/trainingForm.ts | tests/title.test.js, bordes de longitud tras trim |
+| AD-6/8 | src/participation.ts y src/ParticipationDemo.tsx | tests/participation.test.js y tests/ui.spec.ts, CP-01/02 ficticios sin persistencia |
+| AD-7 | src/Trainings.tsx | tests/ui.spec.ts, error, reintento y vacío con permisos simulados |
+| AD-11/42 | CONTRATOS_API_FRANSHESCO_SPRINT2.md | pendientes de consulta propia y catálogos |
+| CI | .github/workflows/ci.yml | [Resultados locales](PRUEBAS.md), ejecución remota pendiente |
+
+## AD-74 · Actualización posterior a la primera auditoría · 14/12/2026
+
+La [matriz de aceptación y dependencias](AUDITORIA_INTERFACES_SPRINT2.md) y las [56 filas de la matriz unitaria](MATRIZ_UNITARIAS_SPRINT2.md) corresponden al incremento actual. Los códigos AD-6, AD-7 y AD-8 del contrato histórico equivalen funcionalmente a las tareas frontend AD-66, AD-68 y AD-72 para este corte.
+
+| Jira / HU | Unidad verificada | Pruebas de interfaz | Servicio requerido |
+|---|---|---|---|
+| AD-64 / HU-22 | changeSite, workerPath, workerBody, saveWorker | Filtros, alta y edición simulados | AD-63 |
+| AD-66 / HU-06 | enrollmentBody, enroll | Rechazo y confirmación simulados | AD-65 y AD-53 |
+| AD-68 / HU-07 | trainingRow, trainingsPath, listState | Detalle real y reintento simulado | AD-67 |
+| AD-70 / HU-11 | ownPath, enrollmentRows, request | Inscripción activa y cancelada simuladas | AD-69 |
+| AD-72 / HU-08 | attendanceBody, checkMarks, saveMarks, errorMessage | Corrección y consulta posterior simuladas | AD-71 y AD-59 |
+
+El módulo [participationScenarios.ts](../tests/participationScenarios.ts) se registra en ui.spec.ts. Pruebas superadas localmente sin cierre en Jira. La CI remota y las pruebas reales pendientes siguen abiertas.
+
 ## Sprint 2 de Adel — 13/12/2026
 
 Incremento backend sobre main integrado99736e7, sin sustituir frontend ni módulos
@@ -175,3 +199,17 @@ CI pasa de MariaDB a PostgreSQL y el Blueprint fija dev/franshesco, Free,
 Secret File y actualización tras checks. La publicación HTTPS y la rotación
 de las claves compartidas corresponden al usuario. La guía previa
 franshesco/SPRINT_2_GUIA_Y_CONTRATO.md conserva su alcance de Sprint 2.
+
+## Revisión de contratos tras integrar PostgreSQL · 18/12/2026
+
+Corte vigente sobre [participationApi.ts](../src/participationApi.ts), [validaciones](../src/participation.ts), [vistas](../src/ParticipationPages.tsx), [permisos](../server/constants.js) y [servicio de capacitaciones](../server/services/training-service.js). Las rutas se expresan bajo /api. SQLite y MariaDB quedan como antecedentes.
+
+| Tarea | Soporte real y brecha observada |
+| --- | --- |
+| AD-64 / HU-22 | Falta workers.manage en el catálogo de permisos. No hay rutas de sedes, áreas ni trabajadores para los filtros y el alta o edición de saveWorker. |
+| AD-66 / HU-06 | GET /users?role=participante admite people.manage y el listado de capacitaciones ofrece available_seats. Faltan GET y POST de /trainings/:id/enrollments. El detalle devuelve enrollments vacío incluso con tabla de cupos. Queda por acordar la reinscripción tras cancelar, pues enrollmentBody rechaza cualquier ID ya listado. |
+| AD-68 / HU-07 | GET /trainings y GET /trainings/:id aplican el filtro por instructor con teaching.manage sin permisos globales. Listado y detalle reales. El reintento tras error se simula. |
+| AD-70 / HU-11 | Falta GET /enrollments para ownPath. El filtro de acceso también excluye del detalle a quien solo tiene learning.view. Se requiere autorización por inscripción propia vigente. |
+| AD-72 / HU-08 | El detalle real contiene sessions con training_id. Faltan la lista de inscritos y GET/PUT de /sessions/:id/attendance para consultar y confirmar el lote de marcas. |
+
+[Escenarios](../tests/participationScenarios.ts) de AD-64, AD-66, AD-70 y AD-72 interceptan HTTP. Estas dependencias siguen pendientes de integración. Se conservó la lógica del backend.
