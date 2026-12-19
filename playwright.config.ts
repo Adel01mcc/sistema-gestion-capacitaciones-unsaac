@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 // Chrome creates a temporary profile. Keep it on the project drive because
-// the host system drive may have no free space.
+// the host system drive may have no free space. Vite ignores .verification.
 const browserTemp = resolve('.verification/browser-tmp');
 mkdirSync(browserTemp, { recursive: true });
 process.env.TEMP = browserTemp;
