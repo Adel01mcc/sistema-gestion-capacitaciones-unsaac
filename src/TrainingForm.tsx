@@ -87,7 +87,7 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
     return message ? { id: `${fieldId}-${name}-error`, message } : undefined;
   }
 
-  function control(name: TrainingFieldName) {
+  function control(name: Exclude<TrainingFieldName, 'certification_enabled'>) {
     const issue = feedback(name);
     return {
       value: form[name],
@@ -177,6 +177,11 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
             `Asignación actual: ${assignedName}. El instructor está inactivo o ya no es elegible. Selecciona un instructor activo o «Sin asignar» para retirarlo.`
           } />}
           <div className="form-grid">
+            <Field label="Certificación">
+              <select value={form.certification_enabled ? 'si' : 'no'} onChange={event => setForm(current => ({ ...current, certification_enabled: event.target.value === 'si' }))}>
+                <option value="si">Ofrece certificado de aprobación</option><option value="no">Sin certificado</option>
+              </select>
+            </Field>
             <TrainingField label="Código *" feedback={feedback('code')}>
               <input {...control('code')} required maxLength={30} placeholder="CAP-001" />
             </TrainingField>

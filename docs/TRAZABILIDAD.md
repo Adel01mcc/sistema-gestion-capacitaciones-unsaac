@@ -175,3 +175,20 @@ CI pasa de MariaDB a PostgreSQL y el Blueprint fija dev/franshesco, Free,
 Secret File y actualización tras checks. La publicación HTTPS y la rotación
 de las claves compartidas corresponden al usuario. La guía previa
 franshesco/SPRINT_2_GUIA_Y_CONTRATO.md conserva su alcance de Sprint 2.
+# Ampliación de trazabilidad Sprint 3 — 22/12/2026
+
+Esta tabla actualiza el estado técnico de las historias indicadas; los registros
+anteriores conservan su fecha. Implementación local, pendiente de revisión humana,
+validación de supuestos y publicación/integración remotas comprobadas.
+
+| HU / tarea | Código vigente | Verificación |
+|---|---|---|
+| HU-09 | `learning-service.js::evaluate`, `learning-validation.js`, tabla evaluations | `tests/sprint3-learning.test.js`, caso HU-09/12 y autorización |
+| HU-10 | `learning-service.js::issueCertificate`, `certificate-pdf.js`, tabla certificates | umbrales, simultaneidad, unicidad, PDF y datos históricos |
+| HU-12 | `learning-service.js::list/result/history`, `learning-policy.js`, `src/Learning.tsx` | privacidad, pendientes/ceros, paginación y recorrido UI |
+| HU-18 | `learning-service.js::download`, `routes/learning.js` | titular/ajeno/anulado, bytes estables, descarga real de navegador |
+| HU-26 | `reminder-service.js`, eventos, notificaciones, `server/index.js` | 24 h, destinatarios, reintentos, reprogramación y cancelación |
+| Dependencias HU-06/08 | `learning-service.js::enroll/changeEnrollment/recordAttendance` | cupos, lote atómico, estados y permisos |
+| CI/CD | `.github/workflows/ci.yml`, `render.yaml`, `scripts/verify-deployment.mjs` | pruebas/build locales; Actions y nuevo despliegue pendientes de publicar |
+
+Contrato detallado y comprobaciones manuales: [entrega Sprint 3](franshesco/SPRINT_3_ENTREGA.md).

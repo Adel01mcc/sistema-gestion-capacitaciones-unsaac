@@ -2,11 +2,16 @@ name: Verificación de Paz Sur con PostgreSQL
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:18.4
@@ -34,9 +39,21 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci --include=dev
-      - run: npm run check
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:ui
+      - name: Instalar dependencias fijadas
+        run: npm ci --include=dev
+      - name: Pruebas backend y compilación de producción
+        run: npm run check
+      - name: Preparar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Pruebas de interfaz con base aislada
+        run: npm run test:ui
         env:
           PLAYWRIGHT_CHROMIUM: '1'
+      - name: Conservar evidencia de fallos de interfaz
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fallos-interfaz
+          path: .verification/playwright/
+          if-no-files-found: ignore
+          retention-days: 7

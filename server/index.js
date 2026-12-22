@@ -18,13 +18,24 @@ async function start() {
   }
   const db = await createDatabase();
   const app = createApp({ db, secureCookies: production, trustProxy });
+  let reminderTask;
+  async function processNotifications() {
+    if (reminderTask) return;
+    reminderTask = app.locals.notifications.reminders.run();
+    try { await reminderTask; } catch (error) { console.error('Avisos pendientes de procesamiento:', { code: error.code || 'NOTIFICATION_RETRY' }); }
+    finally { reminderTask = null; }
+  }
+  const reminderTimer = setInterval(processNotifications, 60000);
+  reminderTimer.unref();
+  void processNotifications();
   const server = app.listen(port, host, () => console.log(`Paz Sur API: http://${host}:${port}`));
-  server.on('error', async error => { console.error('No se pudo iniciar HTTP:', error.code || 'HTTP_ERROR'); await db.close(); process.exitCode = 1; });
+  server.on('error', async error => { clearInterval(reminderTimer); console.error('No se pudo iniciar HTTP:', error.code || 'HTTP_ERROR'); await reminderTask?.catch(() => {}); await db.close(); process.exitCode = 1; });
   let closing = false;
   function shutdown() {
     if (closing) return;
     closing = true;
-    server.close(async () => { await db.close(); process.exit(0); });
+    clearInterval(reminderTimer);
+    server.close(async () => { await reminderTask?.catch(() => {}); await db.close(); process.exit(0); });
     server.closeIdleConnections();
   }
   process.on('SIGINT', shutdown);

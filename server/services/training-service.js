@@ -6,17 +6,17 @@ import { calculateAvailableSeats } from './capacity-service.js';
 import { parseTrainingInput, parseTrainingQuery } from '../validation/training-validation.js';
 import { findTraining, lockTraining, searchTrainings, isActiveInstructor, trainingCodeExists, insertTraining, saveTraining, readTrainingDashboard } from '../repositories/training-repository.js';
 import { hasSessionsOutside, listTrainingSessions } from '../repositories/session-repository.js';
+import { trainingScope, resultScope } from '../authorization/learning-policy.js';
+import { listEnrollments } from '../repositories/learning-repository.js';
 
 function accessFilter(user) {
-  if (user.permissions.includes('trainings.view_all') || user.permissions.includes('trainings.manage')) return { where: '1=1', args: [] };
-  if (user.permissions.includes('teaching.manage')) return { where: 't.instructor_id=?', args: [user.id] };
-  // V1 aún no tiene inscripciones; el participante no obtiene datos de terceros.
-  return { where: '0=1', args: [] };
+  return trainingScope(user);
 }
 export async function getTraining(db, id, user) {
   const row = await findTraining(db, id, accessFilter(user));
   if (!row) throw new HttpError(404, 'La capacitación no existe o no está disponible para su cuenta.');
-  return { ...row, sessions: await listTrainingSessions(db, id), enrollments: [] };
+  const { rows, total } = await listEnrollments(db, resultScope(user), { page: 1, pageSize: 100 }, { trainingId: id });
+  return { ...row, sessions: await listTrainingSessions(db, id), enrollments: rows, enrollment_meta: { page: 1, pageSize: 100, total, totalPages: Math.ceil(total / 100) } };
 }
 export async function listTrainings(db, query, user) {
   const filters = parseTrainingQuery(query);
@@ -49,6 +49,7 @@ export async function updateTraining(db, id, input, user, { events } = {}) {
   const result = await transaction(db, async () => {
     await lockTraining(db, id);
     const current = await getTraining(db, id, user);
+    if (input.certification_enabled === undefined) value.certification_enabled = current.certification_enabled;
     if (['finalizada', 'cancelada'].includes(current.status)) throw new HttpError(409, 'Una capacitación finalizada o cancelada no admite cambios.');
     if (await hasSessionsOutside(db, id, value)) throw new HttpError(409, 'El nuevo intervalo excluye sesiones registradas. Revise las sesiones antes de reprogramar.');
     if (value.status !== current.status && !TRANSITIONS[current.status].includes(value.status)) throw new HttpError(409, 'El cambio de estado solicitado no está permitido.', { status: 'Revise las transiciones documentadas.' });
@@ -68,5 +69,5 @@ export async function updateTraining(db, id, input, user, { events } = {}) {
 }
 export async function dashboard(db, user) {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  return readTrainingDashboard(db, accessFilter(user), today, user.permissions.includes('users.manage'));
+  return readTrainingDashboard(db, accessFilter(user), today, user.permissions.includes('users.manage'), resultScope(user));
 }

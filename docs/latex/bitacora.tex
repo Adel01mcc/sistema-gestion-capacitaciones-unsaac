@@ -123,3 +123,28 @@ Windows, el archivo nativo bloqueado y la recuperación de dependencias y
 capturas históricas se registran en \path{docs/PRUEBAS.md}. La guía definitiva
 está en \path{docs/DESPLIEGUE_RENDER.md}. El usuario realizará la rotación de
 claves compartidas y la creación del servicio desde el Dashboard.
+\section{22 de diciembre de 2026: Sprint 3 de Franshesco}
+Se completaron las APIs de evaluaciones, resultados, emisión y descarga de
+certificados PDF; se incorporaron inscripciones y asistencia como dependencias
+necesarias. Se amplió el sistema de avisos a inscritos y recordatorios internos
+con eventos persistentes, reintentos y comprobación de la programación vigente.
+La migración es aditiva sobre PostgreSQL; las pruebas utilizan una base local
+dedicada y no la base compartida en Supabase.
+
+Se añadieron controles de interfaz, verificación de despliegue de solo lectura
+y ajustes de CI con evidencia ante fallos. La entrega y los pasos manuales se
+documentan en \path{docs/franshesco/SPRINT_3_ENTREGA.md}; los resultados reales y
+los reintentos se registran en \path{docs/PRUEBAS.md}. Se conservó la guía no
+rastreada del Sprint 2. No se creó un commit ni se publicó la rama en esta tarea.
+La implementación fue asistida por Codex; revisión humana, reglas de negocio y
+ejecuciones remotas permanecen pendientes. No se afirma compilación de este
+informe LaTeX, cuyas fuentes se conservaron para compilar en un entorno preparado.
+
+\section{22 de diciembre de 2026. Revisión de ramas y HU-11}
+Se descargaron las referencias y se verificó el caso del 1 de enero de 2027.
+En la versión de integración \texttt{f22b18e}, la actividad aparece al
+inscribir al participante y desaparece al cancelar. Pasaron 255 pruebas de
+Node y 46 de interfaz del equipo, además del caso de enero en Chromium.
+La revisión detectó dos definiciones de asistencia y diferencias en la API
+de resultados. Se documentaron en \path{docs/franshesco/REVISION_RAMAS_2026-12-22.md}.
+La fusión y el despliegue siguen pendientes.

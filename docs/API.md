@@ -125,3 +125,37 @@ Conteos enrolled_count/available_seats y dashboard son reales/scoped;
 detalle Training incluye sesiones persistidas. Se conservan rutas/campos anteriores.
 No existe todavía POST enrollments ni API de asistencia en este incremento.
 Las rutas comerciales dependen de decisiones provisionales documentadas.
+# Ampliación Sprint 3 — 22/12/2026
+
+Estado vigente adicional; conserva los antecedentes del documento. Todas estas
+rutas requieren sesión. Mutaciones: cookie HttpOnly y `X-CSRF-Token`.
+
+| Método y ruta (prefijo `/api`) | Entrada / respuesta | Autorización |
+|---|---|---|
+| POST `/trainings/:id/enrollments` | `{participant_id}` → 201 `{data:inscripción}` | `people.manage`, participante activo y cupo |
+| PATCH `/enrollments/:id` | `{status:inscrito/cancelado}` → `{data}` | `people.manage`, estado abierto |
+| GET `/trainings/:id/enrollments` | `page,pageSize` → `{data,meta}` | gestor académico, RR. HH. o instructor asignado |
+| GET `/enrollments` | `page,pageSize` → `{data,meta}` | datos propios del participante, asignados del instructor o alcance gestor |
+| GET `/enrollments/:id/results` | `{data:inscripciónConResultados}` | mismo alcance |
+| GET `/history` | `page,pageSize,participant_id?` → `{data,meta}` | propio; ajeno solo `history.view` |
+| GET `/sessions/:id/attendance` | `{data:marcas[]}` | `trainings.manage` o `teaching.manage` asignado |
+| PUT `/sessions/:id/attendance` | `{records:[{enrollment_id,status}]}` → `{data:marcas[]}` | mismo alcance y estado abierto |
+| PUT `/enrollments/:id/evaluation` | `{grade,observation?}` → `{data:evaluación}` | mismo alcance y estado abierto |
+| POST `/enrollments/:id/certificate` | cuerpo vacío → 201/200 `{data:{id,code,status,issued_at}}` | `certificates.manage`, elegibilidad o emisión existente |
+| GET `/certificates/:id/download` | `application/pdf`, `Content-Disposition: attachment` | titular con `learning.view` o `certificates.manage`; vigente |
+
+Paginación: 20 por defecto, máximo 100. Nota numérica 0–20; observación hasta
+2000 caracteres; marcas presente/ausente/tardanza, lotes 1–500 sin repeticiones.
+La asistencia no registrada es null; los resultados incluyen `session_count`
+y `attendance_recorded`. Toda inscripción ajena al alcance responde 404; historia
+ajena sin permiso, 403; validación, 422; estado/cupo/elegibilidad, 409.
+
+El PDF guarda los datos de emisión y no cambia al editar después al titular.
+Las escrituras académicas en capacitaciones finalizadas o canceladas se rechazan.
+`certification_enabled` es opcional al crear/editar capacitaciones, con true al
+crear; omitirlo al editar preserva el valor. El detalle limita inscripciones a
+100 y añade `enrollment_meta`, sin ampliar el alcance de la cuenta.
+
+Health añade `version: "sprint3-working-increment"`. El procesador de avisos
+genera recordatorios internos a 24 h y reintenta eventos al arrancar/cada minuto.
+Reglas, limitaciones y demostración: [entrega Sprint 3](franshesco/SPRINT_3_ENTREGA.md).

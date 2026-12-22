@@ -17,3 +17,36 @@ GET /reports?from=&to=&status=&training_id=&instructor_id= -> {summary:{training
 El esquema PostgreSQL contiene 16 tablas de aplicación y su integridad en `001_schema.sql` y `002_integrity.sql`. Usa IDs BIGINT con IDENTITY dentro del rango seguro de JavaScript, índices únicos sobre LOWER(email/code), fechas/horas ISO y restricciones de calendario e intervalo. Incluye users/roles/permissions/user_roles/role_permissions/sessions_auth/trainings/audit_log/training_events/notifications/enrollments/brands/campaigns/training_brands/training_campaigns/training_sessions. Las sesiones añaden start_time/end_time y created_at. Attendance, evaluations y certificates del diseño candidato continúan pendientes. Catálogos/sesiones y ejemplos en [CONTRATOS_API_ADEL_SPRINT2.md](CONTRATOS_API_ADEL_SPRINT2.md).
 
 Finalizadas/canceladas no admiten nuevas inscripciones ni cambios académicos. Certificado sólo finalizada, inscripción activa, al menos una sesión, todas las sesiones registradas, asistencia >=80% (presente/tardanza), nota >=14. Inscripciones, reducir capacidad y certificar usan transacciones. Instructor sólo sus capacitaciones; participante sólo datos propios; nunca confiar en frontend.
+
+## Incremento Sprint 3 — 22/12/2026
+
+`003_sprint3.sql` añade attendance, evaluations y certificates (19 tablas de
+aplicación), `trainings.certification_enabled` booleano con valor inicial true y
+clave de deduplicación en eventos. Se conservan las migraciones 001/002.
+La frase de tablas pendientes del apartado anterior es el estado histórico
+previo a este incremento. Especificación y supuestos en
+[SPRINT_3_ENTREGA.md](franshesco/SPRINT_3_ENTREGA.md).
+
+Ampliaciones: GET `/enrollments` paginado por alcance; GET
+`/trainings/:id/enrollments` paginado para gestores/instructor asignado;
+GET `/enrollments/:id/results`; GET `/sessions/:id/attendance`;
+GET `/history` devuelve `{data,meta}` paginado, con `participant_id` ajeno
+reservado a `history.view`. El detalle de capacitación incluye las primeras
+100 inscripciones autorizadas y `enrollment_meta`; el listado de inscripciones
+permite obtener las páginas restantes. El participante obtiene solo la propia.
+
+Asistencia sin marcas y evaluación ausente se representan por null, no cero.
+Los resultados incluyen `session_count`, `attendance_recorded`, lista de
+marcas y porcentaje sobre todas las sesiones. Los resultados se publican al
+registrarse. La asistencia permite lotes de hasta 500 marcas sin IDs repetidos.
+
+POST `/enrollments/:id/certificate` devuelve 201 al emitir o 200 para una emisión
+ya existente; la unicidad y el bloqueo del padre protegen la concurrencia.
+El PDF y el snapshot se persisten en PostgreSQL; solo titular con `learning.view`
+o gestor de certificados descarga una emisión vigente. Las capacitaciones sin
+certificación rechazan la emisión. No hay endpoint nuevo de anulación.
+
+HU-26 usa bandeja interna, ventana de 24 h en America/Lima, procesamiento al
+arrancar y cada minuto, mientras el proceso esté activo; no requiere variables
+nuevas. Reprogramar/cancelar invalida recordatorios anteriores. Correo/SMS y la
+garantía de puntualidad con Render Free permanecen fuera de esta implementación.

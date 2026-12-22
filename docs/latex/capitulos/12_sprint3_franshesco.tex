@@ -1,0 +1,73 @@
+\chapter{Sprint 3 de Franshesco: resultados, certificados y alertas}
+\label{cap:sprint3franshesco}
+
+\section{Alcance autorizado y resultado técnico}
+El 22 de diciembre de 2026 se solicitó completar en \texttt{dev/franshesco}
+el backend de HU-09, HU-10, HU-12, HU-18 y HU-26, además de CI/CD. La inspección
+encontró avisos internos, sesiones y control de cupos, pero no las APIs de
+inscripción, asistencia, evaluaciones o certificados. Se incorporaron las
+dependencias necesarias y controles de interfaz para demostrar el recorrido.
+El despliegue anterior en Render fue informado por el usuario; no equivale a
+publicar este incremento. No se realizaron commits, push ni nuevas publicaciones.
+
+\section{Persistencia y autorización}
+La migración aditiva \path{server/migrations/postgresql/003_sprint3.sql} conserva
+001/002 y añade asistencia, evaluaciones, certificados, certificación opcional
+y claves de deduplicación para recordatorios. Las nuevas tablas habilitan RLS
+y no conceden acceso a clientes públicos. Las claves compuestas impiden asociar
+una marca con una sesión de otra capacitación.
+
+Las entradas se validan con Zod. Las rutas delegan a servicios y repositorios
+con SQL parametrizado. Las escrituras bloquean la capacitación y comparten una
+conexión por transacción, incluida la auditoría. El instructor modifica solo
+actividades asignadas; el participante consulta sus propios resultados.
+
+\lstinputlisting[language=JavaScript,firstline=1,lastline=36,
+caption={Rutas reales del incremento académico}]{../../server/routes/learning.js}
+
+\section{Reglas académicas y PDF}
+Se conserva como supuesto la escala de cero a veinte, nota aprobatoria desde
+catorce y asistencia mínima del ochenta por ciento. Presente y tardanza cuentan
+como asistencia. La ausencia de evaluación o de marcas produce \texttt{null};
+un cero registrado conserva su significado. Se informan sesiones totales y
+registradas para distinguir resultados incompletos.
+
+La emisión exige capacitación finalizada, certificación habilitada, inscripción
+activa y todas las marcas registradas. Una restricción única por inscripción
+y el bloqueo del padre evitan emisiones concurrentes duplicadas. PDFKit
+compone el PDF con caracteres españoles y ajuste de líneas. El documento y
+sus datos históricos se conservan en PostgreSQL, evitando el disco efímero de
+Render. La descarga no emite de nuevo y exige titular autorizado o permiso de
+gestión de certificados; una emisión anulada no se entrega.
+
+\section{Alertas y CI/CD}
+Se amplía Observer/outbox con participantes inscritos y avisos al inscribir
+o reactivar. Se propone un recordatorio interno en las siguientes veinticuatro
+horas, zona America/Lima. El proceso comprueba pendientes al arrancar y cada
+minuto. Verifica programación vigente antes de entregar y descarta datos
+obsoletos; una entrega fallida revierte los avisos parciales.
+
+CI configura PostgreSQL ficticio, pruebas, build y Chromium. Render conserva
+\texttt{autoDeployTrigger: checksPass}. Las ejecuciones remotas deben
+comprobarse después de publicar la rama. Render Free puede suspender el proceso:
+no se promete puntualidad de los recordatorios durante esa suspensión. No se
+incorporaron servicios externos de mensajes ni infraestructura adicional.
+
+\section{Verificación y límites}
+La evidencia ejecutada se registra en \path{docs/PRUEBAS.md}, incluyendo
+resultados fallidos iniciales y reintentos. Los ensayos usan PostgreSQL local
+aislado y datos ficticios; no se ejecutan pruebas sobre Supabase productivo.
+El PDF se revisa por extracción de texto y renderizado, con nombres largos y
+tildes. La demostración y las acciones manuales están en
+\path{docs/franshesco/SPRINT_3_ENTREGA.md}. La revisión humana, la validación de
+reglas y la publicación remota de este incremento permanecen pendientes.
+
+\section{Compatibilidad con la rama del equipo}
+En \texttt{f22b18e} el equipo ya incorpora inscripciones y la migración
+\path{server/migrations/postgresql/003_attendance.sql}. El ensayo con ambas
+migraciones produjo el error de tabla duplicada \texttt{42P07}. Se propone
+reutilizar la asistencia del equipo y separar las ampliaciones del Sprint 3
+en una migración posterior. También queda pendiente unificar la representación
+de la nota y la estructura de los resultados que consume la interfaz.
+El informe \path{docs/franshesco/REVISION_RAMAS_2026-12-22.md} detalla la
+prueba de visibilidad del participante y los cambios que requieren integración.

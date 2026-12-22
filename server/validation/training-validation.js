@@ -20,6 +20,7 @@ const trainingSchema = z.object({
   capacity: z.number().int().min(1, 'El cupo mínimo es 1.').max(10000),
   status: z.enum(TRAINING_STATUSES).default('planificada'),
   instructor_id: z.number().int().positive().nullable().default(null),
+  certification_enabled: z.boolean().default(true),
   // Se acepta por compatibilidad: el alta usa al actor y la edición conserva al responsable.
   responsible_id: z.number().int().positive().optional(),
 }).strict().superRefine((value, context) => {

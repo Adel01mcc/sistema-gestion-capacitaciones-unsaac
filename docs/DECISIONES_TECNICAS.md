@@ -380,3 +380,37 @@ Límites de ejecución real en [PRUEBAS.md](PRUEBAS.md). La topología de proxy 
 HTTPS públicos se comprueban al crear el servicio. El formulario existente
 permite rotar las claves de demostración y revoca sus sesiones. El propietario
 elige y cambia las claves compartidas antes de hacer público el servicio.
+# Decisión del 22/12/2026 — Sprint 3 de Franshesco
+
+La solicitud actual autoriza completar backend de HU-09/10/12/18/26, sus
+dependencias necesarias y CI/CD en `dev/franshesco`. Se añaden las APIs de
+inscripción y asistencia que no existían en esta rama, y controles de interfaz
+para demostrar el flujo sin editar manualmente la base. Se conserva el trabajo
+previo y el documento no rastreado del Sprint 2.
+
+Se elige migración aditiva 003 sobre PostgreSQL, validación Zod, servicios
+transaccionales y SQL parametrizado. Alterar 001/002 impediría migrar bases
+existentes con checksums; duplicar rutas de compañeros o cambiar de motor no
+resuelve el incremento. Se conserva la política vigente de estados terminales.
+
+Se añade PDFKit 0.21.0 para componer documentos legibles con caracteres españoles
+y ajuste de líneas. Se descartan un escritor PDF propio y una dependencia de
+Python/Chrome para generar documentos en producción. El PDF se guarda junto al
+snapshot en PostgreSQL: Render tiene disco efímero; reconstruir con datos actuales
+alteraría emisiones históricas. Coste: almacenamiento de bytes por certificado;
+no incluye firma digital ni verificador público, no pedidos por el encargo.
+
+Se amplía el Observer/outbox existente con inscritos y recordatorios internos;
+ventana propuesta de 24 h en America/Lima. Una clave única por programación,
+bloqueo de capacitación y comprobación del estado antes de entregar evitan
+duplicados y avisos obsoletos. Los ciclos ejecutan al arrancar y cada minuto,
+sin solapamiento dentro de un proceso; los pendientes sobreviven al reinicio.
+Los errores no confirman avisos parciales. Se priorizan menos intentos para que
+un lote fallido no bloquee indefinidamente a todos los eventos nuevos.
+
+No se incorpora un proveedor de mensajería ni un nuevo servicio de pago.
+La bandeja y anticipación son supuestos a validar. Render Free suspende procesos
+inactivos; no se promete ejecución durante suspensión. Se conserva el CD de
+Render con `checksPass`, y CI usa base efímera sin secretos de Supabase.
+Publicar la rama y comprobar Actions/Render corresponde al procedimiento de
+[entrega](franshesco/SPRINT_3_ENTREGA.md), no a una publicación afirmada en esta sesión.

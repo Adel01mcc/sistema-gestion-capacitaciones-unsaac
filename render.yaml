@@ -1,4 +1,5 @@
-# AD-76. Express sirve dist/ y /api desde el mismo origen.
+# AD-76 / Sprint 3. Express sirve dist/ y /api desde el mismo origen.
+# npm start aplica migraciones aditivas y procesa recordatorios internos.
 services:
   - type: web
     name: paz-sur-capacitaciones

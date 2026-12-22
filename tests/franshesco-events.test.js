@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, copyFileSync, rmSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
 import { createTestDatabase } from './database.js';
 import { createApp } from '../server/app.js';
-import { seedDemo } from '../server/seed.js';
+import { createUser } from '../server/services/user-service.js';
 import { createObserver } from '../server/events/observer.js';
 import { createNotificationModule } from '../server/notifications/composition.js';
 import { fixture, login, trainingInput, demoPassword } from './helpers.js';
@@ -188,7 +188,10 @@ test('Fran/migración PostgreSQL: 002 conserva datos y permisos; evento pendient
   try {
     copyFileSync(new URL('../server/migrations/postgresql/001_schema.sql', import.meta.url), join(migrations, '001_schema.sql'));
     db = await createTestDatabase({ migrationsDirectory: migrations });
-    await seedDemo(db, demoPassword);
+    // Fixture histórica: el seed vigente requiere las tablas del Sprint 3.
+    await createUser(db, { first_name: 'Administración', last_name: 'Ficticia', email: 'admin@demo.test', password: demoPassword, roles: ['administrador'] }, null);
+    await createUser(db, { first_name: 'Coordinación', last_name: 'Ficticia', email: 'coordinacion@demo.test', password: demoPassword, roles: ['coordinador'] }, null);
+    await db.prepare("INSERT INTO trainings(code,title,start_date,end_date,start_time,end_time,modality,location,capacity,status,responsible_id,created_at,updated_at) VALUES ('LEGACY','Capacitación histórica','2027-01-20','2027-01-20','09:00','11:00','presencial','Sala ficticia',10,'planificada',1,'2026-12-01','2026-12-01')").run();
     await db.prepare("UPDATE roles SET name='Coordinación personalizada' WHERE code='coordinador'").run();
     const usersBefore = await db.prepare('SELECT * FROM users ORDER BY id').all();
     const rolesBefore = await db.prepare('SELECT * FROM roles ORDER BY id').all();
@@ -200,6 +203,8 @@ test('Fran/migración PostgreSQL: 002 conserva datos y permisos; evento pendient
     assert.deepEqual(await db.prepare('SELECT * FROM roles ORDER BY id').all(), rolesBefore);
     assert.deepEqual(await db.prepare('SELECT * FROM trainings ORDER BY id').all(), trainingsBefore);
     assert.deepEqual(await db.prepare('SELECT * FROM role_permissions ORDER BY role_id,permission_code').all(), permissionsBefore);
+    copyFileSync(new URL('../server/migrations/postgresql/003_sprint3.sql', import.meta.url), join(migrations, '003_sprint3.sql'));
+    db = await db.reopen();
     const app = createApp({ db, rateLimitEnabled: false, notificationOptions: { observers: [() => { throw new Error('falla ficticia'); }], reportFailure() {} } });
     const admin = await login(app);
     await save(admin, trainingInput({ status: 'programada' })).expect(201);

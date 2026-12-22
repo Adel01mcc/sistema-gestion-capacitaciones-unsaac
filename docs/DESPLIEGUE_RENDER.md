@@ -1,5 +1,22 @@
 # Despliegue de Paz Sur en Render y Supabase
 
+## Actualización Sprint 3 — 22/12/2026
+
+El usuario informa que el servicio ya está desplegado. Para publicar el nuevo
+incremento no hay que crear otro servicio: seguir los pasos manuales y la
+demostración de [SPRINT_3_ENTREGA.md](franshesco/SPRINT_3_ENTREGA.md).
+`npm start` aplica automáticamente las migraciones pendientes y procesa avisos.
+Antes de publicar hay que resolver la duplicación de `attendance` entre el
+Sprint 3 local y la rama de integración. Consulta la
+[revisión por rama y la prueba del 01/01/2027](franshesco/REVISION_RAMAS_2026-12-22.md).
+No hay variables obligatorias nuevas. Los PDFs viven en PostgreSQL.
+`npm run verify:deployment` comprueba health/version Sprint 3 y frontend.
+La nueva publicación, Actions y configuración efectiva del Dashboard aún deben
+comprobarse después del push. El temporizador de recordatorios no funciona
+mientras Render Free mantenga el servicio suspendido.
+
+Los apartados siguientes documentan la preparación del despliegue previo.
+
 Preparación AD-76 del 18/12/2026 para `dev/franshesco`. React/TypeScript/Vite,
 Node 24.18.0, Express, Zod y pg. Un Web Service gratuito de Render sirve la
 interfaz compilada y /api. La información y las sesiones permanecen en el

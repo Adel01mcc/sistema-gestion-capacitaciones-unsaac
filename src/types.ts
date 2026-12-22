@@ -38,6 +38,18 @@ export interface Training {
   responsible_id: number;
   enrolled_count: number;
   available_seats: number;
+  certification_enabled: boolean;
+}
+
+export interface TrainingSession { id: number; date: string; title: string }
+export interface TrainingDetail extends Training { sessions: TrainingSession[]; enrollments: Enrollment[] }
+export interface Enrollment {
+  id: number; training_id: number; participant_id: number; status: 'inscrito' | 'cancelado';
+  participant_name: string; participant_email: string; training_title: string; training_code: string;
+  attendance_percentage: number | null; attendance_recorded: number; session_count: number;
+  attendance: { id: number; session_id: number; status: 'presente' | 'ausente' | 'tardanza' }[];
+  evaluation: { grade: number; observation: string } | null;
+  certificate: { id: number; code: string; status: 'vigente' | 'anulado'; issued_at: string } | null;
 }
 
 export interface PageMeta { page: number; pageSize: number; total: number; totalPages: number }

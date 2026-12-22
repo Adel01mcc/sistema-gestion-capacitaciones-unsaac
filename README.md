@@ -1,5 +1,12 @@
 # Sistema de Gestión de Capacitaciones · Paz Sur
 
+**Actualización del 22/12/2026 — Sprint 3 de Franshesco:** evaluaciones,
+resultados, certificados PDF y alertas internas para inscritos implementados
+localmente, junto con las APIs de inscripción/asistencia que necesitan.
+El usuario informa un despliegue previo en Render; esta actualización aún debe
+publicarse y comprobarse allí. [Entrega, reglas, demostración y pasos manuales](docs/franshesco/SPRINT_3_ENTREGA.md).
+Los apartados fechados siguientes conservan antecedentes de incrementos previos.
+
 Proyecto académico de Ingeniería de Software I, UNSAAC. Primer incremento funcional para inicio de sesión, usuarios, roles y registro/edición de capacitaciones. Las reglas son supuestos documentados pendientes de validación con Paz Sur. Los datos de semilla son ficticios.
 
 **Estado:** V1 implementada para revisión. No constituye el producto completo de 28 historias ni una versión publicada. Se preservaron los documentos y ramas de integrantes. [Diagnóstico inicial](docs/DIAGNOSTICO_INICIAL.md).

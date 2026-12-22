@@ -5,8 +5,9 @@ import { DashboardPage, TrainingsPage } from './Trainings';
 import { RolesPage, UsersPage } from './Users';
 import { roleLabels, type User } from './types';
 import { NotificationsPage } from './Notifications';
+import { ResultsPage } from './Learning';
 
-type View = 'dashboard' | 'trainings' | 'users' | 'roles' | 'notifications';
+type View = 'dashboard' | 'trainings' | 'users' | 'roles' | 'notifications' | 'results';
 type AuthResponse = { data: { user: User; csrfToken: string } };
 
 function Login({ onLogin, initialError }: { onLogin: (result: AuthResponse) => void; initialError: string }) {
@@ -76,6 +77,7 @@ export default function App() {
     { id: 'users', label: 'Usuarios', icon: 'users', visible: can('users.manage') },
     { id: 'roles', label: 'Roles y permisos', icon: 'shield', visible: can('roles.manage') },
     { id: 'notifications', label: 'Avisos', icon: 'book', visible: true },
+    { id: 'results', label: 'Resultados y certificados', icon: 'check', visible: ['learning.view','teaching.manage','trainings.manage','people.manage','history.view','certificates.manage'].some(can) },
   ];
   const activeView = nav.find((item) => item.id === view && item.visible)?.id ?? 'dashboard';
   const navigate = (next: View) => { setView(next); setMenuOpen(false); };
@@ -94,6 +96,7 @@ export default function App() {
         {activeView === 'users' && <UsersPage currentUser={user} onSessionRefresh={refreshSession} />}
         {activeView === 'roles' && <RolesPage onSessionRefresh={refreshSession} />}
         {activeView === 'notifications' && <NotificationsPage user={user} />}
+        {activeView === 'results' && <ResultsPage user={user} />}
       </main><footer className="workspace-footer"><span>Paz Sur · Gestión de capacitaciones</span><span>Demostración académica con datos ficticios</span></footer>
     </div>
   </div>;

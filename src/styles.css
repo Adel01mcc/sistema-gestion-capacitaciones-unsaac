@@ -40,3 +40,10 @@
 .notification-item p{font-size:13px;line-height:1.7;overflow-wrap:anywhere}.notification-item time{display:block;font-size:11px;color:var(--muted);margin-top:12px}
 .notification-state{font-size:10px;font-weight:700;color:var(--teal)}.notification-unread{background:#f0f8f5}
 @media(max-width:650px){.notification-item{flex-direction:column;padding:20px}.notification-actions{justify-content:flex-start}.notification-actions .button{white-space:normal;text-align:left}.page-heading:has(.notification-actions){align-items:flex-start;flex-direction:column}}
+/* Sprint 3: formularios académicos dentro del detalle de capacitación. */
+.learning-panel { margin-top: 2rem; border-top: 1px solid var(--border, #dce5e2); padding-top: 1.5rem; }
+.learning-block { margin: 1.2rem 0; padding: 1rem; border: 1px solid var(--border, #dce5e2); border-radius: 12px; }
+.learning-block h4 { margin: 0 0 .7rem; }
+.learning-form { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem; margin: .8rem 0; }
+.learning-form .field { flex: 1 1 150px; min-width: 0; }
+.learning-panel .pagination { flex-wrap: wrap; gap: .5rem; padding: .8rem 0; }
