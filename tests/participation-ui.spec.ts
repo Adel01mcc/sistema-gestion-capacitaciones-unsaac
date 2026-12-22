@@ -44,7 +44,8 @@ test('inscribe, controla cupo, registra sesión y asistencia persistente; instru
   await expect(dialog.getByText('0 inscritos · 1 cupos disponibles de 1', { exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Reactivar inscripción', exact: true }).click();
   await expect(dialog.getByText('1 inscritos · 0 cupos disponibles de 1', { exact: true })).toBeVisible();
-  await dialog.getByLabel('Título de sesión', { exact: true }).fill('Sesión práctica');
+  await dialog.getByRole('button', { name: 'Nueva sesión', exact: true }).click();
+  await dialog.getByLabel('Título de la sesión', { exact: true }).fill('Sesión práctica');
   await dialog.getByRole('button', { name: 'Registrar sesión', exact: true }).click();
   await expect(dialog.getByText('Sesión registrada.', { exact: true })).toBeVisible();
   await dialog.getByLabel('Sesión para consultar asistencia').selectOption({ index: 1 });

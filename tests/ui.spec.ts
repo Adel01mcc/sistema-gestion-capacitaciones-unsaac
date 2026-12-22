@@ -382,7 +382,10 @@ async function associateCatalogTraining(page: Page, catalogName: string, trainin
   const picker = dialog.getByRole('region', { name: 'Asociar capacitación' });
   await picker.getByLabel('Buscar capacitación para asociar').fill(trainingCode);
   await picker.getByRole('button', { name: 'Buscar', exact: true }).click();
-  await picker.getByRole('row').filter({ hasText: trainingCode }).getByRole('button', { name: 'Asociar', exact: true }).click();
+  const selection = picker.getByRole('row').filter({ hasText: trainingCode }).getByRole('button', { name: 'Asociar', exact: true });
+  await selection.click();
+  await expect(selection).toHaveAttribute('aria-pressed', 'true');
+  await picker.getByRole('button', { name: 'Confirmar vínculo', exact: true }).click();
   await expect(dialog.getByRole('status').filter({ hasText: 'Capacitación asociada.' })).toBeVisible();
   await expect(dialog.getByRole('row').filter({ hasText: trainingCode })).toBeVisible();
   await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();

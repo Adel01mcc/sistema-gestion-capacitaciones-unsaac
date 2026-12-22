@@ -110,8 +110,8 @@ export default function App() {
         {activeView === 'attendance' && <ParticipationPage key="attendance" attendance />}
         {activeView === 'own' && <OwnPage />}
         {activeView === 'users' && <UsersPage currentUser={user} onSessionRefresh={refreshSession} />}
-{activeView === 'participants' && <ParticipantsPage user={user} />}        {activeView === 'instructors' && <InstructorsPage canViewEmail={can('users.manage')} />}
-{activeView === 'participants' && <ParticipantsPage user={user} />}
+        {activeView === 'instructors' && <InstructorsPage canViewEmail={can('users.manage')} />}
+        {activeView === 'participants' && <ParticipantsPage user={user} />}
         {activeView === 'roles' && <RolesPage onSessionRefresh={refreshSession} />}
         {activeView === 'notifications' && <NotificationsPage user={user} />}
       </main><footer className="workspace-footer"><span>Paz Sur · Gestión de capacitaciones</span><span>Demostración académica con datos ficticios</span></footer>

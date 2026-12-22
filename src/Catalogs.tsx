@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { errorMessage, request } from './api';
+import { ApiError, errorMessage, request } from './api';
 import { EmptyState, Field, formatDate, Icon, Loading, Modal, Notice, Pagination } from './components';
 import { usePaged } from './hooks';
 import { catalogNameLimit, prepareCampaign, prepareCatalogEntry } from './catalogForms';
@@ -21,6 +21,8 @@ function CatalogEditor({ kind, brand, onClose, onSaved }: {
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
   const [error, setError] = useState('');
+  const [nameError, setNameError] = useState('');
+  const [endError, setEndError] = useState('');
   const [saving, setSaving] = useState(false);
   const isBrand = kind === 'brands';
   const close = () => { if (!saving) onClose(); };
@@ -29,6 +31,8 @@ function CatalogEditor({ kind, brand, onClose, onSaved }: {
     event.preventDefault();
     if (saving) return;
     setError('');
+    setNameError('');
+    setEndError('');
     setSaving(true);
     try {
       const body = isBrand ? { ...prepareCatalogEntry(name), active } : prepareCampaign(name, start, end);
@@ -38,6 +42,11 @@ function CatalogEditor({ kind, brand, onClose, onSaved }: {
       });
       onSaved();
     } catch (failure) {
+      const field = failure instanceof ApiError && failure.fields?.name;
+      if (field) setNameError(Array.isArray(field) ? field.join(' ') : field);
+      if (!isBrand && end && start && end < start) {
+        setEndError('La fecha final debe ser igual o posterior al inicio.');
+      }
       setError(errorMessage(failure));
     } finally {
       setSaving(false);
@@ -49,14 +58,20 @@ function CatalogEditor({ kind, brand, onClose, onSaved }: {
       <div className="modal-body">
         <Notice message={error} />
         <fieldset className="form-grid catalog-fields" disabled={saving}>
-          <Field label="Nombre" wide><input required maxLength={catalogNameLimit} value={name} onChange={event => setName(event.target.value)} /></Field>
+          <Field label="Nombre" wide><input required maxLength={catalogNameLimit} value={name}
+            aria-invalid={Boolean(nameError)} aria-describedby={nameError ? 'catalog-name-error' : undefined}
+            onChange={event => { setName(event.target.value); setNameError(''); }} /></Field>
+          {nameError && <small id="catalog-name-error">{nameError}</small>}
           {isBrand ? <Field label="Estado">
             <select value={String(active)} onChange={event => setActive(event.target.value === 'true')}>
               <option value="true">Activa</option><option value="false">Inactiva</option>
             </select>
           </Field> : <>
-            <Field label="Fecha de inicio"><input type="date" required value={start} onChange={event => setStart(event.target.value)} /></Field>
-            <Field label="Fecha de fin"><input type="date" required value={end} onChange={event => setEnd(event.target.value)} /></Field>
+            <Field label="Fecha de inicio"><input type="date" required value={start} onChange={event => { setStart(event.target.value); setEndError(''); }} /></Field>
+            <Field label="Fecha de fin"><input type="date" required value={end}
+              aria-invalid={Boolean(endError)} aria-describedby={endError ? 'campaign-end-error' : undefined}
+              onChange={event => { setEnd(event.target.value); setEndError(''); }} /></Field>
+            {endError && <small id="campaign-end-error">{endError}</small>}
           </>}
         </fieldset>
       </div>

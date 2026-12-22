@@ -263,3 +263,13 @@ Ampliación del Sprint 2 de Adel — 19/12/2026
 | Operación PostgreSQL | `verify-database.js`, script `db:verify` | `database-verification.test.js` | Verificado en fixture; cloud pendiente |
 
 Resultados ejecutados: 167 backend y build, 21 interfaz, cero fallos y salida cero. Ver logs/fechas en `docs/evidencias/cierre-sprint2/`. Esta ampliación fue solicitada por el usuario después del alcance individual histórico; la IA asistió implementación/revisión, sin atribuir revisión humana ni autoría manual de los compañeros. La DoD no se marca cumplida por estos resultados locales.
+
+## 22/12/2026 · Integración local de UI sobre dbe84ce
+
+| Historia | Cambio y prueba de regresión |
+| --- | --- |
+| HU-06/07/08/28 | Montaje único en [App](../src/App.tsx), alta de sesión y asistencia en [participation-ui](../tests/participation-ui.spec.ts) y directorio en [sprint2-ui](../tests/sprint2-ui.spec.ts). |
+| HU-17 | [Instructors](../src/Instructors.tsx) conserva el perfil y el borrador ante 503 y 409. Casos de alta, búsqueda, edición, desactivación, rol y correo en [sprint2-ui](../tests/sprint2-ui.spec.ts) y [ui](../tests/ui.spec.ts). |
+| HU-20/21 | [Catalogs](../src/Catalogs.tsx) y [CatalogTrainings](../src/CatalogTrainings.tsx) cubren duplicados, fechas, confirmación y persistencia con ambas suites. |
+
+Detalle en [Pruebas](PRUEBAS.md). Pendientes revisión humana e integración remota.

@@ -465,3 +465,9 @@ Se descartó exigir Chrome del sistema en el runner. [Playwright](../playwright.
   archivos/evidencias de motores anteriores se conservan fechados como antecedentes.
 - Guías operativas y de documentación: SUPABASE_POSTGRESQL.md y
   PRUEBAS_INTEGRACION_CONTINUA.md. No hay commits, push o merge nuevos.
+
+## 22/12/2026 · Integración de interfaz en dbe84ce (HU-06, 17, 20 y 21)
+
+Se conservan las vistas que ya utiliza App, sus permisos, validadores y filtros. Montar también PeoplePage para instructores o CommercialPage para catálogos duplicaría acciones y consultas. Sustituir las vistas completas perdería controles existentes, como la validación de especialidad y el bloqueo de asociaciones con capacitaciones cerradas.
+
+[Instructors](../src/Instructors.tsx) reutiliza Modal y añade búsqueda y errores accesibles. [Catalogs](../src/Catalogs.tsx) presenta errores por campo. [CatalogTrainings](../src/CatalogTrainings.tsx) separa selección y confirmación antes del PUT, tomando el flujo de Commercial. Esto añade un clic al flujo directo de asociación. La selección se descarta al buscar o paginar. Se mantienen los contratos de Express, las autorizaciones y el esquema PostgreSQL. La equivalencia de las etiquetas y el paso de confirmación quedan sujetos a revisión humana.
