@@ -693,3 +693,23 @@ Windows, Chromium Playwright y PostgreSQL 18.4 temporal en 127.0.0.1:55574, base
 - [Pruebas reales de menú](../tests/participation-ui.spec.ts) sin interceptar las API. [AD-66](evidencias/sprint2/menus-20261222/AD-66.png) comprueba cupo, duplicado 409, cancelación y reactivación con el mismo ID. [AD-72](evidencias/sprint2/menus-20261222/AD-72.png) comprueba sin marca, presente, ausente y tardanza con lectura desde otra cuenta. [AD-70](evidencias/sprint2/menus-20261222/AD-70.png) comprueba horario actualizado de 11:00 a 12:30 tras recarga, detalle propio y 404 ajeno. Las capturas anteriores del equipo se preservaron.
 - [Escenarios controlados](../tests/participationScenarios.ts) ejercitan trabajadores, conflictos y lotes, estado cancelado, página vacía, paginación y reintento. El caso de instructor usa autenticación y detalle reales. [security.test.js](../tests/security.test.js) verifica que el instructor no recibe el detalle de un curso ajeno. Las respuestas sintéticas de cancelación no acreditan historial completo.
 - Registros locales ignorados en `.verification/` con nombres unitred74.log, red74.log, unitgreen74.log, green374.log, refactor74.log, unit74.log, check74.log y uifinal74.log. [Contratos y bloqueos](AUDITORIA_INTERFACES_SPRINT2.md), [trazabilidad](TRAZABILIDAD.md) y [matriz](MATRIZ_UNITARIAS_SPRINT2.md). Pendientes AD-63 y AD-69, revisión humana y CI del cambio. No se cerraron tareas en Jira.
+
+
+## 22/12/2026 · Sprint 3 · Brenda · AD-9, AD-10, AD-12, AD-18 y AD-46
+
+Base local exclusiva paz_sur_tests en 127.0.0.1 puerto 55489, clúster temporal y esquemas de prueba. Solo datos ficticios. Instancia detenida al finalizar. Para reproducir usar PG_TEST_* de una instancia aislada según [PostgreSQL](SUPABASE_POSTGRESQL.md), compilar antes de Playwright y seleccionar Chromium con PLAYWRIGHT_CHROMIUM=1.
+
+| Comando | Resultado observado |
+|---|---|
+| npm ci | 146 paquetes instalados. EBADENGINE con Node 24.12.0, inferior al mínimo 24.16.0. |
+| node --test tests/results.test.js | RED por módulo ausente, GREEN 5, RED 5/6 por ID cero, GREEN y REFACTOR 6/6. |
+| npm run check | Node 24.12.0, 255/255, sin omisiones, TypeScript y Vite correctos. |
+| npm run test:ui | 46/46 con Chromium. En la primera ejecución se cerró manualmente serve-e2e tras los casos. Repetición con Node 24.16.0, 46/46 y salida automática 0, incluido 404 real a 360 px y rechazo de contenido PDF inválido. |
+| npm run build | Node 24.16.0, correcto tras ajustar la presentación de Avisos. |
+| npm run test:ui -- --grep "AD-46\|Fran: programar" | 2/2 tras el ajuste, incluida lectura real y móvil. Usar la barra vertical sin escape en el shell. |
+| npm run test:ui -- tests/results-ui.spec.ts | 4/4 sobre la compilación final, con captura tras cargar la bandeja. |
+| pdflatex -disable-installer -interaction=nonstopmode -halt-on-error '--output-directory=.verification/s3' docs/latex/sprint3-brenda.tex | Desde la raíz con carpeta de salida creada. MiKTeX generó 8 páginas tras corregir las comillas de la ruta. PDF copiado a [informe](latex/sprint3-brenda.pdf), texto comprobado con pdftotext. |
+
+Se conservaron los 249 casos Node y 42 de navegador anteriores. Las repeticiones focales no se suman al total. Las ocho capturas históricas regeneradas por las pruebas se devolvieron a su estado inicial. Registros locales ignorados en .verification/s3 (check.log, ui.log, finalui.log, alerts.log y sprint3.log). [Capturas](evidencias/sprint3/brenda) · [Matriz TDD](MATRIZ_UNITARIAS_SPRINT3_BRENDA.md).
+
+La sesión, la inscripción y la agenda usan Express y PostgreSQL reales de prueba. Los éxitos de evaluación, emisión y descarga, el 403 nuevo y la cancelación de agenda se simulan en Playwright. La descarga verifica evento y nombre con bytes de prueba, sin acreditar legibilidad, autorización ni persistencia del documento. Pendientes contratos con Franshesco, CI remota y revisión humana.

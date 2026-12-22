@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { Results } from './ResultPanel';
 import { errorMessage } from './api';
 import { EmptyState, Notice, Pagination, formatDate } from './components';
 import { usePaged } from './hooks';
@@ -27,7 +28,10 @@ export function OwnPage({ user }: { user: User }) {
           <td>{t.title}<span className="table-subtext">{t.code}</span></td>
           <td>{t.dates}<span className="table-subtext">{t.hours}</span></td>
           <td>{t.instructor}</td><td>{label}</td><td>{t.state}</td>
-          <td>{canOpen ? <button className="button secondary small" onClick={() => setDetail(t.id)}>Ver detalle</button> : '—'}</td>
+          <td>{canOpen ? <>
+            <button className="button secondary small" onClick={() => setDetail(t.id)}>Ver detalle</button>
+            <Results id={id} />
+          </> : '—'}</td>
         </tr>)}</tbody>
       </table></div>}
       {!list.error && <Pagination meta={list.meta} onPage={setPage} />}
