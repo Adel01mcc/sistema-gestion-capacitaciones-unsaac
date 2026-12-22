@@ -18,7 +18,7 @@ test('PostgreSQL/core: configuración inválida y rutas SQLite se rechazan antes
   for (const DB_DATABASE of ['base con espacios', 'base;DROP DATABASE otra', 'x'.repeat(65)]) {
     assert.throws(() => databaseConfig({ DB_DATABASE }), /DB_DATABASE/);
   }
-  for (const DB_SCHEMA of ['esquema con espacios', 'test;DROP SCHEMA otro', 'x'.repeat(64)]) {
+  for (const DB_SCHEMA of ['esquema con espacios', 'test;DROP SCHEMA otro', 'x'.repeat(64), 'Paz_Sur']) {
     assert.throws(() => databaseConfig({ DB_SCHEMA }), /DB_SCHEMA|esquema/);
   }
   const configured = databaseConfig({ DB_PORT: '5433', DB_DATABASE: 'paz_sur_demo', DB_PASSWORD: 'ficticia-no-usada' });
@@ -27,6 +27,7 @@ test('PostgreSQL/core: configuración inválida y rutas SQLite se rechazan antes
   for (const path of [':memory:', './data/ficticia.sqlite', null]) {
     await assert.rejects(createDatabase(path), /configuración|PostgreSQL|SQLite/i);
   }
+  await assert.rejects(createDatabase({ ...databaseConfig({}),schema:'Paz_Sur' }),/DB_SCHEMA/);
 });
 
 test('PostgreSQL/core: transaction libera la conexión antes de devolver el resultado', async () => {

@@ -1,129 +1,399 @@
+
 # Sistema de Gestión de Capacitaciones · Paz Sur
 
-**Actualización del 22/12/2026 — Sprint 3 de Franshesco:** evaluaciones,
-resultados, certificados PDF y alertas internas para inscritos implementados
-localmente, junto con las APIs de inscripción/asistencia que necesitan.
-El usuario informa un despliegue previo en Render; esta actualización aún debe
-publicarse y comprobarse allí. [Entrega, reglas, demostración y pasos manuales](docs/franshesco/SPRINT_3_ENTREGA.md).
-Los apartados fechados siguientes conservan antecedentes de incrementos previos.
+Proyecto académico de Ingeniería de Software I — UNSAAC.
 
-Proyecto académico de Ingeniería de Software I, UNSAAC. Primer incremento funcional para inicio de sesión, usuarios, roles y registro/edición de capacitaciones. Las reglas son supuestos documentados pendientes de validación con Paz Sur. Los datos de semilla son ficticios.
+## Sprint 3 integrado en dev/franshesco · 22/12/2026
 
-**Estado:** V1 implementada para revisión. No constituye el producto completo de 28 historias ni una versión publicada. Se preservaron los documentos y ramas de integrantes. [Diagnóstico inicial](docs/DIAGNOSTICO_INICIAL.md).
+La gestión de participantes, inscripciones, sesiones y asistencia se conecta con evaluaciones, certificados PDF, resultados y alertas para los inscritos. Consulta la [guía de validación y despliegue](docs/franshesco/SPRINT_3_ENTREGA.md) antes de iniciar la aplicación con una base compartida.
 
-## Ejecutar en Windows / PowerShell
+## Estado del proyecto — 19/12/2026
 
-Requiere Node **24.16 o posterior de la rama 24**, npm y una conexión PostgreSQL.
-La arquitectura vigente usa `pg` y migraciones de `server/migrations/postgresql/`.
-Supabase alojará la base y Render ejecutará Express junto con la interfaz compilada.
-Consulta [preparación de Supabase](docs/SUPABASE_POSTGRESQL.md) y
-[despliegue en Render](docs/DESPLIEGUE_RENDER.md). Las versiones de las dependencias
-se encuentran en `package-lock.json`.
+Ampliación del Sprint 2 del Sistema de Gestión de Capacitaciones para Importadora Paz Sur.
+
+El sistema comprende los siguientes módulos y funcionalidades:
+
+- Autenticación y gestión de sesiones.
+- Usuarios, roles y permisos.
+- Gestión de capacitaciones.
+- Gestión de instructores y participantes.
+- Control de cupos.
+- Marcas proveedoras y campañas comerciales.
+- Inscripciones, sesiones y asistencia.
+- Avisos y notificaciones.
+- Auditoría de operaciones.
+
+La implementación y validación de cada historia de usuario se documentan en el cierre del Sprint 2 y en la matriz de trazabilidad. No se considera acreditada la totalidad de las 28 historias de usuario.
+
+- [Cierre del Sprint 2](docs/CIERRE_SPRINT_2.md).
+- [API de participación](docs/API_PARTICIPACION.md).
+- [Trazabilidad](docs/TRAZABILIDAD.md).
+
+## Tecnologías
+
+| Componente | Tecnología |
+|---|---|
+| Frontend | React, TypeScript y Vite |
+| Backend | Node.js y Express |
+| Base de datos | PostgreSQL |
+| Conector SQL | pg |
+| Alojamiento de base de datos | Supabase |
+| Despliegue previsto | Render |
+| Pruebas backend | Node.js Test Runner |
+| Pruebas de interfaz | Playwright |
+| Integración continua | GitHub Actions |
+| Metodología | Scrum |
+
+PostgreSQL es el motor vigente desde la decisión del equipo del 17/12/2026. SQLite y MariaDB se conservan únicamente como antecedentes históricos.
+
+La decisión del 18/12/2026 establece la preparación de Render para ejecutar Express junto con la interfaz compilada.
+
+## Requisitos
+
+- Node.js 24.16 o posterior de la rama 24.
+- npm.
+- PostgreSQL local o conexión a Supabase.
+- Git.
+
+Las versiones de las dependencias se encuentran en `package-lock.json`.
+
+## Instalación en Windows / PowerShell
 
 ```powershell
 npm.cmd ci
-if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
+if (-not (Test-Path -LiteralPath .env)) {
+    Copy-Item .env.example .env
+}
 ```
 
-Si ya existe `.env`, actualizar sus variables de conexión conservando la configuración
-privada que corresponda. Para Supabase, definir `DATABASE_URL`, `DB_SCHEMA=paz_sur`
-y `DB_SSL=verify-full`. Para PostgreSQL local, completar los parámetros `DB_*`
-de `.env.example`.
+Si existe un archivo `.env`, conservar su configuración privada y actualizar únicamente los parámetros necesarios.
 
-En una base vacía de demostración, definir `SEED_ADMIN_PASSWORD` con una contraseña
-de entre 12 y 128 caracteres. Conservar `SEED_ADMIN_EMAIL=admin@demo.test` o elegir
-un correo ficticio. `.env`, bases y cachés están excluidos de Git.
+En Linux y macOS utilizar `npm` en lugar de `npm.cmd`.
+
+## Configuración con Supabase
+
+Crear el archivo `.env.supabase.local` utilizando la conexión PostgreSQL proporcionada por Supabase.
+
+Configurar:
+
+```dotenv
+DATABASE_URL=
+DB_SCHEMA=paz_sur
+DB_SSL=verify-full
+DB_SSL_ROOT_CERT=
+```
+
+Utilizar la conexión directa o Session pooler según las condiciones de conectividad.
+
+Las credenciales pertenecen exclusivamente al servidor. No deben incluirse en variables `VITE_*`, archivos del frontend ni commits de Git.
+
+Consultar:
+
+- [Configuración de Supabase](docs/SUPABASE_POSTGRESQL.md).
+- [Despliegue en Render](docs/DESPLIEGUE_RENDER.md).
+
+## Creación del administrador
+
+Configurar las variables correspondientes en el entorno privado:
+
+```dotenv
+ADMIN_FIRST_NAME=
+ADMIN_LAST_NAME=
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
+```
+
+Ejecutar:
+
+```powershell
+npm.cmd run db:migrate
+npm.cmd run db:admin
+npm.cmd run local
+```
+
+Abrir:
+
+http://127.0.0.1:3001
+
+El comando `db:admin` permite crear la primera cuenta administradora. Las cuentas posteriores se gestionan mediante los módulos de usuarios, roles y permisos.
+
+La cuenta administradora de Paz Sur es independiente de la cuenta utilizada para administrar Supabase.
+
+## PostgreSQL local
+
+Para inicializar la instancia local:
+
+```powershell
+npm.cmd run db:local:init
+```
+
+Para iniciarla posteriormente:
+
+```powershell
+npm.cmd run db:local:start
+```
+
+Comandos adicionales:
+
+```powershell
+npm.cmd run db:local:status
+npm.cmd run db:local:stop
+npm.cmd run db:verify
+```
+
+La instancia local utiliza el puerto 55432 según la configuración documentada y almacena sus datos en `.local/`, excluido de Git.
+
+Consultar la guía de PostgreSQL para los requisitos de los binarios locales.
+
+## Datos de demostración
+
+Para preparar una base ficticia, configurar:
+
+```dotenv
+SEED_ADMIN_EMAIL=admin@demo.test
+SEED_ADMIN_PASSWORD=
+```
+
+La contraseña debe tener entre 12 y 128 caracteres.
+
+Ejecutar:
 
 ```powershell
 npm.cmd run db:migrate
 npm.cmd run db:seed
+```
+
+La semilla de demostración contempla las cuentas:
+
+- Administrador configurado localmente.
+- coordinacion@demo.test
+- instructor@demo.test
+- participante@demo.test
+
+La semilla no sustituye el alta inicial del administrador real de Paz Sur.
+
+No utilizar datos ficticios de demostración en producción.
+
+## Ejecutar en desarrollo
+
+```powershell
 npm.cmd run dev
 ```
 
-Abre **http://127.0.0.1:5173**. La API escucha por defecto en **http://127.0.0.1:3001/api**. El proxy Vite toma `PORT` y `HOST` de la configuración local para conservar la conexión con la API. Mantén el mismo hostname durante la sesión.
+Direcciones locales:
 
-La semilla crea cuatro cuentas: el administrador indicado en `.env`, `coordinacion@demo.test`, `instructor@demo.test` y `participante@demo.test`. Todas reciben la contraseña de demostración definida localmente. Repetir la semilla conserva cuentas y contraseñas existentes; cambiar `.env` no cambia sus contraseñas. También se crean dos capacitaciones ficticias.
+- Frontend: http://127.0.0.1:5173
+- API: http://127.0.0.1:3001/api
 
-En Linux/macOS usa `npm` y `cp .env.example .env` en lugar de `npm.cmd` y `Copy-Item`.
+El proxy de Vite conserva la comunicación de misma procedencia con la API.
 
-## Comprobar y demostrar
+Los scripts correspondientes cargan los archivos de entorno locales según la configuración definida en `package.json`.
 
-Para ejecutar **interfaz y API con PostgreSQL**, con dependencias, conexión y cuenta ya preparadas:
+## Ejecutar la aplicación compilada
 
 ```powershell
 npm.cmd run local
 ```
 
-Este comando compila el frontend y arranca Express, que sirve la web y `/api` desde **http://127.0.0.1:3001** (o el puerto configurado). No necesitas iniciar Vite aparte. Conserva la terminal abierta; `Ctrl+C` detiene el servidor. Las migraciones pendientes se aplican al abrir la base. El comando conserva las cuentas y datos existentes, sin cambiar sus contraseñas ni repetir la semilla. Para la primera instalación sigue los pasos de configuración y semilla anteriores.
+Este comando compila el frontend y ejecuta Express, que sirve la interfaz y la API desde:
+
+http://127.0.0.1:3001
+
+También es posible ejecutar:
 
 ```powershell
-npm.cmd test
 npm.cmd run build
-# Después del build, servir interfaz y API desde un solo proceso:
 npm.cmd start
 ```
 
-El modo compilado se abre en **http://127.0.0.1:3001**. Mantén `NODE_ENV=development` para HTTP local. En producción, la cookie Secure requiere HTTPS y alojamiento configurado; este incremento no se ha desplegado.
+En producción se requiere HTTPS y una configuración segura de las cookies y del proxy.
 
-1. Entra como administrador; consulta panel, usuarios y permisos.
-2. Registra una persona ficticia. Repite el correo y comprueba el rechazo sin duplicar datos.
-3. Crea una capacitación; edita título, cupo y estado. Prueba cupo cero y fechas invertidas.
-4. Reinicia el proceso y consulta el mismo registro en la base PostgreSQL configurada.
-5. Entra como coordinador: puede gestionar capacitaciones, pero no usuarios ni roles. El instructor sólo ve actividades asignadas; el participante todavía no tiene inscripciones en V1.
+## Arquitectura del sistema
 
-Consulta [PRUEBAS.md](docs/PRUEBAS.md) para resultados ejecutados y límites de verificación.
-Las pruebas usan PostgreSQL aislado mediante `PG_TEST_*` en el entorno del proceso
-o `.env.postgresql.test.local`, con la base dedicada `paz_sur_tests`.
-
-## Organización para aprender
+El proyecto utiliza una arquitectura de monolito modular organizada por capas.
 
 | Carpeta | Responsabilidad |
 |---|---|
-| `src/` | Interfaz React/TypeScript: formularios, sesión y peticiones HTTP |
-| `server/routes/` | Rutas Express, autorización y respuestas JSON |
-| `server/services/` | Casos de uso, reglas y coordinación de transacciones; usuarios y autenticación reciben colaboradores por inyección |
-| `server/validation/`, `server/repositories/` | Entradas Zod y SQL parametrizado separados para usuarios, roles, autenticación, capacitaciones y avisos |
-| `server/db.js`, `server/migrations/postgresql/` | Conexión PostgreSQL, integridad y migraciones versionadas |
-| `server/security.js`, `server/auth/` | Fachada compatible, hash scrypt, sesiones opacas y protección CSRF |
-| `tests/` | Integración de API, seguridad y persistencia |
-| `docs/` | Requisitos, backlog, diagramas, decisiones, proceso y evidencia |
-| `docs/latex/` | Informe universitario y bitácora continua |
+| `src/` | Interfaz React y TypeScript |
+| `server/routes/` | Endpoints, autorización y respuestas HTTP |
+| `server/services/` | Reglas de negocio y transacciones |
+| `server/repositories/` | Acceso a datos mediante SQL parametrizado |
+| `server/validation/` | Validación de entradas |
+| `server/migrations/postgresql/` | Migraciones versionadas |
+| `server/auth/` | Autenticación y sesiones |
+| `server/security.js` | Funciones de seguridad |
+| `tests/` | Pruebas automatizadas |
+| `docs/` | Documentación técnica y funcional |
+| `docs/latex/` | Informe académico y bitácora |
 
-Por ejemplo, guardar una capacitación envía JSON desde `src/Trainings.tsx` a `POST /api/trainings`; la ruta comprueba permisos y llama a `training-service.js`, que valida fechas/cupo y guarda capacitación y auditoría en una misma transacción. El formulario muestra éxito después de la respuesta real del servidor.
+El frontend consume la API REST de Express. Los servicios coordinan las reglas de negocio y los repositorios gestionan el acceso a PostgreSQL.
 
-La [segunda etapa de Adel](docs/adel/REFACTOR_BACKEND.md), del 17/11/2026,
-documenta la ampliación histórica sobre SQLite. El motor vigente y su procedimiento
-de migración se describen en [SUPABASE_POSTGRESQL.md](docs/SUPABASE_POSTGRESQL.md).
-Los apartados de entrega siguientes conservan los resultados de sus fechas originales.
+Las operaciones transaccionales utilizan una sola conexión por transacción.
 
-`.env` y los archivos SQLite ya estaban rastreados en el commit inicial de esta etapa pese al `.gitignore`. Se retiraron del seguimiento conservando los archivos locales. Siguen presentes en el historial anterior; esta acción no elimina ni verifica los secretos que pudiera contener ese historial.
+## Seguridad
+
+- Contraseñas protegidas mediante scrypt.
+- Sesiones con cookies HttpOnly.
+- Protección CSRF.
+- Autorización en el servidor.
+- Consultas SQL parametrizadas.
+- Validación de entradas.
+- Auditoría de operaciones.
+- Credenciales privadas mediante variables de entorno.
+- TLS verificado para conexiones remotas.
+
+Los archivos `.env` y las bases locales no deben publicarse en Git.
+
+Los archivos sensibles rastreados históricamente pueden permanecer en commits anteriores. Retirarlos del seguimiento no elimina su historial ni sustituye la revisión y rotación de posibles credenciales expuestas.
+
+## Pruebas automatizadas
+
+Las pruebas utilizan PostgreSQL aislado mediante una base dedicada denominada `paz_sur_tests`.
+
+Nunca deben ejecutarse sobre la base compartida de Supabase ni sobre datos reales de la empresa.
+
+Configuración de pruebas:
+
+```dotenv
+PG_TEST_HOST=127.0.0.1
+PG_TEST_PORT=55432
+PG_TEST_DATABASE=paz_sur_tests
+PG_TEST_USER=paz_sur_test
+PG_TEST_PASSWORD=
+```
+
+También puede utilizarse `.env.postgresql.test.local`.
+
+Ejecutar:
+
+```powershell
+npm.cmd run check
+```
+
+Pruebas de interfaz:
+
+```powershell
+npx playwright install chromium
+npm.cmd run test:ui
+```
+
+Los resultados y límites de verificación se registran en:
+
+- [Pruebas del sistema](docs/PRUEBAS.md).
+- [Evidencias PostgreSQL](docs/evidencias/postgresql/).
+- [Trazabilidad](docs/TRAZABILIDAD.md).
+
+## Integración continua
+
+El workflow `.github/workflows/ci.yml` utiliza GitHub Actions para ejecutar:
+
+1. Preparación de PostgreSQL 18.4.
+2. Configuración del puerto 55432.
+3. Configuración de Node.js mediante `.nvmrc`.
+4. Instalación de dependencias.
+5. Verificación de TypeScript.
+6. Pruebas automatizadas.
+7. Compilación del frontend.
+8. Pruebas de interfaz con Playwright y Chromium.
+9. Publicación de evidencias disponibles.
+
+Las credenciales de PostgreSQL utilizadas por CI son ficticias y efímeras.
+
+Una ejecución local satisfactoria no equivale a una aprobación remota de GitHub Actions.
+
+Consultar:
+
+[Documentación de integración continua](docs/PRUEBAS_INTEGRACION_CONTINUA.md).
+
+## Importación histórica desde SQLite
+
+SQLite no constituye un motor alternativo del backend vigente.
+
+Una base SQLite anterior puede importarse explícitamente mediante:
+
+```powershell
+npm.cmd run db:import:sqlite -- --source ruta.sqlite
+```
+
+La importación requiere un destino apropiado y vacío. Debe conservarse la fuente original y prepararse un respaldo consistente antes de realizar la operación.
 
 ## Documentación
 
-- [Endpoints V1](docs/API.md) · [Arquitectura](docs/ARQUITECTURA.md) · [Decisiones](docs/DECISIONES_TECNICAS.md).
-- [Requisitos](docs/REQUISITOS.md) · [28 historias](docs/BACKLOG.md) · [Aceptación](docs/CRITERIOS_ACEPTACION.md) · [Trazabilidad](docs/TRAZABILIDAD.md).
-- [Proceso propuesto](docs/PROCESO_DESARROLLO.md) · [Sprint 1](docs/SPRINT_1.md) · [Continuación](docs/ESTADO_SESION.md).
-- [Informe LaTeX](docs/latex/main.tex); comandos de compilación y resultados en `docs/PRUEBAS.md`.
+### Requisitos y planificación
 
-V2 propone participantes e instructores; V3, sesiones/asistencia/historial/evaluación; V4, integración y estabilización de prioridades acordadas. Certificados son opcionales y aún no están implementados. El registro inicial de V1 no acreditaba tags, PR, revisión humana ni despliegue. Para los commits y la publicación de la segunda etapa, consulta [la entrega de Adel](docs/adel/REFACTOR_BACKEND.md). Un PR no implica revisión humana ni integración. La ejecución remota del workflow CI debe verificarse por separado.
+- [Requisitos](docs/REQUISITOS.md).
+- [Backlog de 28 historias](docs/BACKLOG.md).
+- [Criterios de aceptación](docs/CRITERIOS_ACEPTACION.md).
+- [Trazabilidad](docs/TRAZABILIDAD.md).
+- [Proceso de desarrollo](docs/PROCESO_DESARROLLO.md).
+- [Sprint 1](docs/SPRINT_1.md).
+- [Cierre del Sprint 2](docs/CIERRE_SPRINT_2.md).
 
-## Segunda etapa de Franshesco (18/11/2026)
+### Documentación técnica
 
-[Analisis, arquitectura, pruebas y limites](docs/franshesco/README.md). Punto Inicio Fran: etiqueta local `punto-inicio-fran` en `98f8d5a`. Usuarios y autenticacion separan validacion, reglas y SQL; los servicios reciben colaboradores por inyeccion. Observer publica programacion/modificacion a una bandeja interna con eventos recuperables. Migracion aditiva 003; `npm run db:migrate` antes de iniciar la nueva version. No repita la semilla si ya tiene cuenta. [Guion para el profesor](docs/franshesco/GUION_PROFESOR.md).
+- [API REST](docs/API.md).
+- [API de participación](docs/API_PARTICIPACION.md).
+- [Arquitectura](docs/ARQUITECTURA.md).
+- [Decisiones técnicas](docs/DECISIONES_TECNICAS.md).
+- [Contrato de implementación](docs/IMPLEMENTATION_CONTRACT.md).
+- [Supabase y PostgreSQL](docs/SUPABASE_POSTGRESQL.md).
+- [Despliegue en Render](docs/DESPLIEGUE_RENDER.md).
+- [Pruebas](docs/PRUEBAS.md).
+- [Estado de sesión](docs/ESTADO_SESION.md).
 
-## Continuación Sprint2 de Adel — 13/12/2026
+### Documentación académica
 
-Backend ampliado sobre la integración real99736e7 en feature/adel-refactor-backend.
-Gestión restringida de instructores, conteos reales y defensas de cupos, marcas,
-campañas opcionales y sesiones. Frontend y módulos de otros integrantes conservados.
-[Contratos](docs/CONTRATOS_API_ADEL_SPRINT2.md),
-[entrega y resultados](docs/evidencias/sprint2/adel/RESULTADOS_FINALES.md),
-[informe Overleaf/guion/preguntas](docs/latex/sprint2_adel/README.md).
+- [Informe LaTeX](docs/latex/main.tex).
+- [Diagnóstico inicial](docs/DIAGNOSTICO_INICIAL.md).
+- [Evidencias](docs/evidencias/).
 
-`npm.cmd run check` verifica133 pruebas backend y build en esta entrega local;
-la UI tiene14 casos previos conservados. No se publica una nueva versión ni se
-acredita CI remoto. La aplicación abre SQLite y aplica migraciones004–006:
-antes de usar una base previa, detener escritores y preparar respaldo consistente.
-Esta tarea solo migró bases de prueba aisladas. HU06/inscripción y HU08/asistencia
-siguen a cargo de Franshesco; estas APIs no se añaden aquí. Los supuestos
-comerciales y de sesiones requieren validación de negocio y revisión humana.
+## Entregas históricas de los integrantes
+
+### Segunda etapa de Adel — 17/11/2026
+
+Refactorización del backend, separación de responsabilidades y ampliación histórica sobre SQLite.
+
+[Documentación de la entrega](docs/adel/REFACTOR_BACKEND.md).
+
+### Segunda etapa de Franshesco — 18/11/2026
+
+Separación de validación, reglas de negocio y acceso SQL para usuarios y autenticación. Incorporación de inyección de dependencias y del patrón Observer para avisos internos.
+
+- [Análisis, arquitectura y pruebas](docs/franshesco/README.md).
+- [Guion para el profesor](docs/franshesco/GUION_PROFESOR.md).
+
+Punto histórico de inicio: `punto-inicio-fran`, commit `98f8d5a`.
+
+### Continuación del Sprint 2 de Adel — 13/12/2026
+
+Ampliación del backend sobre la integración `99736e7`.
+
+- Gestión de instructores.
+- Control de cupos.
+- Marcas proveedoras.
+- Campañas comerciales.
+- Gestión de sesiones.
+
+Documentación:
+
+- [Contratos API](docs/CONTRATOS_API_ADEL_SPRINT2.md).
+- [Resultados de la entrega](docs/evidencias/sprint2/adel/RESULTADOS_FINALES.md).
+- [Informe y guion académico](docs/latex/sprint2_adel/README.md).
+
+Esta entrega histórica registró 133 pruebas backend y 14 casos previos de interfaz. Estos resultados corresponden a su fecha original y no acreditan automáticamente la versión integrada actual.
+
+### Ampliación del Sprint 2 — 19/12/2026
+
+Ampliación de módulos de instructores, participantes, marcas, campañas, inscripciones, sesiones y asistencia.
+
+Consolidación de PostgreSQL como motor vigente y preparación de Supabase y Render.
+
+El estado de aceptación, revisión humana, integración, despliegue y pruebas remotas debe verificarse mediante sus respectivas evidencias.
+
+## Antecedentes
+
+Los documentos anteriores se conservan para mantener la trazabilidad del desarrollo.
+
+- [README anterior a PostgreSQL](docs/historico/README_antes_postgresql_2026-12-17.md).
+
+Las instrucciones históricas de SQLite y MariaDB no representan la configuración operativa vigente.

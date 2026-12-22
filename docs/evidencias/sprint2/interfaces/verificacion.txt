@@ -1,0 +1,12 @@
+Node 24.16.0 x64 portátil verificado por SHA-256. Windows.
+antes/pruebas-automatizadas 96 → 152 | ausentes: 0
+antes/pruebas-playwright 14 → 21 | ausentes: 0
+despues/ui 16 → 21 | ausentes: 0
+index-C1uKgnxy.js | ParticipationDemo | ausente
+index-C1uKgnxy.js | Taller ficticio de inducción | ausente
+index-C1uKgnxy.js | Persona ficticia A | ausente
+index-C1uKgnxy.js | Inscribir en la simulación | ausente
+index-C1uKgnxy.js | Conflicto de prueba | ausente
+index-C1uKgnxy.js | Andrea Ejemplo | ausente
+index-C1uKgnxy.js | QA-10 | ausente
+index-C1uKgnxy.js | test-prototype | ausente

@@ -1,0 +1,421 @@
+\documentclass[11pt,a4paper,oneside]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx,booktabs,longtable,array,xcolor,listings,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,babel}
+\usepackage{hyperref}
+\hypersetup{hypertexnames=false,colorlinks=true,linkcolor=black,urlcolor=blue!45!black,citecolor=black,pdftitle={Implementación y ampliación del backend, arquitectura y pruebas automatizadas del Sprint 2},pdfauthor={Adel Alejandro Merma Ccarhuarupay}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\lstdefinelanguage{JavaScript}{morekeywords={import,from,export,const,let,return,if,else,throw,new,function,async,await,try,catch,finally,true,false,null},sensitive=true,morecomment=[l]{//},morecomment=[s]{/*}{*/},morestring=[b]',morestring=[b]"}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,numbers=left,numberstyle=\tiny,numbersep=6pt,frame=single,tabsize=2,captionpos=b,literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {ü}{{\"u}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1 {—}{{---}}1 {–}{{--}}1 {→}{{$\to$}}1}
+\newcommand{\archivo}[1]{\path{#1}}
+\newcommand{\fragmento}[4]{\lstinputlisting[language=JavaScript,firstline=#2,lastline=#3,caption={#4}]{codigo/#1}}
+\tikzset{caja/.style={draw,rounded corners,align=center,text width=3.5cm,minimum height=1cm,font=\small,fill=blue!4},flecha/.style={-{Latex},thick}}
+\begin{document}
+\begin{titlepage}
+\centering
+{\Large\bfseries UNIVERSIDAD NACIONAL DE SAN ANTONIO ABAD DEL CUSCO\par}
+\vspace{0.45cm}
+{\normalsize\bfseries FACULTAD DE INGENIERÍA ELÉCTRICA, ELECTRÓNICA, INFORMÁTICA Y MECÁNICA\par}
+\vspace{0.3cm}
+{\normalsize ESCUELA PROFESIONAL DE INGENIERÍA INFORMÁTICA Y DE SISTEMAS\par}
+\vspace{0.6cm}
+\includegraphics[width=2.6cm,height=3cm,keepaspectratio]{imagenes/escudo-unsaac.png}\par
+\vspace{0.55cm}
+{\Large\bfseries Implementación y ampliación del backend, arquitectura y pruebas automatizadas del Sprint 2\par}
+\vspace{0.45cm}
+{\large Sistema de Gestión de Capacitaciones - Paz Sur\par}
+\vspace{0.65cm}
+\begin{minipage}{0.94\textwidth}
+\textbf{Curso:} Ingeniería de Software I.\\[0.25cm]
+\textbf{Docente:} Alfredo Rozas Dávila.\\[0.25cm]
+\textbf{Estudiante:} Adel Alejandro Merma Ccarhuarupay.\\[0.25cm]
+\textbf{Código:} 231446.\\[0.25cm]
+\textbf{Participación:} arquitectura y desarrollo backend, con asistencia de Codex. La revisión humana y la integración de esta ampliación permanecen pendientes.
+\end{minipage}
+\vfill
+{\large Cusco - Perú, 2026\par}
+\end{titlepage}
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\chapter{Introducción}
+El Sistema de Gestión de Capacitaciones de Paz Sur organiza actividades formativas, identidades y relaciones de participación. Este informe describe una continuación del Sprint 2 sobre una aplicación ya integrada. El punto de partida es el commit \texttt{99736e7}, correspondiente a la integración disponible en \texttt{main}; no se presenta como un desarrollo desde cero\cite{repoBase}.
+
+Mi responsabilidad comprende las reglas de capacitaciones, instructores, cupos, marcas, campañas y sesiones, además de conservar la arquitectura y ampliar las pruebas. La solicitud vigente del 13 de diciembre de 2026 define esta distribución. Los documentos anteriores permanecen como antecedentes; el informe no convierte sus propuestas o cifras en hechos actuales.
+
+El trabajo se realizó con asistencia de Codex. Se distinguen el código recibido del equipo, la ampliación técnica de esta sesión, las decisiones provisionales de negocio y las actividades pendientes de revisión. Los resultados provienen de comandos ejecutados con datos ficticios y bases aisladas. No se acredita una revisión humana, una ejecución remota de CI ni una integración nueva que no hayan ocurrido.
+
+\chapter{Objetivos}
+El objetivo general es ampliar el backend existente sin perder compatibilidad con las funcionalidades de los demás integrantes y dejar evidencia que permita revisar cada regla añadida.
+
+Los objetivos específicos son comprobar el estado inicial del repositorio; reutilizar la asignación de instructores y la máquina de estados; completar la administración autorizada de instructores; establecer invariantes de cupo para el módulo de inscripción; incorporar catálogos comerciales y sesiones mediante migraciones aditivas; documentar los contratos para Daniela y Franshesco; y ejecutar pruebas de negocio, integración, regresión y compilación.
+
+La aceptación técnica se refiere a casos comprobados. El estado \emph{Hecho} requiere además la revisión humana y la integración exigidas por la Definition of Done\cite{proceso}. Este informe no sustituye esos pasos ni la validación de reglas con Paz Sur.
+
+\chapter{Estado del proyecto antes del Sprint 2}
+La inspección encontró React y TypeScript en \archivo{src/}, Express en \archivo{server/}, SQLite mediante \texttt{node:sqlite}, validadores Zod, repositorios concretos y pruebas con Node Test Runner y Playwright. El esquema tenía las migraciones 001, 002 y 003, correspondientes a la base inicial, la integridad temporal y las notificaciones. Usuarios, roles, sesiones con cookie HttpOnly, CSRF y auditoría ya estaban implementados.
+
+La rama individual \texttt{feature/adel-refactor-backend} existía en local y en origin. El árbol de trabajo estaba limpio. Tras \texttt{git fetch origin}, se verificó que la rama estaba 13 commits detrás de \texttt{origin/main}, sin commits divergentes. Se reutilizó y se adelantó mediante fast-forward hasta \texttt{99736e7}. No se crearon ramas auxiliares, commits ni publicaciones. La rama \texttt{integracion/pruebas-equipo} se conservó.
+
+La asignación \texttt{instructor\_id}, los límites básicos de \texttt{capacity}, los filtros de estado y la matriz de 25 pares de transiciones ya existían. También existían Observer y un registro durable de eventos de Franshesco. La ampliación no reclama esos mecanismos como contribuciones nuevas.
+
+Antes de modificar código se ejecutaron los controles iniciales. La tabla de resultados del capítulo 19 separa esos resultados de los finales. Las cifras históricas 96/14 indicadas en el encargo se usaron únicamente como referencia hasta repetir las pruebas\cite{evidencias}.
+
+\chapter{Responsabilidades individuales}
+\begin{longtable}{P{3cm}P{11.3cm}}
+\toprule Persona & Alcance vigente \\ \midrule
+Adel & Arquitectura, base de datos y backend de las siete historias de esta entrega. \\
+Daniela & Frontend de estas historias y calidad/regresión. \\
+Franshesco & Backend de trabajadores, participantes, inscripciones y asistencia; mantenimiento de GitHub Actions. \\
+Brenda & Frontend de ese segundo grupo y gestión de requisitos/trazabilidad. \\ \bottomrule
+\end{longtable}
+La implementación se limita al backend autorizado. No se desarrollan pantallas nuevas para sustituir el trabajo de Daniela o Brenda, ni una API de inscripción o asistencia que duplique a Franshesco. La capacidad se entrega como regla y protección de persistencia compartida; el registro de asistencia debe referenciar el identificador real de sesión cuando se integre.
+
+La coordinación de esta sesión consiste en contratos y pendientes documentados. No se afirman mensajes enviados, reuniones, aprobaciones o contribuciones de compañeros que no se hayan registrado realmente.
+
+\chapter{Diagnóstico del código existente}
+La lectura siguió el recorrido HTTP, servicio, validador, repositorio y SQLite. Se contrastaron los criterios de \archivo{docs/CRITERIOS_ACEPTACION.md} con los archivos ejecutables y las pruebas; el estado de una tarjeta no se utilizó como prueba de implementación.
+
+\begin{longtable}{P{1.6cm}P{4.1cm}P{8.1cm}}
+\toprule HU & Estado inicial & Hallazgo verificable \\ \midrule
+05 & Implementada parcialmente & PUT de capacitación validaba instructor activo y rol; catálogo GET existente. Faltaba cerrar pruebas explícitas CP-03 y documentación compartida. \\
+17 & Implementada parcialmente & Instructor era un usuario con rol; GET existía, sin el flujo específico completo de alta/edición de coordinador. \\
+19 & Implementada parcialmente & Capacidad positiva validada; contador de inscritos fijo en cero, sin tabla de inscripciones ni protección de cupo completo. \\
+20 & Pendiente de implementación & Sin catálogo persistido de marcas ni relaciones comerciales ejecutables. \\
+21 & Pendiente de implementación & Sin campañas ni asociación consultable con capacitaciones. \\
+28 & Pendiente de implementación & Fechas/horas estaban en capacitación; detalle devolvía \texttt{sessions: []}. \\
+15 & Implementada y verificada & Estado persistido, filtro y transiciones con bloqueo terminal; conservar implementación y ampliar evidencia. \\ \bottomrule
+\end{longtable}
+La matriz completa de diagnóstico y trazabilidad, con archivos, dependencias y pruebas, se conserva en la documentación de evidencia. La calificación de HU-15 cubre el comportamiento técnico probado; no implica cierre integral de DoD.
+
+\chapter{Historias y criterios de aceptación}
+Las relaciones Jira proceden del encargo: HU-05/AD-5/AD-49, HU-17/AD-17/AD-51, HU-19/AD-19/AD-53, HU-20/AD-40/AD-55, HU-21/AD-41/AD-57, HU-28/AD-48/AD-59 y HU-15/AD-15/AD-61. AD-76 agrupa arquitectura y persistencia. No se modificaron estados de Jira para afirmar progreso.
+
+HU-05 exige elegir un instructor registrado, relacionarlo con una capacitación existente y consultar la confirmación persistida. HU-17 exige alta, datos válidos, consulta y actualización conservando sus relaciones. HU-19 exige capacidad positiva, conteo de inscripciones activas, cupos disponibles y rechazo tanto de la sobreinscripción como de una reducción inferior a los inscritos.
+
+HU-20 necesita un catálogo seleccionable que rechace vacíos y duplicados, permita capacitaciones internas sin marca y conserve historia al desactivar una marca. HU-21 añade campañas con nombre y período válido, asociaciones consultables y capacitaciones sin campaña. HU-28 necesita sesiones identificables, fecha/título y horario coherentes, consulta posterior y asociación con una capacitación editable. HU-15 exige consultar el estado persistido y filtrar sin alterar las reglas existentes.
+
+Las políticas de instructores externos, identidad comercial de marcas, superposición de campañas y asistencia por sesión no estaban suficientemente confirmadas. Se explicitan decisiones provisionales compatibles, sin presentarlas como acuerdos del cliente. Su aceptación final permanece pendiente.
+
+\chapter{Implementación de las siete funcionalidades}
+\section{HU-05 / AD-49: asignar instructor}
+\textbf{Antes.} La relación nullable \texttt{trainings.instructor\_id} ya apuntaba a \texttt{users.id}. \texttt{checkInstructor} comprobaba usuario activo con rol instructor; \texttt{updateTraining} rechazaba modificaciones terminales. Las pruebas de reemplazo y desasignación del frontend ya existían y se conservaron.
+
+\textbf{Pendiente y solución.} Se mantuvo el PUT completo de capacitación y se completó la evidencia de asignación válida y consulta posterior, junto con los rechazos por usuario no elegible, falta de permiso o registro inexistente. La confirmación es la capacitación devuelta tras guardar. No se creó una ruta paralela para duplicar una operación ya disponible.
+
+\textbf{Archivos y principios.} La lógica sigue en \archivo{server/services/training-service.js}, la elegibilidad en \archivo{server/repositories/training-repository.js} y el límite HTTP en \archivo{server/routes/trainings.js}. Esta separación conserva SRP y Repository. Las pruebas CP-03 y de regresión sustentan el resultado; no se impone un bloqueo de horarios que el negocio no definió.
+
+El caso explícito CP-03 se añadió en \archivo{tests/sprint2-instructors.test.js}; no sustituye las pruebas anteriores de capacitación, seguridad o interfaz.
+
+\section{HU-17 / AD-51: gestionar instructores}
+\textbf{Antes.} Existían usuarios, roles y GET de instructores. Crear una entidad adicional habría duplicado identidad, credenciales y la relación ya almacenada en capacitación.
+
+\textbf{Solución.} El alta y la edición especializadas reutilizan el modelo de usuario. El permiso \texttt{people.manage} habilita el ámbito de instructor previsto en el contrato; no habilita a conceder roles administrativos. La actualización conserva el ID y las relaciones existentes, valida la pertenencia al rol y aplica los límites de edición de cuentas privilegiadas.
+
+\textbf{Compatibilidad.} Los datos de cuenta siguen las reglas vigentes: nombres, correo, contraseña en alta, documento opcional y especialidad. No se inventan documentos comerciales ni un modelo independiente para externos. Esos perfiles requieren conversación adicional. Los archivos específicos de instructores delegan en los servicios/repositorios de identidad existentes cuando corresponde.
+
+Los archivos nuevos son \archivo{server/validation/instructor-validation.js}, \archivo{server/services/instructor-service.js} y \archivo{server/routes/instructors.js}; \archivo{server/composition.js} incorpora su composición y \archivo{server/app.js} registra las rutas. GET por ID ofrece el perfil autorizado para editar sin ampliar el catálogo general.
+
+\textbf{Comprobación.} Se prueban alta/consulta/edición, validaciones y duplicados, conservación de capacitación asignada y rechazo de intentos de escalamiento. La validación y autorización se aplican en servidor; la futura pantalla de Daniela podrá consumir el contrato documentado.
+
+\fragmento{server/services/instructor-service.js}{1}{30}{HU-17: autorización acotada y protección de cuentas con privilegios adicionales.}
+
+\section{HU-19 / AD-53: gestionar cupos}
+\textbf{Antes.} \texttt{capacity} era un entero entre 1 y 10000. La selección de capacitación devolvía cero inscritos y la propia capacidad como disponible. Eso no satisfacía la regla frente a inscripciones reales.
+
+\textbf{Solución.} La ampliación introduce el contrato compartido \texttt{enrollments}, cuenta únicamente \texttt{status='inscrito'} y calcula \texttt{available\_seats = capacity - enrolled\_count}. La reducción comprueba el conteo dentro de la transacción de actualización. Triggers protegen los cambios que pueden causar sobreinscripción incluso cuando se escribe directamente en SQLite.
+
+\textbf{Límite de responsabilidad.} No existe una nueva API de inscripciones en esta entrega. Franshesco debe ejecutar su caso de uso de inscripción con el contrato transaccional acordado. CP-04 comprueba el rechazo mediante persistencia aislada y la regla compartida; no se describe como prueba de una pantalla o endpoint inexistente.
+
+\textbf{Decisión y prueba.} \texttt{BEGIN IMMEDIATE} serializa escritores antes de consultar y escribir. La prueba de capacidad cubre lleno, frontera, cancelación/liberación, reactivación, reducción inválida y consistencia. La tabla, las guardas y las consultas pertenecen al soporte de HU-19/AD-76; la administración de participantes y asistencia permanece fuera del alcance.
+
+Se añaden \archivo{server/services/capacity-service.js}, \archivo{server/repositories/capacity-repository.js}, \archivo{server/migrations/004_capacity.sql} y \archivo{tests/sprint2-capacity.test.js}; se amplían los módulos de capacitación para conteos reales y reducción protegida. El dashboard devuelve el conteo activo dentro del alcance de cada cuenta.
+
+\fragmento{server/services/capacity-service.js}{1}{22}{HU-19: cálculo y guarda compartida con el futuro módulo de inscripción.}
+
+\section{HU-20 / AD-55: marcas proveedoras}
+\textbf{Antes.} No había tablas, rutas ni pruebas ejecutables del catálogo de marcas. Los criterios pedían selección y conservación histórica sin definir un RUC u otro identificador empresarial obligatorio.
+
+\textbf{Solución.} Se incorpora un catálogo mínimo con nombre y estado activo, consulta y relación opcional con capacitaciones. La normalización de duplicados y los campos exactos se documentan como provisionales. Desactivar conserva el registro y sus relaciones; una capacitación interna sigue siendo válida sin marca.
+
+\textbf{Archivos.} La migración \archivo{005_commercial_catalogs.sql}, los validadores, repositorio, servicio y rutas comerciales separan dato, consulta, regla y transporte. Las pruebas verifican persistencia, duplicidad normalizada, permisos, relaciones inexistentes y conservación de asociaciones. No se añade un sistema de compras o proveedores legales ajeno al requerimiento.
+
+Los archivos concretos son \archivo{server/validation/commercial-validation.js}, \archivo{server/repositories/commercial-repository.js}, \archivo{server/services/commercial-service.js} y \archivo{server/routes/commercial.js}. \texttt{createCommercialService} coordina esos casos de uso sin añadir librerías.
+
+\section{HU-21 / AD-57: campañas comerciales}
+\textbf{Antes.} No existían campañas persistidas ni un campo obligatorio de campaña en capacitación. Esa ausencia de obligatoriedad se conserva.
+
+\textbf{Solución.} El catálogo registra nombre y período con fechas reales; el fin no puede preceder al inicio. Una tabla de relación permite vincular y consultar capacitaciones existentes. La relación muchos a muchos es una decisión técnica provisional que evita introducir un campo único irreversible; no establece que el negocio haya aprobado múltiples campañas.
+
+\textbf{Reglas y límites.} Se prueban un período de un día, períodos invertidos, relaciones inexistentes y vínculos idempotentes. La superposición entre campañas no se bloquea sin una regla aprobada. Tampoco se obliga a que una capacitación tenga campaña. La regla provisional y el impacto están en las decisiones técnicas y el contrato comercial.
+
+\fragmento{server/services/commercial-service.js}{55}{86}{HU-21: registro y asociación comercial transaccionales, con validación de estado.}
+
+\section{HU-28 / AD-59: sesiones de capacitación}
+\textbf{Antes.} Las fechas y horas pertenecían a \texttt{trainings}; el campo de respuesta \texttt{sessions} era una lista vacía de compatibilidad. No se convierten automáticamente las actividades históricas en sesiones inventadas.
+
+\textbf{Solución.} Se crea \texttt{training\_sessions} y GET/POST bajo la capacitación. Cada sesión tiene ID persistido, capacitación, fecha, título y horas. Las horas opcionales de la solicitud adoptan el horario de la capacitación para preservar el contrato anterior de \texttt{\{date,title\}}. El día debe existir y pertenecer al intervalo de la capacitación, y la hora final debe ser posterior a la inicial.
+
+\textbf{Integridad.} La unicidad por capacitación y fecha conserva la granularidad prevista en el contrato inicial. El servicio rechaza capacitación inexistente, estado terminal y duplicados; la migración añade claves foráneas y protección temporal. La edición de fechas de capacitación debe conservar la coherencia de sesiones ya registradas.
+
+\textbf{Dependencia.} La asistencia futura debe usar \texttt{training\_sessions.id}, validar que la inscripción y la sesión pertenecen a la misma capacitación y no eliminar sesiones referenciadas. No se implementa asistencia ni instructor independiente por sesión. Esas decisiones se entregan como contrato pendiente con Franshesco.
+
+Los archivos añadidos son \archivo{server/validation/session-validation.js}, \archivo{server/repositories/session-repository.js}, \archivo{server/services/session-service.js} y \archivo{server/routes/sessions.js}. La migración 006 aporta las restricciones y \archivo{training-service.js} devuelve las sesiones reales y protege la edición del intervalo.
+
+\fragmento{server/services/session-service.js}{1}{23}{HU-28: registro de sesión y auditoría en una misma transacción.}
+
+\section{HU-15 / AD-61: consultar estados}
+\textbf{Antes y conservación.} El estado ya se persistía, GET aceptaba filtro por estado y \texttt{TRANSITIONS} definía los cambios permitidos. La matriz de 25 pares ya protegía transiciones y estados terminales. No se reemplazó por clases State.
+
+\textbf{Ampliación de evidencia.} Se comprobaron respuestas filtradas contra registros persistidos y se conservaron las pruebas existentes. El endpoint \texttt{GET /api/trainings?status=programada} mantiene paginación y alcance por usuario. Identificar una actividad como finalizada no demuestra asistencia ni emisión de certificado.
+
+Los casos nuevos están en \archivo{tests/sprint2-states.test.js}. Se conserva \archivo{server/constants.js} y la matriz anterior de \archivo{tests/trainings.test.js}; el aporte consiste en verificación explícita y documentación, no en reemplazar su código.
+
+\textbf{Justificación.} Conservar un mapa pequeño de estados evita nuevas abstracciones sin beneficio observable. El resultado es verificable técnicamente, sujeto a la validación final de reglas y al resto de la DoD.
+
+\chapter{Ampliación de la arquitectura}
+La arquitectura continúa siendo un monolito modular por capas. Se ejecuta un backend Express con una base SQLite; no se introducen microservicios ni un repositorio genérico para motores hipotéticos. El frontend sigue usando la misma procedencia \texttt{/api}.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[node distance=0.55cm]
+\node[caja,text width=11.5cm] (ui) {React y TypeScript: interfaz existente del equipo};
+\node[caja,text width=11.5cm,below=of ui] (http) {Express: sesión, CSRF, permisos y rutas /api};
+\node[caja,text width=11.5cm,below=of http] (s) {Servicios y validadores: reglas y coordinación transaccional};
+\node[caja,text width=11.5cm,below=of s] (r) {Repositorios concretos: SQL parametrizado};
+\node[caja,text width=11.5cm,below=of r] (db) {SQLite: tablas, claves foráneas, restricciones y migraciones};
+\draw[flecha] (ui)--(http);\draw[flecha] (http)--(s);\draw[flecha] (s)--(r);\draw[flecha] (r)--(db);
+\end{tikzpicture}
+\caption{Arquitectura conservada y ampliada. Fuente editable: diagramas/arquitectura.mmd.}
+\end{figure}
+
+Las rutas se encargan del protocolo y delegan. Los servicios verifican el caso de uso y controlan la transacción. Los validadores interpretan datos de entrada y los repositorios ejecutan consultas con parámetros. Separar estas responsabilidades permite revisar una regla de cupo sin mezclarla con el formulario y comprobar el transporte con pruebas de API.
+
+El mecanismo de eventos recibido no se reimplementó. \texttt{createTraining} y \texttt{updateTraining} conservan el puerto de eventos existente; la escritura durable pertenece a la misma transacción y el despacho ocurre después del commit. Los catálogos y sesiones no introducen notificaciones no acordadas.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[node distance=0.5cm]
+\node[caja,text width=11.3cm] (a) {app.js: registra módulos con la misma conexión};
+\node[caja,text width=5cm] (r1) at (-3,-1.65) {Rutas de capacitaciones e instructores};
+\node[caja,text width=5cm] (r2) at (3,-1.65) {Rutas comerciales y de sesiones};
+\node[caja,text width=11.3cm,below=2.25cm of a] (s) {Servicios específicos y validación; puertos existentes cuando corresponde};
+\node[caja,text width=11.3cm,below=of s] (p) {Repositorios y transaction(db, operación)};
+\draw[flecha] (a)--(r1);\draw[flecha] (a)--(r2);\draw[flecha] (r1)--(s);\draw[flecha] (r2)--(s);\draw[flecha] (s)--(p);
+\end{tikzpicture}
+\caption{Componentes backend; fuentes exactas en codigo/server y diagramas/componentes-backend.mmd.}
+\end{figure}
+
+\chapter{Diseño y actualización de la base de datos}
+Las migraciones 001--003 se conservan. Las ampliaciones 004, 005 y 006 añaden soporte de capacidad, catálogos comerciales y sesiones, respectivamente. No se elimina ni reconstruye la base de trabajo. La comprobación usa memoria o archivos temporales con datos ficticios.
+
+\texttt{users} sigue representando al instructor y al participante. \texttt{trainings} conserva su identidad y campos vigentes. \texttt{enrollments} es el contrato de relación participante/capacitación y estado, mientras \texttt{training\_sessions} organiza los encuentros. Las relaciones comerciales utilizan tablas intermedias, con claves foráneas y unicidad por par. La capacitación puede existir sin relaciones comerciales ni sesiones.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[node distance=0.65cm]
+\node[caja] (u) {users y roles\\identidad existente};
+\node[caja,right=1.3cm of u] (t) {trainings\\estado y capacidad};
+\node[caja,below=of u] (e) {enrollments\\contrato HU-06};
+\node[caja,below=of t] (s) {training\_sessions\\encuentros HU-28};
+\node[caja,below=of e] (b) {brands\\relación opcional};
+\node[caja,below=of s] (c) {campaigns\\relación opcional};
+\draw[flecha] (u)--node[above,font=\scriptsize]{instructor / responsable}(t);
+\draw[flecha] (u)--(e);\draw[flecha] (t)--(e);\draw[flecha] (t)--(s);
+\draw[flecha] (b.east) to[bend right=15] node[below,font=\scriptsize]{tabla de relación}(t.south west);
+\draw[flecha] (c.east) to[bend right=25] (t.east);
+\end{tikzpicture}
+\caption{Relaciones principales. El detalle de claves y cardinalidades está en diagramas/entidad-relacion.mmd.}
+\end{figure}
+
+El diccionario de datos se entrega en \archivo{DICCIONARIO_DATOS.md}; la autoridad final sobre tipos, valores y restricciones son los archivos SQL copiados en \archivo{codigo/server/migrations/}. La ejecución incremental registra cada versión en \texttt{schema\_migrations}. Cada migración se ejecuta en una transacción; si falla, no queda marcada como aplicada.
+
+En una base de trabajo, la aplicación de migraciones requiere respaldo consistente y control de escritores. Esta sesión no abre datos reales para demostrar la migración. Una reversión no se resuelve borrando tablas con información: se conserva el respaldo y se planifica la compatibilidad del código anterior con los datos añadidos.
+
+\chapter{Contratos API}
+El contrato compartido está en \archivo{docs/CONTRATOS_API_ADEL_SPRINT2.md}\cite{contratos}. Se diferencia lo existente, ampliado, nuevo y provisional. Las respuestas mantienen \texttt{\{data\}}, listas paginadas cuando corresponde y errores \texttt{\{error:\{message,fields?\}\}}.
+
+\begin{longtable}{P{2.1cm}P{7.6cm}P{4.1cm}}
+\toprule Método & Recurso bajo /api & Situación \\ \midrule
+GET & /instructors; /instructors/:id & Catálogo existente; detalle autorizado nuevo. \\
+POST, PUT & /instructors y /instructors/:id & Nuevo flujo específico. \\
+GET, POST, PUT & /trainings y /trainings/:id & Existente; cupos reales y sesiones amplían respuestas/reglas. \\
+GET & /trainings?status=... & Filtro existente conservado. \\
+GET, POST & /brands y /campaigns & Nuevos catálogos. \\
+PUT & /brands/:id y relaciones comerciales & Actualización o asociación según contrato. \\
+GET, POST & /trainings/:id/sessions & Sesiones persistidas. \\ \bottomrule
+\end{longtable}
+Una mutación autenticada necesita cookie de sesión y \texttt{X-CSRF-Token}. La autorización efectiva reside en servidor: ocultar un botón no prueba permiso. Se conservan 401 para sesión ausente, 403 para permiso insuficiente, 404 para inexistencia o falta de alcance, 409 para conflictos de estado/duplicidad y 422 para entradas inválidas, según la operación real.
+
+La dependencia prioritaria con Daniela es consumir campos y errores del contrato sin introducir nombres alternativos. Con Franshesco son el conteo de inscripciones activas, el límite transaccional y el ID de sesión. El documento no afirma que sus módulos ya consuman esas extensiones.
+
+\chapter{Principios y patrones aplicados}
+SRP se observa al separar validación, transporte, regla y SQL. Por ejemplo, el validador de capacitación verifica formato e intervalo; el servicio decide si el estado admite edición; el repositorio guarda campos; la ruta transforma el resultado en HTTP. No se atribuye SRP a una mera multiplicación de archivos.
+
+DIP ya estaba aplicado en los servicios de identidad mediante colaboradores inyectados desde \archivo{server/composition.js}. La gestión de instructores reutiliza ese punto cuando corresponde. Los servicios concretos que reciben SQLite siguen teniendo esa dependencia: no se declara independencia total de motor ni una aplicación universal de DIP.
+
+Repository continúa separando consultas parametrizadas de decisiones de negocio. Los repositorios son específicos del caso de uso; no se crea un CRUD genérico sin necesidad. Observer y el registro durable de eventos pertenecen a la implementación recibida de Franshesco. Se conserva su integración y se ejecuta su regresión; no se presenta como una nueva implementación individual.
+
+El patrón State con una clase por estado se evaluó y no se introdujo. Cinco estados y un mapa de transiciones comprobable no justifican una jerarquía adicional. Tampoco se añaden Strategy o Adapter para cumplir una lista académica.
+
+\fragmento{server/services/training-service.js}{1}{31}{Separación real y consulta de capacitación; copia literal del código final.}
+
+\chapter{Transacciones e integridad de datos}
+\texttt{transaction(db, operation)} ejecuta \texttt{BEGIN IMMEDIATE}, evalúa una operación síncrona y confirma con \texttt{COMMIT}. Ante cualquier excepción hace \texttt{ROLLBACK} y propaga el error. También rechaza una promesa para evitar que el callback termine antes de completar las escrituras.
+
+\fragmento{server/db.js}{1}{22}{Límite transaccional existente reutilizado en esta ampliación.}
+
+La verificación de cupo y la escritura deben compartir ese límite. Dos solicitudes no deben leer un último cupo libre y luego escribir fuera de transacción. SQLite admite un escritor a la vez; \texttt{BEGIN IMMEDIATE} inicia la transacción de escritura antes del conteo y puede recibir \texttt{SQLITE\_BUSY} si ya hay otro escritor\cite{sqliteTransacciones}. El \texttt{busy\_timeout} configura la espera, pero no sustituye una regla de negocio.
+
+Los triggers preservan la invariante frente a inserciones, reactivaciones o movimientos que afecten inscripciones activas y frente a reducción de capacidad. Las claves foráneas activadas impiden referencias inexistentes no nulas\cite{sqliteFK}. El servicio aporta mensajes de dominio; SQLite es una defensa adicional, no el único lugar donde se informa el error.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[node distance=0.45cm]
+\node[caja,text width=11cm] (a) {Módulo de inscripción futuro: iniciar BEGIN IMMEDIATE};
+\node[caja,text width=11cm,below=of a] (b) {Contar inscripciones activas y validar capacidad};
+\node[caja,text width=11cm,below=of b] (c) {Insertar; trigger confirma que la capacidad no se excede};
+\node[caja,text width=11cm,below=of c] (d) {COMMIT si todo es válido; ROLLBACK ante un fallo};
+\draw[flecha] (a)--(b);\draw[flecha] (b)--(c);\draw[flecha] (c)--(d);
+\end{tikzpicture}
+\caption{Secuencia de validación de cupos. El endpoint de inscripción es responsabilidad pendiente de Franshesco.}
+\end{figure}
+
+Las pruebas de rollback inducen errores controlados en bases ficticias y comprueban que no quedan filas parciales ni auditoría incoherente. No se modifica una base real para provocar fallos y no se interpreta una respuesta HTTP de éxito como garantía suficiente sin consultar la persistencia.
+
+\chapter{Pruebas unitarias y aserciones}
+Las pruebas de reglas puras aíslan entradas y expectativas sin depender del navegador. Las de servicio con colaboradores sustituidos verifican decisiones de negocio y orden de efectos. Las pruebas que abren SQLite y recorren varias capas se clasifican como integración, aunque se ejecuten con el mismo Node Test Runner; no se infla el número de unitarias llamando así a toda la suite.
+
+Una aserción compara lo obtenido con una expectativa explícita. \texttt{assert.equal} sirve para un estado, ID o cantidad; \texttt{assert.deepEqual}, para estructuras; \texttt{assert.throws} o su equivalente comprueban un rechazo. En Node Test Runner, una excepción de la función de prueba o el rechazo de su promesa produce un fallo\cite{nodeTest}. Una prueba significativa confirma además que la operación inválida no dejó efectos. Comprobar únicamente una constante copiada de producción no demostraría la regla.
+
+Los casos nuevos cubren cálculo y frontera de cupos, reducción inválida, catálogo de instructores, registro/edición autorizados, duplicidad comercial, campañas de un día, fechas/horas de sesiones y bloqueo por estado. CP-03 comprueba una asignación persistida; CP-04 comprueba el rechazo al alcanzar capacidad y la conservación de datos.
+
+\fragmento{tests/sprint2-capacity.test.js}{19}{27}{Prueba unitaria real: resultado, cupo completo y entradas de frontera.}
+
+\fragmento{tests/sprint2-capacity.test.js}{29}{52}{CP-04: rechazo por el puerto y por SQLite, sin crear una segunda inscripción.}
+
+La suite anterior se conserva. La matriz de 25 pares de estados contiene expectativas explícitas y evita deducirlas del mismo mapa de producción, porque hacerlo podría repetir un defecto de implementación en el test.
+
+\chapter{TDD y evidencia de su aplicación}
+TDD exige una prueba anterior al comportamiento. La evidencia debe mostrar RED por una regla faltante, GREEN después de implementarla y una refactorización real si fue necesaria. No se provocaron fallos artificiales en funcionalidades que ya cumplían su regla para fabricar un ciclo.
+
+Se registraron ciclos reales en tres ampliaciones. En instructores, el alta esperada respondió 404 antes de existir POST; \archivo{tdd-instructor-red.txt} conserva ese RED. En marcas, CP-20-V obtuvo 404 cuando esperaba 201; \archivo{catalogos-red.txt} lo registra. En sesiones, el POST respondió 404 antes de incorporar su ruta, como consta en \archivo{tdd-sesiones-red.txt}. Después se implementaron las rutas/servicios y se guardaron las ejecuciones GREEN correspondientes. No se eliminó un endpoint existente para producir esos fallos.
+
+Un fallo de herramienta o permiso no demuestra RED de negocio. Los archivos de salida y sus códigos de ejecución permiten distinguir una expectativa incumplida de una limitación del entorno. No se afirma un paso REFACTOR adicional si no se hizo una mejora separada y comprobada después de GREEN; la separación de capas empleada forma parte del diseño de la solución.
+
+El estado de la evidencia se incorpora en el resumen de resultados. La cobertura de una regla y el proceso usado para desarrollarla son afirmaciones diferentes: una prueba verde por sí sola no acredita un RED previo.
+
+\chapter{Pruebas de integración}
+Las pruebas HTTP usan Supertest contra \texttt{createApp}, servicios, repositorios y una base SQLite aislada. Se comprueban el código de respuesta y el contenido, y se vuelve a consultar la base para confirmar persistencia. Los datos de prueba son ficticios y no se usa \texttt{DATABASE\_PATH} de trabajo.
+
+Las rutas nuevas se prueban con sesión, sin sesión, con permiso insuficiente y con CSRF ausente cuando corresponde. También se verifican claves foráneas, relaciones comerciales, conservación de asignaciones al editar un instructor y rechazo de sesiones fuera de intervalo. Una relación idempotente debe mantener un solo par en la tabla intermedia.
+
+En el ensayo concurrente, dos workers abren conexiones independientes y compiten por el último cupo. El arnés devuelve etiquetas 201/409 para distinguir el intento aceptado y el rechazado; son resultados del ensayo de servicio/SQL, no respuestas de una API de inscripción implementada. La aserción final comprueba una sola inscripción activa.
+
+Las pruebas de migración parten de una base anterior controlada, añaden las nuevas versiones y comprueban que se conservan filas e identificadores. Las pruebas de persistencia cierran y reabren archivos aislados; ese recorrido aporta evidencia que una base en memoria no puede ofrecer por sí sola.
+
+La asignación sigue el flujo de la figura siguiente. El despacho de eventos posterior al commit conserva la separación recibida; los fallos del observador no deben convertir un guardado confirmado en una falsa operación fallida.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[node distance=0.45cm]
+\node[caja,text width=11cm] (a) {PUT /trainings/:id: sesión, CSRF y permiso trainings.manage};
+\node[caja,text width=11cm,below=of a] (b) {Validar formulario; leer capacitación y estado en transacción};
+\node[caja,text width=11cm,below=of b] (c) {Verificar usuario activo con rol instructor; guardar instructor\_id};
+\node[caja,text width=11cm,below=of c] (d) {Guardar auditoría/evento, COMMIT y devolver capacitación};
+\draw[flecha] (a)--(b);\draw[flecha] (b)--(c);\draw[flecha] (c)--(d);
+\end{tikzpicture}
+\caption{Secuencia de asignación conservada y verificada. Fuente editable en diagramas/secuencia-asignar-instructor.mmd.}
+\end{figure}
+
+\chapter{Pruebas de regresión}
+Se ejecutan las pruebas recibidas y las nuevas. El alcance de regresión incluye usuarios, roles, autenticación, seguridad, capacitaciones, persistencia, eventos y notificaciones. Los casos Playwright existentes comprueban los formularios y la bandeja, incluidas las opciones de reemplazar y desasignar un instructor inactivo. No se eliminan pruebas ni se debilitan aserciones para conseguir una salida verde.
+
+\texttt{npm.cmd run check} ejecuta backend y compilación según \archivo{package.json}. Playwright se ejecuta por separado con \texttt{npm.cmd run test:ui}. La prueba de interfaz usa un servidor y una base aislados; no se inicia la aplicación normal contra datos de trabajo para hacer regresión.
+
+La tabla comparativa del capítulo 19 recoge resultados y limitaciones reales. Si una ejecución presenta un problema de cierre del proceso, se registra aparte de las comprobaciones de casos; no se transforma un conjunto de marcas verdes en un código cero inexistente.
+
+Las capturas siguientes proceden de las ejecuciones reales de regresión con cuentas ficticias. Muestran la interfaz existente del equipo en escritorio y móvil; no se presentan como frontend nuevo desarrollado por Adel. Los manifiestos \archivo{capturas-inicial.json} y \archivo{capturas-final.json} registran sus hashes y la restauración exacta de las imágenes históricas que las pruebas escriben en las rutas anteriores.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{imagenes/final-v1-escritorio.png}
+\caption{Captura real final de la interfaz existente en escritorio; evidencia de regresión visual con datos ficticios.}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[height=16cm,keepaspectratio]{imagenes/final-v1-movil.png}
+\caption{Captura real final en móvil. El desarrollo de esa interfaz pertenece a los aportes previos del equipo.}
+\end{figure}
+
+\chapter{Integración continua con GitHub Actions}
+El workflow existente \archivo{.github/workflows/ci.yml} ejecuta checkout, prepara Node 24, instala con \texttt{npm ci} y llama a \texttt{npm run check}. El lockfile conserva las versiones de dependencias. Los archivos nuevos terminados en \texttt{.test.js} quedan incluidos por el comando Node existente; no necesitan rutas personales ni credenciales privadas.
+
+\lstinputlisting[language={},numbers=none,caption={Workflow recibido; se conserva la responsabilidad de Franshesco.}]{codigo/.github/workflows/ci.yml}
+
+El workflow inspeccionado no incluye Playwright. La limitación se deja en el contrato y la propuesta de PR para coordinar con Franshesco; no se sobrescribe su configuración. Agregar pruebas de navegador a CI requiere preparar navegador y dependencias del entorno correspondiente.
+
+Las ejecuciones de esta sesión son locales. No se afirma que GitHub Actions haya aprobado la ampliación, porque no se hizo push ni se verificó una ejecución remota para estos cambios. Un workflow presente acredita configuración, no éxito de una ejecución nueva.
+
+\chapter{Trazabilidad y control de versiones}
+La trazabilidad enlaza historia, subtarea, criterio, archivo, API, caso y evidencia\cite{contratos,evidencias}. El detalle se mantiene en \archivo{docs/TRAZABILIDAD.md} y en la carpeta de evidencias, evitando reproducir estados de Jira como si fueran pruebas.
+
+Se conserva la base \texttt{99736e7} como referencia antes/después. Los archivos del frontend, el workflow y el mecanismo Observer recibidos se identifican como aportes previos. La contribución actual es la ampliación descrita y sus pruebas/documentación; no se atribuyen todas las líneas del repositorio al trabajo individual.
+
+La propuesta de commits agrupa AD-49/51/53/55/57/59/61/76 según cambios concretos. Es una propuesta: no se inventan hashes nuevos ni se ejecuta commit, push o merge. Antes de integrar se deben revisar diferencias, seleccionar archivos explícitos, ejecutar controles, registrar revisión humana y abrir el PR hacia \texttt{main} con autorización.
+
+\chapter{Resultados}
+\input{resultados}
+
+La funcionalidad backend comprobada no implica que la interfaz nueva esté implementada. La aceptación de extremo a extremo de inscripción y asistencia requiere la integración de los módulos responsables. Los supuestos de negocio y los pendientes de revisión se exponen junto a los resultados para que una cifra de pruebas no oculte esos límites.
+
+\chapter{Dificultades y soluciones}
+La primera dificultad fue distinguir el estado histórico documentado del código recibido. Se resolvió comparando Git, rutas, migraciones y pruebas, y estableciendo una línea base antes de editar. La rama de Adel estaba detrás de main; el fast-forward permitió reutilizarla sin una fusión divergente.
+
+La gestión de instructores ya compartía identidad con usuarios. Se reutilizó esa representación para evitar duplicar cuentas. Cupos dependía de una operación asignada a otro integrante; se entregaron invariantes y contrato de persistencia sin crear un módulo paralelo de inscripción.
+
+Marcas y campañas tenían preguntas de negocio pendientes. Se optó por datos mínimos, relaciones opcionales y decisiones provisionales explícitas. Sesiones debía conservar compatibilidad con fechas históricas y la solicitud antigua \texttt{\{date,title\}}; se preservaron los datos de capacitación y se tomó su horario cuando no se especifican horas de sesión.
+
+El entorno no proporcionó un compilador LaTeX ni Poppler en las ubicaciones comprobadas. La solución entregada es un proyecto autónomo para Overleaf con fuentes, escudo, diagramas, referencias y copias literales de código/evidencias. No se generó un PDF alternativo que fingiera una compilación LaTeX. El código universitario no se encontró en los informes disponibles; el estudiante confirmó después el valor 231446 en esta conversación y se incorporó con esa procedencia.
+
+\chapter{Conclusiones}
+La ampliación conserva el monolito por capas, la API de misma procedencia, la autorización de servidor, las cookies HttpOnly y CSRF. Las historias que ya tenían comportamiento útil se preservan y se completa únicamente su brecha técnica o de evidencia. Las nuevas relaciones se incorporan mediante migraciones aditivas y contratos explícitos.
+
+El principal aporte de arquitectura es mantener límites claros entre las responsabilidades individuales y la persistencia compartida. La invariante de capacidad protege el dato sin apropiarse del registro de participantes; la sesión ofrece un identificador real sin implementar asistencia; el instructor reutiliza la identidad y los roles existentes.
+
+Las pruebas aportan evidencia concreta sobre reglas, integración y regresión, con los límites que registra el capítulo de resultados. Continúan pendientes la validación de supuestos con Paz Sur, el consumo de los contratos por los módulos responsables, la revisión humana, la integración autorizada y la compilación e inspección visual del PDF en un entorno con LaTeX.
+
+\renewcommand{\bibname}{Referencias}
+\bibliographystyle{plain}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Referencias}
+\bibliography{referencias}
+
+\chapter{Anexos}
+\section{Recorrido de registro de sesión}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[node distance=0.45cm]
+\node[caja,text width=11cm] (a) {POST /trainings/:id/sessions: autorización y CSRF};
+\node[caja,text width=11cm,below=of a] (b) {Validar fecha, título y horas; cargar capacitación editable};
+\node[caja,text width=11cm,below=of b] (c) {Verificar intervalo y unicidad capacitación/fecha};
+\node[caja,text width=11cm,below=of c] (d) {INSERT de sesión y auditoría en transacción; devolver ID};
+\draw[flecha] (a)--(b);\draw[flecha] (b)--(c);\draw[flecha] (c)--(d);
+\end{tikzpicture}
+\caption{Sesión persistida; el ID queda disponible para la futura integración de asistencia.}
+\end{figure}
+
+\section{Archivos para la demostración}
+El guion completo de 10--12 minutos y su versión breve se encuentran en \archivo{GUION_EXPOSICION_ADEL.md}. Las preguntas y respuestas, con archivos demostrables, están en \archivo{PREGUNTAS_Y_RESPUESTAS.md}. Las duraciones son estimaciones y no registros de un ensayo realizado.
+
+\section{Fuentes editables y evidencia}
+Se incluyen las seis fuentes Mermaid en \archivo{diagramas/}, el diccionario de datos, copias literales de los archivos relevantes en \archivo{codigo/}, registros de ejecución en \archivo{evidencias/} y un manifiesto SHA-256 en \archivo{FUENTES_SHA256.txt}. Ejecutar \archivo{preparar-fuentes.mjs} actualiza esas copias desde el árbol real.
+
+\section{Reproducción segura}
+Desde la raíz del repositorio, con Node 24.16 de la rama 24 y dependencias del lockfile, ejecutar \texttt{npm.cmd test}, \texttt{npm.cmd run build}, \texttt{npm.cmd run test:ui} y \texttt{npm.cmd run check}. Las pruebas usan sus propias bases. No se debe ejecutar una semilla sobre datos reales ni cambiar \texttt{DATABASE\_PATH} para convertir una base de trabajo en fixture.
+
+\end{document}

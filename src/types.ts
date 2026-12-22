@@ -41,18 +41,29 @@ export interface Training {
   certification_enabled: boolean;
 }
 
-export interface TrainingSession { id: number; date: string; title: string }
-export interface TrainingDetail extends Training { sessions: TrainingSession[]; enrollments: Enrollment[] }
-export interface Enrollment {
-  id: number; training_id: number; participant_id: number; status: 'inscrito' | 'cancelado';
-  participant_name: string; participant_email: string; training_title: string; training_code: string;
+export interface EnrollmentResult extends Enrollment {
+  training_title: string; training_code: string; training_status: TrainingStatus; certification_enabled: boolean;
   attendance_percentage: number | null; attendance_recorded: number; session_count: number;
   attendance: { id: number; session_id: number; status: 'presente' | 'ausente' | 'tardanza' }[];
   evaluation: { grade: number; observation: string } | null;
-  certificate: { id: number; code: string; status: 'vigente' | 'anulado'; issued_at: string } | null;
+  certificate: { id: number; type: 'certificado' | 'constancia'; code: string; status: 'vigente' | 'anulado'; issued_at: string } | null;
+}
+
+export interface TrainingSession {
+  id: number;
+  training_id: number;
+  title: string;
+  date: string;
+  start_time: string;
+  end_time: string;
+  created_at: string;
 }
 
 export interface PageMeta { page: number; pageSize: number; total: number; totalPages: number }
+export interface Enrollment { id: number; training_id: number; participant_id: number; participant_name: string; status: 'inscrito' | 'cancelado' }
+export interface TrainingDetail extends Training { sessions: TrainingSession[]; enrollments: Enrollment[] }
+export type AttendanceStatus = 'presente' | 'ausente' | 'tardanza';
+export interface AttendanceRecord { enrollment_id: number; status: AttendanceStatus }
 export interface ListResponse<T> { data: T[]; meta: PageMeta }
 export interface DashboardData {
   trainings: number;

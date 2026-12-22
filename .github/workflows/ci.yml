@@ -1,4 +1,5 @@
-name: Verificación de Paz Sur con PostgreSQL
+name: Integración continua de Paz Sur con PostgreSQL
+
 on:
   push:
   pull_request:
@@ -27,14 +28,17 @@ jobs:
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
+
     env:
       PG_TEST_HOST: 127.0.0.1
       PG_TEST_PORT: 55432
       PG_TEST_DATABASE: paz_sur_tests
       PG_TEST_USER: paz_sur_test
       PG_TEST_PASSWORD: ci-ficticia-paz-sur-2026
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -49,11 +53,15 @@ jobs:
         run: npm run test:ui
         env:
           PLAYWRIGHT_CHROMIUM: '1'
-      - name: Conservar evidencia de fallos de interfaz
-        if: failure()
+      - name: Guardar evidencias de interfaz
         uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: fallos-interfaz
-          path: .verification/playwright/
+          name: evidencias-pruebas-postgresql
+          path: |
+            .verification/playwright/
+            docs/evidencias/v1-escritorio.png
+            docs/evidencias/v1-movil.png
+            docs/evidencias/cierre-sprint2/*.png
           if-no-files-found: ignore
           retention-days: 7

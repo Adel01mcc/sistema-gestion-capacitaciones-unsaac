@@ -1,0 +1,297 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx,booktabs,tabularx,ragged2e}
+\usepackage{xcolor,listings,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{ink}{HTML}{163745}
+\definecolor{codebg}{HTML}{F1F5F6}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcommand{\referencia}[1]{\par\hangindent=1.27cm\hangafter=1\noindent#1\par}
+\renewcommand{\arraystretch}{1.2}
+\lstset{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{codebg},
+  frame=single,rulecolor=\color{black!20},breaklines=true,columns=fullflexible,
+  keepspaces=true,showstringspaces=false,
+  literate={–}{{--}}1 {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+  {ñ}{{\~n}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1
+  {…}{{\ldots}}1 {·}{{\textperiodcentered}}1}
+\hypersetup{pdftitle={Sprint 2 - Desarrollo frontend, pruebas unitarias y TDD},
+  pdfauthor={Brenda Lucía Mayhuire Chacón}}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+{\Large\bfseries Universidad Nacional de San Antonio Abad del Cusco\par}
+\vspace{0.45cm}
+{\large Facultad de Ingeniería Eléctrica, Electrónica, Informática y Mecánica\par}
+{\large Escuela Profesional de Ingeniería Informática y de Sistemas\par}
+\vspace{0.65cm}
+\includegraphics[height=3.5cm,keepaspectratio]{docs/laboratorios/Lab10_Brenda/imagenes/escudo-unsaac.png}\par
+\vspace{0.65cm}
+{\large Ingeniería de Software I\par}
+\vspace{0.45cm}
+{\LARGE\bfseries INFORME INDIVIDUAL DEL SPRINT 2\par}
+\vspace{0.2cm}
+{\Large Desarrollo frontend, pruebas unitarias y TDD\par}
+\vspace{0.35cm}
+{\large Sistema de Gestión de Capacitaciones -- Paz Sur\par}
+\vspace{0.85cm}
+\begin{tabular}{rl}
+\textbf{Docente} & Alfredo Rozas Dávila\\
+\textbf{Estudiante} & Brenda Lucía Mayhuire Chacón\\
+\textbf{Código} & 231445
+\end{tabular}
+\vfill
+{\large Cusco -- Perú\\2026\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\newcommand{\archivo}[1]{\path{#1}}
+\newcommand{\captura}[3]{\begin{center}
+\includegraphics[width=#2\linewidth]{docs/evidencias/sprint2/interfaces/ad#1.png}\par
+{\small\color{ink}AD-#1. #3}\end{center}}
+\newcommand{\tema}[1]{\par\medskip{\large\bfseries\color{ink}#1}\par}
+\pagestyle{plain}
+\section{Introducción y objetivos}
+En el Laboratorio 10 practiqué la validación de un formulario antes de enviar sus datos. En este sprint tuve que resolver un problema distinto. ¿Cómo verifico mi parte cuando todavía no se puede registrar una inscripción en la base de datos del equipo?
+
+Separé lo que podía comprobar en mi rama de lo que requiere el servicio de mis compañeros. Por ejemplo, puedo construir el cuerpo de una inscripción y comprobar que usa el identificador correcto. Para garantizar que dos personas no ocupen simultáneamente la última vacante necesito probar la transacción del servidor.
+
+Mi objetivo fue desarrollar las cinco vistas, comprobar sus reglas con aserciones y dejar evidencia reproducible de los casos que ya funcionan. El corte de este informe corresponde al 14 de diciembre de 2026, en la rama \path{feature/brenda-mayhuire}.
+
+\section{Estado inicial}
+Tomé como referencia las salidas guardadas en la carpeta \path{docs/evidencias/sprint2/antes/}. El laboratorio conserva sus propias cifras históricas. Mezclar ambos puntos de partida habría distorsionado la comparación.
+
+\begin{center}\begin{tabular}{lrrr}
+\toprule Etapa & Node & Navegador & Total\\\midrule
+Línea base del sprint & 96 & 14 & 110\\
+Primera auditoría & 106 & 16 & 122\\
+Interfaces y verificación actual & 152 & 21 & 173\\\bottomrule
+\end{tabular}\end{center}
+En la primera auditoría había un prototipo de participación, una consulta funcional del instructor y diez unitarias nuevas. Cinco correspondían a la validación previa de títulos. Por eso decidí medir por separado los casos de las cinco tareas actuales.
+
+\section{Mis responsabilidades}
+Como Product Owner trabajé en AD-74. Relacioné la necesidad del usuario, el criterio de aceptación, la tarea del frontend y su dependencia. Como desarrolladora implementé las vistas AD-64, AD-66, AD-68, AD-70 y AD-72. El backend de participación corresponde a Franshesco. Para los cupos y las sesiones necesito también el trabajo de Adel.
+
+\section{Gestión de requisitos}
+Clasifiqué cada regla según su origen. La consulta del instructor se puede observar en la API local. En cambio, el formato de las marcas y la estructura de los trabajadores se basan en una propuesta de contrato. Para estas últimas dejé casos ejecutables con respuestas controladas. Aún deben validarse los permisos definitivos, el alcance por sede y la posibilidad de inscribir durante una actividad en curso.
+\newpage
+\section{Desarrollo de las cinco historias}
+\subsection*{AD-64 / HU-22. Trabajadores por sede y área}
+Partí de una cuenta existente. El usuario puede buscar trabajadores, filtrar por sede y área, avanzar entre páginas y modificar la asignación. Al editar una ficha solo envío sede y área. Así evito que un traslado cambie la identidad o los roles.
+
+El caso que más me ayudó fue el cambio de sede. Si elijo Ventas en la sede Centro y después selecciono Sur, el área anterior deja de ser válida. Limpio la selección y consulto las áreas de la nueva sede. También descarto respuestas tardías de la sede anterior.
+
+\captura{64}{0.82}{Edición de una asignación con los catálogos simulados por Playwright.}
+
+\tema{Qué queda por verificar}
+El menú requiere \texttt{workers.manage}. El servicio actual de usuarios exige \texttt{users.manage} para consultar todas las identidades. Debemos acordar un selector autorizado para los gestores que carezcan de ese segundo permiso. Durante la prueba intercepté las respuestas en el navegador. La aplicación mantiene las comprobaciones de acceso del servidor.
+
+\tema{Criterio de aceptación}
+Una asignación válida produce una fila con su sede y área al volver a consultar el listado. Si falta el área o pertenece a otra sede, el formulario no debe enviarse. La prueba de interfaz verifica el alta, la edición, la limpieza del selector y los parámetros de búsqueda. La evidencia de la actualización permanente queda pendiente de AD-63.
+\newpage
+\subsection*{AD-66 / HU-06. Inscripción de participantes}
+Una cuenta con rol participante puede existir sin estar inscrita en ningún curso. Para distinguir ambas operaciones, primero selecciono una capacitación y consulto su nómina. Después selecciono una identidad activa. El navegador prepara solo \texttt{participant\_id}. El identificador de la capacitación forma parte de la ruta.
+
+\captura{66}{0.80}{Primer intento rechazado con HTTP 409 simulado. La interfaz conserva la selección.}
+
+Para el segundo intento, Playwright devuelve un 201 y una inscripción compatible con la persona y la capacitación. Compruebo que entonces aparece la fila consultada. Un 409 conserva el mensaje de conflicto y no muestra la confirmación. Si llega una respuesta exitosa con otro participante, también la rechazo.
+
+\tema{Validación local y concurrencia}
+La validación local usa los cupos que devolvió la última consulta y comprueba duplicados entre todas las páginas. Esta información puede cambiar mientras el usuario decide. La aceptación definitiva requiere que AD-65 y AD-53 validen la inscripción y el cupo dentro de la misma transacción. Queda por acordar la reactivación de una inscripción cancelada.
+
+\tema{Decisión de interfaz}
+Conservo únicamente la selección mientras se guarda. Una vez confirmada la respuesta, vuelvo a pedir las capacitaciones y la nómina. Si falla la API, muestro el error. El prototipo anterior queda disponible solo a través de una entrada de prueba independiente.
+\newpage
+\subsection*{AD-68 / HU-07. Consulta del instructor}
+Aproveché el listado y el detalle que ya existían en \path{src/Trainings.tsx}. El alcance lo resuelve el servidor según la sesión. El cliente envía búsqueda, estado, fechas y paginación. Cuando el instructor no tiene permisos globales, le explico que está viendo sus asignaciones.
+
+\captura{68}{0.81}{Detalle consultado con una cuenta ficticia de instructor y la API real del servidor aislado.}
+
+Para verificar el flujo normal inicié sesión como instructor y abrí el detalle desde el listado. En otro escenario mantuve el error HTTP 500 hasta pulsar Reintentar. Al recuperar la consulta con una lista vacía, pude distinguir una falla de comunicación de la ausencia de asignaciones.
+
+\tema{Transformación de la programación}
+\lstinputlisting[firstline=9,lastline=17]{src/trainingViews.ts}
+La función permite mostrar una sola fecha cuando la capacitación dura un día. Si ocupa más días, presenta el intervalo. Mantengo los minutos de las horas y uso los nombres de estado definidos en el proyecto. Las pruebas de seguridad existentes complementan la verificación visual con el rechazo de un detalle ajeno.
+\newpage
+\subsection*{AD-70 / HU-11. Mis inscripciones}
+Organicé la vista alrededor de la inscripción. El curso y la inscripción tienen ciclos de vida distintos. Por ejemplo, una persona puede cancelar su inscripción mientras la capacitación sigue programada para las demás.
+
+\captura{70}{0.83}{Consulta propia simulada. Solo la inscripción vigente habilita el detalle.}
+
+La consulta usa \path{GET /api/enrollments} con página y tamaño. El cliente no envía un identificador de participante. El backend deberá resolverlo a partir de la sesión. Muestro el título, el código, las fechas, el horario, el instructor y ambos estados.
+
+\tema{Criterios comprobados}
+\begin{itemize}
+\item La fila mantiene el identificador de inscripción separado del identificador de capacitación.
+\item Si el resumen corresponde a otro curso, la vista no habilita su detalle.
+\item Una inscripción cancelada permanece visible y se identifica como tal.
+\item Un 403 conserva su significado de falta de autorización. La vista vacía se reserva para una consulta correcta sin registros.
+\end{itemize}
+Esta interfaz depende de AD-69 y de la autorización del detalle de capacitaciones inscritas. La prueba de navegador utiliza respuestas propuestas, incluida la del detalle.
+\newpage
+\subsection*{AD-72 / HU-08. Registro y corrección de asistencia}
+Selecciono la capacitación y una sesión. Para cada inscripción activa presento la marca anterior y el valor editable. Si corrijo una fila, solo envío lo que cambió. Así evito reenviar marcas de otras personas por accidente.
+
+\captura{72}{0.78}{Respuesta de prueba a un lote de dos marcas. La confirmación procede de Playwright. No acredita persistencia.}
+
+En el escenario de la captura cambié una marca de presente a tardanza y registré una ausencia. La primera respuesta fue un conflicto. La selección permaneció disponible y no apareció ningún mensaje de éxito. El segundo intento recibió las dos filas y la consulta posterior reflejó la corrección.
+
+\tema{Dos situaciones que parecen iguales}
+Si la misma inscripción aparece dos veces en una sola solicitud, rechazo el lote. En cambio, una corrección posterior de la misma sesión debe conservar el identificador de la marca previa. La función \texttt{checkMarks} compara la sesión, el orden, las inscripciones, los estados y los identificadores devueltos por la API.
+
+Las pruebas validan el límite de 65\,536 bytes y un lote superior. El cuerpo contiene únicamente claves, estados ASCII e identificadores enteros. El autor de la marca debe obtenerse de la sesión autenticada.
+\newpage
+\section{Contratos API}
+\begin{tabularx}{\linewidth}{lYY}
+\toprule Tarea & Lectura y escritura & Verificación actual\\\midrule
+AD-64 & \path{/sites}, \path{/areas}, \path{/workers}. POST y PUT de asignación. & Contratos simulados. Identidad de una cuenta existente.\\
+AD-66 & \path{/users?role=participante} y \path{/trainings/:id/enrollments}. & Selector disponible. Alta e inscritos pendientes de AD-65.\\
+AD-68 & \path{/trainings} y \path{/trainings/:id}. & API local real, incluido el detalle.\\
+AD-70 & \path{/enrollments} y detalle de curso. & Consulta propia y alcance pendientes.\\
+AD-72 & Detalle con sesiones y \path{/sessions/:id/attendance}. & GET y PUT simulados con inscripciones activas.\\\bottomrule
+\end{tabularx}
+
+Todas las rutas llevan el prefijo \path{/api}. El cliente común conserva la sesión de la misma procedencia y añade la protección CSRF a las mutaciones. Los selectores usan listados paginados. Los errores de validación pueden indicar el campo o la fila que debe revisarse.
+
+\section{Diseño y arquitectura frontend}
+\begin{center}
+\shorthandoff{<>}
+\begin{tikzpicture}[node distance=6mm,box/.style={draw=ink,rounded corners,fill=codebg,align=center,font=\small,minimum height=9mm,text width=5.6cm}]
+\node[box] (ui) {Vistas React\\Trabajadores, cursos y asistencia};
+\node[box,below=of ui] (rules) {Reglas y transformación\\Validación, filtros y cuerpos JSON};
+\node[box,below=of rules] (http) {Servicios HTTP y cliente común\\Sesión, CSRF y errores};
+\node[box,below=of http] (api) {API del equipo\\Autorización y persistencia};
+\node[box,right=10mm of http] (pw) {Playwright en pruebas\\Respuestas propuestas};
+\draw[->] (ui)--(rules);\draw[->] (rules)--(http);\draw[->] (http)--(api);
+\draw[->,dashed] (pw)--(http);
+\end{tikzpicture}
+\end{center}
+\section{Refactorización y principios aplicados}
+\begingroup\RaggedRight
+Separé las reglas de \path{organization.ts} y \path{participation.ts} para ejecutarlas sin React. \par El módulo \path{participationApi.ts} centraliza las solicitudes HTTP. Los tipos se definen por separado. \par Compartí los selectores y los indicadores de carga entre las vistas. Esta distribución permite corregir un formato HTTP sin modificar cada pantalla.\par\endgroup
+\newpage
+\section{Pruebas unitarias}
+Seleccioné cinco archivos de pruebas que no requieren iniciar Express, SQLite ni Chrome. Cuando probé un servicio sustituí temporalmente \texttt{fetch} con el mecanismo de simulación del propio Node Test Runner. El cliente de la aplicación sí construyó la solicitud y procesó la respuesta.
+
+\begin{center}\begin{tabular}{lrr}
+\toprule Alcance & Casos & Aserciones\\\midrule
+AD-64. Organización & 12 & 12\\
+AD-66. Inscripción & 8 & 11\\
+AD-68. Asignaciones & 9 & 9\\
+AD-70. Consulta propia & 7 & 7\\
+AD-72. Marcas & 15 & 15\\\midrule
+Subtotal de las cinco tareas & 51 & 54\\
+HU-03/04. Títulos & 5 & 5\\\midrule
+Total seleccionado & 56 & 59\\\bottomrule
+\end{tabular}\end{center}
+La diferencia entre casos y aserciones se debe a una prueba que verifica cuatro identificadores inválidos. Conté las llamadas ejecutadas a las funciones de aserción en una corrida de control. La matriz individual indica entrada y resultado para cada caso.
+
+\section{Qué verifica una aserción}
+\texttt{equal} comprueba un valor concreto, como el ID de la marca corregida. \texttt{deepEqual} compara estructuras completas y detecta campos adicionales. Con \texttt{throws} compruebo un error síncrono. Con \texttt{rejects} verifico el rechazo de una promesa. \texttt{match} permite revisar las fechas sin depender de la puntuación que use la versión local del calendario.
+
+\lstinputlisting[firstline=4,lastline=10]{tests/organization.test.js}
+\section{TDD aplicado a AD-64}
+\textbf{Rojo.} La primera regla actualizaba la sede y arrastraba el área 5. La prueba esperaba el área 0. Hubo una prueba fallida y otra aprobada. \textbf{Verde.} Al detectar otra sede devolví la asignación con el área vacía. Pasaron ambas. \textbf{Refactorización.} Reduje las dos ramas a la construcción de un objeto con los campos permitidos. Las dos pruebas siguieron pasando.
+\lstinputlisting[firstline=5,lastline=7]{src/organization.ts}
+\newpage
+\section{Pruebas de regresión}
+Comparé los nombres de las pruebas contra la línea base. Los 96 casos Node y los 14 del navegador continúan presentes. También mantuve los dos escenarios de la primera ampliación. El prototipo histórico se monta mediante \path{tests/demo-entry.tsx} solo durante su prueba.
+
+Separé reglas que antes compartían un caso, como la falta de cupo y la inscripción duplicada. Así el nombre de la prueba indica qué regla falló. El incremento de cantidad incluye esa separación y no mide un porcentaje de cobertura.
+
+\section{Integración continua mediante GitHub Actions}
+El flujo de \path{.github/workflows/ci.yml} se activa en push y pull request. Ejecuta instalación limpia y \texttt{npm run check}. Este comando descubre los archivos \path{tests/*.test.js}, ejecuta Node y compila con TypeScript y Vite. La ampliación local instala Chromium y ejecuta Playwright. El responsable de AD-73 es Franshesco y falta coordinar la configuración antes de integrar.
+
+En Windows verifiqué las pruebas con Chrome. Una simulación de la variable CI en la comprobación local no demuestra que el flujo de Ubuntu se haya ejecutado en GitHub.
+
+\section{Gestión de configuración}
+La versión instalada era 24.12.0, inferior a la declarada por el proyecto. Para resolverlo durante la verificación utilicé Node 24.16.0 portátil para Windows x64. Se comprobó su SHA-256 contra el archivo de sumas de Node. La instalación del sistema sigue igual.
+
+Conservé las evidencias anteriores. Las capturas nuevas se generan al activar \texttt{SPRINT2\_EVIDENCE}. La ejecución ordinaria no las reemplaza. No incorporé credenciales, una base local ni dependencias al módulo.
+
+\section{Matriz de trazabilidad}
+\begin{tabularx}{\linewidth}{lllY}
+\toprule Jira & Historia & Dependencia & Evidencia principal\\\midrule
+AD-64 & HU-22 & AD-63 & Alta y modificación de sede.\\
+AD-66 & HU-06 & AD-65, AD-53 & Conflicto y posterior 201.\\
+AD-68 & HU-07 & AD-67 & Detalle autorizado y reintento.\\
+AD-70 & HU-11 & AD-69 & Cancelada sin acceso a detalle.\\
+AD-72 & HU-08 & AD-71, AD-59 & Lote, corrección y recarga.\\
+AD-74 & Requisitos & Equipo & Matriz y criterios verificables.\\\bottomrule
+\end{tabularx}
+\newpage
+\section{Impacto de PostgreSQL}
+Mis componentes reciben JSON. La base usada por el servidor puede cambiar si se conservan las rutas y los tipos. Al integrar PostgreSQL propongo repetir la consulta por instructor, el alcance del participante, el tratamiento de fechas y los identificadores numéricos. Para el último cupo deben competir dos solicitudes. Solo una debería confirmarse. En asistencia, una fila inválida debe revertir el lote completo. Esta evaluación sigue pendiente.
+
+\section{Resultados reales}
+En la ejecución compatible pasaron 152 pruebas de Node y 21 escenarios de navegador. No hubo fallos. TypeScript y Vite finalizaron correctamente. Las 56 unitarias seleccionadas están incluidas en las 152. La revisión del paquete de producción no encontró el prototipo ni las cadenas ficticias verificadas. La prueba del parámetro antiguo tampoco abrió la demostración.
+
+La incidencia anterior de cierre se reprodujo cuando Windows denegó el cierre del árbol de procesos en el entorno restringido. Al ejecutar con los permisos adecuados se liberó el puerto 3101. No fue necesario cambiar el servidor temporal.
+
+\section{Dependencias pendientes}
+Franshesco debe completar y verificar los servicios de organización, inscripción, consulta propia y asistencia. Con Adel queda pendiente probar cupos y sesiones reales. Debemos confirmar la autorización de las identidades, la política de reactivación, los estados que permiten altas y la concurrencia. También faltan la revisión del equipo, la ejecución remota de CI y la integración de ramas.
+
+\section{Conclusiones}
+La diferencia más importante que encontré fue la que existe entre seleccionar una opción y confirmar una operación. La prueba del conflicto me permitió observar el formulario después del rechazo. Pude volver a intentarlo sin perder los datos. En asistencia comprobé además que el servidor debía responder con la misma identidad de la marca corregida.
+
+Considero que la consulta del instructor tiene evidencia local de extremo a extremo. Las demás vistas ya pueden consumir sus contratos, pero todavía requieren pruebas contra el backend definitivo. Por ese motivo mantengo abiertas las historias.
+
+\section{Referencias y evidencias}
+\small\RaggedRight
+\begin{itemize}
+\item Contrato del equipo y propuesta de Franshesco en \path{docs/IMPLEMENTATION_CONTRACT.md} y \path{docs/CONTRATOS_API_FRANSHESCO_SPRINT2.md}.
+\item Laboratorio 10 en \path{docs/laboratorios/LAB10_TDD_BRENDA.md}. \par Matriz detallada en \path{docs/MATRIZ_UNITARIAS_SPRINT2.md}.
+\item Ejecuciones y capturas en \path{docs/evidencias/sprint2/interfaces/}. Reproducción en \path{docs/PRUEBAS.md}.
+\item Node.js, \href{https://nodejs.org/en/download/archive/v24.16.0}{distribución 24.16.0 para Windows}. Código y pruebas disponibles en \path{src/} y \path{tests/}.
+\end{itemize}
+\clearpage
+\section{Actualización del 22/12/2026: AD-74}
+Los apartados anteriores conservan el estado histórico. La revisión
+\texttt{75b63bf} incorporó la integración del equipo. El trabajo siguiente
+permanece local y pendiente de revisión.
+
+\begin{itemize}
+\item AD-64 / HU-22 conserva los filtros por sede y área. El cambio de sede
+limpia el área. Las pruebas con respuestas simuladas no acreditan historial
+ni persistencia. Faltan las rutas y el permiso de AD-63.
+\item AD-66 / HU-06 y AD-72 / HU-08 obtienen sesiones y nómina del
+detalle autorizado. Se verificaron cupo, duplicado, baja, reactivación
+y corrección de presente a ausente y tardanza.
+\item AD-68 / HU-07 reutiliza el listado y el detalle existentes.
+Se verificó el alcance por cuenta. La equivalencia entre trabajador y
+cuenta de instructor requiere validación de negocio.
+\item AD-70 / HU-11 comprueba la identidad de sesión y permite consultar
+el horario vigente al recargar. El historial de bajas requiere AD-69.
+\end{itemize}
+
+\subsection{Pruebas y trazabilidad}
+En RED fallaron tres casos nuevos de cliente y tres recorridos de navegador.
+En GREEN pasaron los tres menús con PostgreSQL 18.4 y datos ficticios.
+En REFACTOR se compartieron operaciones entre menú y detalle y se
+separó la validación de marcas del transporte HTTP.
+La ejecución final aprobó 249 pruebas Node y 42 casos Playwright.
+Los 61 casos focales de frontend forman parte de las 249 pruebas.
+Los comandos y límites figuran en \path{docs/PRUEBAS.md} y los contratos
+pendientes en \path{docs/AUDITORIA_INTERFACES_SPRINT2.md}.
+
+\clearpage
+\section{Capturas de los menús reales}
+\noindent AD-66. Tras reactivar, la inscripción conserva su identidad y ocupa la plaza.
+\par\includegraphics[width=0.86\linewidth]{docs/evidencias/sprint2/menus-20261222/AD-66.png}
+\par\medskip
+\noindent AD-70. El participante consulta el horario actualizado.
+\par\includegraphics[width=0.86\linewidth]{docs/evidencias/sprint2/menus-20261222/AD-70.png}
+\clearpage
+\noindent AD-72. El instructor consulta la tardanza confirmada tras la corrección.
+\par\includegraphics[width=\linewidth]{docs/evidencias/sprint2/menus-20261222/AD-72.png}
+\end{document}
+

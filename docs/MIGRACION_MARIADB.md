@@ -1,3 +1,5 @@
+> Actualización del17/12/2026: este material se conserva como antecedente. El motor vigente es PostgreSQL preparado para Supabase; consultar docs/SUPABASE_POSTGRESQL.md y el README principal.
+
 # Migración técnica de SQLite a MariaDB
 
 Fecha: **14/12/2026, America/Lima**. Tarea técnica AD-76 y soporte de las HU implementadas. La instrucción vigente del usuario solicita usar MariaDB para todo el proyecto y autoriza cambiar la decisión anterior de SQLite. Las migraciones SQLite 001–006 permanecen como antecedentes; no son las migraciones ejecutables de MariaDB.

@@ -19,12 +19,18 @@ su alcance y documenta la decisión.
 ## Arquitectura y cambios
 
 - Mantén React + TypeScript + Vite en `src/`, Express en `server/`, servicios de
-  negocio separados de rutas y acceso SQL parametrizado. La decisión del
-  17/12/2026 establece PostgreSQL con `pg` y esquema privado, alojado en Supabase.
-  La elección del 18/12/2026 prepara Render para Express y la interfaz compilada.
-  Usa async/await y una sola conexión por transacción. SQLite y MariaDB se
-  conservan como antecedentes. Consulta `docs/SUPABASE_POSTGRESQL.md` y
-  `docs/DESPLIEGUE_RENDER.md` para configuración y estado de verificación.
+  negocio separados de rutas y acceso SQL parametrizado.
+  La decisión del 17/12/2026 establece PostgreSQL con `pg` y esquema privado,
+  alojado en Supabase. La elección del 18/12/2026 prepara Render para Express
+  y la interfaz compilada.
+  Usa async/await y una sola conexión por transacción.
+  Las pruebas usan PostgreSQL aislado, nunca el proyecto compartido.
+  SQLite y MariaDB permanecen como antecedentes; SQLite solo puede ser fuente
+  de importación explícita.
+  Conserva la autorización de Express y el contrato del frontend.
+  La cuenta del proveedor y el administrador de Paz Sur son distintos.
+  Consulta `docs/SUPABASE_POSTGRESQL.md` y `docs/DESPLIEGUE_RENDER.md`
+  para configuración y estado de verificación.
 - Respeta el contrato de API de misma procedencia `/api`, su autorización en el
   servidor, sesiones con cookie HttpOnly y protección CSRF de las mutaciones.
 - Relaciona cada cambio con una HU o tarea técnica. Implementa el incremento

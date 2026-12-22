@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor Coordinador
+    actor Instructor
+    actor Participante
+    participant UI as React
+    participant API as Express /api
+    participant DB as PostgreSQL
+    Coordinador->>UI: Inscribir participante activo
+    UI->>API: POST /trainings/:id/enrollments + CSRF
+    API->>DB: BEGIN; bloquear capacitación
+    API->>DB: Validar estado, identidad y cupo; insertar; auditar
+    DB-->>API: COMMIT
+    API-->>UI: Inscripción y cupo actualizado
+    Instructor->>UI: Guardar asistencia de su sesión
+    UI->>API: PUT /sessions/:id/attendance + CSRF
+    API->>DB: BEGIN; bloquear capacitación; validar asignación y lote
+    API->>DB: UPSERT de marcas y auditoría; COMMIT
+    API-->>UI: Marcas guardadas
+    Participante->>UI: Consultar capacitación inscrita
+    UI->>API: GET /trainings/:id y asistencia
+    API->>DB: Filtrar por inscripción propia activa
+    API-->>UI: Sólo inscripción y marcas propias

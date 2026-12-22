@@ -15,6 +15,7 @@ types.setTypeParser(20, value => {
 export const now = () => new Date().toISOString();
 export const defaultMigrationsDirectory = fileURLToPath(new URL('./migrations/postgresql/', import.meta.url));
 const validIdentifier = value => /^[a-zA-Z_][a-zA-Z0-9_]{0,62}$/.test(value);
+const validSchema = value => validIdentifier(value) && value === value.toLowerCase();
 const idTables = new Set(['users','roles','trainings','audit_log','notifications','enrollments','brands','campaigns','training_sessions']);
 
 export function databaseConfig(env = process.env) {
@@ -27,7 +28,7 @@ export function databaseConfig(env = process.env) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('DB_PORT debe ser un puerto válido.');
   const schema = env.DB_SCHEMA || 'paz_sur';
   const database = uri ? decodeURIComponent(uri.pathname.slice(1)) : (env.DB_DATABASE || 'paz_sur');
-  if (!validIdentifier(schema)) throw new Error('DB_SCHEMA debe ser un identificador SQL válido.');
+  if (!validSchema(schema)) throw new Error('DB_SCHEMA solo admite identificadores en minúsculas.');
   if (!validIdentifier(database)) throw new Error('DB_DATABASE debe ser un identificador SQL válido.');
   const host = uri ? uri.hostname : (env.DB_HOST || '127.0.0.1');
   const local = ['127.0.0.1','localhost','::1','[::1]'].includes(host);
@@ -128,7 +129,7 @@ async function applyMigrations(db, directory) {
 
 export async function createDatabase(config = databaseConfig(), { migrationsDirectory = defaultMigrationsDirectory, migrate = true } = {}) {
   if (!config || typeof config !== 'object') throw new Error('PostgreSQL requiere configuración de conexión; no acepta archivos locales ni :memory:.');
-  if (!validIdentifier(config.schema || 'paz_sur')) throw new Error('DB_SCHEMA inválido.');
+  if (!validSchema(config.schema || 'paz_sur')) throw new Error('DB_SCHEMA debe ser un identificador en minúsculas.');
   const schema = config.schema || 'paz_sur';
   const { schema: _schema, ...connectionConfig } = config;
   const pool = new Pool({ ...connectionConfig, max: 8, connectionTimeoutMillis: 5000, idleTimeoutMillis: 1000,

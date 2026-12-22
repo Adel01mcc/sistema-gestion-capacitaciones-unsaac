@@ -1,0 +1,25 @@
+
+> paz-sur-capacitaciones@0.1.0 test:ui
+> playwright test
+
+[WebServer] (node:33052) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 14 tests using 1 worker
+
+  ✓   1 tests\ui.spec.ts:17:1 › rechaza credenciales incorrectas y permite entrar y cerrar la sesión (1.5s)
+  ✓   2 tests\ui.spec.ts:34:1 › muestra el panel en escritorio y móvil y obtiene capturas del navegador real (1.6s)
+  ✓   3 tests\ui.spec.ts:58:1 › registra y modifica un usuario y explica el rechazo de un correo duplicado (1.7s)
+  ✓   4 tests\ui.spec.ts:93:1 › valida horarios y guarda y edita una capacitación desde el formulario (1.5s)
+  ✓   5 tests\ui.spec.ts:214:1 › HU-04 precarga el detalle vigente y guarda título y cupo en el mismo registro (885ms)
+  ✓   6 tests\ui.spec.ts:239:1 › HU-04 muestra la carga, permite reintentar el detalle y verifica si todavía es editable (841ms)
+  ✓   7 tests\ui.spec.ts:269:1 › HU-04 ignora una respuesta de detalle tardía al cerrar y editar otro registro (898ms)
+  ✓   8 tests\ui.spec.ts:298:1 › HU-04 ofrece las transiciones válidas y bloquea finalizadas y canceladas (1.1s)
+  ✓   9 tests\ui.spec.ts:333:3 › HU-04 detecta un instructor inactivo y permite reemplazar (1.2s)
+  ✓  10 tests\ui.spec.ts:333:3 › HU-04 detecta un instructor inactivo y permite desasignar (1.3s)
+  ✓  11 tests\ui.spec.ts:373:1 › HU-04 conserva el borrador al reintentar un catálogo que falló (1.3s)
+  ✓  12 tests\ui.spec.ts:398:1 › HU-04 distingue la falta de permiso para consultar el catálogo de un instructor no elegible (900ms)
+  ✓  13 tests\ui.spec.ts:421:1 › HU-04 conserva el borrador si el servidor rechaza un cambio de estado y permite ver el detalle vigente (939ms)
+  ✓  14 tests\ui.spec.ts:448:1 › Fran: programar genera avisos reales, permite leerlos y funciona en móvil (831ms)
+
+  14 passed (19.8s)

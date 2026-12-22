@@ -33,6 +33,7 @@ test('Render: sirve SPA al actualizar rutas, assets y errores API desde un orige
   assert.equal(typeof missing.body.error.message, 'string');
   const health = await request(context.app).get('/api/health').expect(200);
   assert.equal(health.body.data.database, 'postgresql');
+  assert.equal(health.body.data.version, 'sprint3-working-increment');
   const login = await request(context.app).post('/api/auth/login')
     .send({ email: 'admin@demo.test', password: demoPassword }).expect(200);
   const cookie = login.headers['set-cookie'][0];

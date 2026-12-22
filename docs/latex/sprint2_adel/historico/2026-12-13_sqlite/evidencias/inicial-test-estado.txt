@@ -1,0 +1,5 @@
+﻿Fecha Lima: 2026-12-13
+Comando: npm.cmd test
+Inicio: 2026-12-13T11:54:06.5459636-05:00
+Fin: 2026-12-13T11:54:35.8864488-05:00
+ExitCode: 0

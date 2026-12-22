@@ -1,0 +1,9 @@
+flowchart LR
+  F[React TypeScript Vite] -->|API misma procedencia| E[Express: sesión HttpOnly y CSRF]
+  E --> S[Servicios: permisos y transacciones]
+  S --> R[Repositorios: SQL parametrizado]
+  R --> P[(PostgreSQL: esquema privado paz_sur)]
+  U[Cuenta del equipo en Supabase] -. administra el proyecto .-> P
+  C[GitHub Actions] --> T[(PostgreSQL efímero: paz_sur_tests)]
+  C --> V[Node tests, build y Playwright]
+  A[Alta inicial ADMIN_* por CLI] --> S

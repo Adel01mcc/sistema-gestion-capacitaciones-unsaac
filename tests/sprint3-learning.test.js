@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
+import { confirmed } from '../src/results.ts';
 import { mkdirSync, writeFileSync, mkdtempSync, copyFileSync, rmSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
 import { fixture, login, trainingInput, userInput } from './helpers.js';
@@ -31,14 +32,16 @@ test('Sprint3 HU-09/12: pendiente, cero y extremos; validación no sustituye res
   const s = await scenario(t), path = `/api/enrollments/${s.enrollment.id}`;
   const result = () => s.participant.agent.get(`${path}/results`).expect(200);
   let row = (await result()).body.data;
-  assert.equal(row.evaluation, null); assert.equal(row.attendance_percentage, null);
-  for (const grade of [0,20,14]) {
-    await mutate(s.instructor, 'put', `${path}/evaluation`, { grade, observation: 'Observación con ñ y tildes.' }).expect(200);
-    assert.equal((await result()).body.data.evaluation.grade, grade);
+  assert.equal(row.evaluation, null); assert.equal(row.attendance, null);
+  for (const grade of [0,20,'14,5','14']) {
+    const saved = await mutate(s.instructor, 'put', `${path}/evaluation`, { grade, observation: 'Observación con ñ y tildes.' }).expect(200);
+    const data = confirmed(s.enrollment.id, saved.body.data);
+    assert.equal(data.evaluation.grade, String(grade).replace(',', '.'));
+    assert.deepEqual((await result()).body.data, data);
   }
-  for (const grade of [-0.01,20.01,'14',null]) await mutate(s.instructor, 'put', `${path}/evaluation`, { grade }).expect(422);
+  for (const grade of [-0.01,20.01,'21','', ' ', '0x10', '1e1', 'foo', null, false]) await mutate(s.instructor, 'put', `${path}/evaluation`, { grade }).expect(422);
   await mutate(s.instructor, 'put', `${path}/evaluation`, { grade: 15, observation: 'x'.repeat(2001) }).expect(422);
-  assert.equal((await result()).body.data.evaluation.grade, 14);
+  assert.equal((await result()).body.data.evaluation.grade, '14');
   await s.instructor.agent.put(`${path}/evaluation`).send({ grade: 15 }).expect(403);
   await mutate(s.participant, 'put', `${path}/evaluation`, { grade: 20 }).expect(404);
   await s.participant.agent.get('/api/enrollments?pageSize=101').expect(422);
@@ -58,11 +61,11 @@ test('Sprint3 HU-06/08: cupo, duplicados, reactivación, lote atómico y asisten
   assert.equal((await s.db.prepare('SELECT COUNT(*) AS n FROM enrollments WHERE training_id=?').get(s.training.id)).n, 1);
   const path = `/api/sessions/${s.sessions[0].id}/attendance`;
   await mutate(s.instructor, 'put', path, { records: [{ enrollment_id: s.enrollment.id, status: 'ausente' }] }).expect(200);
-  assert.equal((await s.participant.agent.get(`/api/enrollments/${s.enrollment.id}/results`).expect(200)).body.data.attendance_percentage, 0);
+  assert.equal((await s.participant.agent.get(`/api/enrollments/${s.enrollment.id}/results`).expect(200)).body.data.attendance, 0);
   for (const records of [
     [{ enrollment_id: s.enrollment.id, status: 'presente' }, { enrollment_id: 999999, status: 'presente' }],
     [{ enrollment_id: s.enrollment.id, status: 'presente' }, { enrollment_id: s.enrollment.id, status: 'ausente' }],
-  ]) await mutate(s.instructor, 'put', path, { records }).expect(records[1].enrollment_id === 999999 ? 404 : 422);
+  ]) await mutate(s.instructor, 'put', path, { records }).expect(422);
   assert.equal((await s.instructor.agent.get(path).expect(200)).body.data[0].status, 'ausente');
   await mutate(s.admin, 'patch', `/api/enrollments/${s.enrollment.id}`, { status: 'cancelado' }).expect(200);
   await mutate(s.instructor, 'put', `/api/enrollments/${s.enrollment.id}/evaluation`, { grade: 14 }).expect(409);
@@ -83,8 +86,10 @@ test('Sprint3 HU-10/18: umbral 14/80, emisión concurrente única, PDF persisten
   await s.finish();
   const concurrent = await Promise.all([issue(), issue()]);
   assert.deepEqual(concurrent.map(r => r.status).sort(), [200,201]);
-  assert.equal(concurrent[0].body.data.id, concurrent[1].body.data.id);
-  const cert = concurrent[0].body.data;
+  assert.deepEqual(concurrent[0].body.data, concurrent[1].body.data);
+  const cert = confirmed(s.enrollment.id, concurrent[0].body.data).certificate;
+  assert.equal(cert.type, 'certificado');
+  assert.equal(cert.downloadable, true);
   const download = actor => actor.agent.get(`/api/certificates/${cert.id}/download`);
   const pdf = await download(s.participant).expect(200).expect('Content-Type', /application\/pdf/);
   assert.ok(Buffer.isBuffer(pdf.body)); assert.match(pdf.body.subarray(0, 8).toString(), /^%PDF-/);
@@ -102,6 +107,8 @@ test('Sprint3 HU-10/18: umbral 14/80, emisión concurrente única, PDF persisten
   await s.participant.agent.get('/api/certificates/999999/download').expect(404);
   await s.db.prepare("UPDATE certificates SET status='anulado' WHERE id=?").run(cert.id);
   await download(s.participant).expect(404);
+  await issue().expect(409);
+  assert.equal((await s.participant.agent.get(`/api/enrollments/${s.enrollment.id}/results`).expect(200)).body.data.certificate.downloadable, false);
   assert.equal((await s.db.prepare('SELECT COUNT(*) AS n FROM certificates').get()).n, 1);
   await mutate(s.instructor, 'put', `/api/enrollments/${s.enrollment.id}/evaluation`, { grade: 20 }).expect(409);
   await mutate(s.instructor, 'put', `/api/sessions/${s.sessions[0].id}/attendance`, { records: [{ enrollment_id: s.enrollment.id, status: 'presente' }] }).expect(409);
@@ -109,22 +116,48 @@ test('Sprint3 HU-10/18: umbral 14/80, emisión concurrente única, PDF persisten
   writeFileSync('.verification/sprint3/certificado-ficticio.pdf', pdf.body);
 });
 
-test('Sprint3 HU-10: rechaza nota inferior, asistencia inferior/incompleta y certificación deshabilitada', async t => {
+test('Sprint3 HU-10: rechaza nota, asistencia insuficiente o incompleta y certificación deshabilitada', async t => {
   const s = await scenario(t);
-  await s.mark(['presente','presente','presente','ausente','ausente']);
-  await mutate(s.instructor, 'put', `/api/enrollments/${s.enrollment.id}/evaluation`, { grade: 13.99 }).expect(200);
-  await s.finish();
-  const issue = () => mutate(s.admin, 'post', `/api/enrollments/${s.enrollment.id}/certificate`).expect(409);
-  await issue();
-  await s.db.prepare('UPDATE evaluations SET grade=14 WHERE enrollment_id=?').run(s.enrollment.id);
-  await issue(); // 60 %
-  await s.db.prepare("UPDATE attendance SET status='presente' WHERE enrollment_id=?").run(s.enrollment.id);
-  await s.db.prepare('DELETE FROM attendance WHERE enrollment_id=? AND session_id=?').run(s.enrollment.id, s.sessions[0].id);
-  await issue(); // 80 % pero falta una marca.
-  await s.db.prepare("INSERT INTO attendance(training_id,session_id,enrollment_id,status,recorded_by,updated_at) VALUES (?,?,?,'presente',?,?)").run(s.training.id, s.sessions[0].id, s.enrollment.id, s.instructor.user.id, new Date().toISOString());
-  await s.db.prepare('UPDATE trainings SET certification_enabled=false WHERE id=?').run(s.training.id);
-  await issue();
+  const cases = [
+    { grade: 13.99, present: 5 }, { grade: 14, present: 3 }, { grade: 14, present: 4, missing: true },
+    { grade: 14, present: 5, enabled: false },
+  ];
+  // Solo se escribe asistencia antes de finalizar. Cada caso usa su propia capacitación.
+  for (const [index, item] of cases.entries()) {
+    const input = { ...s.input, code: 'ELEGIBLE-' + index, certification_enabled: item.enabled ?? true };
+    const course = (await mutate(s.admin, 'post', '/api/trainings', input).expect(201)).body.data;
+    const member = (await mutate(s.admin, 'post', '/api/trainings/' + course.id + '/enrollments', { participant_id: s.participant.user.id }).expect(201)).body.data;
+    for (let i = 0; i < 5; i++) {
+      const session = (await mutate(s.admin, 'post', '/api/trainings/' + course.id + '/sessions',
+        { date: '2027-01-' + (20 + i), title: 'Sesión ' + i }).expect(201)).body.data;
+      if (item.missing && i === 4) continue;
+      await mutate(s.instructor, 'put', '/api/sessions/' + session.id + '/attendance', {
+        records: [{ enrollment_id: member.id, status: i < item.present ? 'presente' : 'ausente' }],
+      }).expect(200);
+    }
+    const path = '/api/enrollments/' + member.id;
+    await mutate(s.instructor, 'put', path + '/evaluation', { grade: item.grade }).expect(200);
+    for (const status of ['en_curso','finalizada']) await mutate(s.admin, 'put', '/api/trainings/' + course.id, { ...input, status }).expect(200);
+    for (const type of ['certificado', 'constancia']) await mutate(s.admin, 'post', path + '/certificate', { type }).expect(409);
+  }
   assert.equal((await s.db.prepare('SELECT COUNT(*) AS n FROM certificates').get()).n, 0);
+});
+
+test('Sprint3: constancia de aprobación conserva tipo, titular y emisión única', async t => {
+  const s = await scenario(t);
+  const path = '/api/enrollments/' + s.enrollment.id;
+  await mutate(s.admin, 'post', path + '/certificate', { type: 'otro' }).expect(422);
+  await mutate(s.admin, 'put', path + '/evaluation', { grade: 18 }).expect(404);
+  await mutate(s.instructor, 'put', path + '/evaluation', { grade: '18.5' }).expect(200);
+  await s.mark(); await s.finish();
+  const response = await mutate(s.admin, 'post', path + '/certificate', { type: 'constancia' }).expect(201);
+  const doc = confirmed(s.enrollment.id, response.body.data).certificate;
+  assert.equal(doc.type, 'constancia');
+  await mutate(s.admin, 'post', path + '/certificate', { type: 'certificado' }).expect(409);
+  const read = async actor => (await actor.agent.get(path + '/results').expect(200)).body.data;
+  assert.equal((await read(s.instructor)).certificate.downloadable, false);
+  assert.equal((await read(s.participant)).certificate.downloadable, true);
+  await s.participant.agent.get('/api/certificates/' + doc.id + '/download').expect(200).expect('Content-Type', /pdf/);
 });
 
 test('Sprint3: instructor ajeno y participante no acceden a listas, marcas o resultados de terceros', async t => {
@@ -133,7 +166,8 @@ test('Sprint3: instructor ajeno y participante no acceden a listas, marcas o res
   const instructor = await login(s.app, another.email);
   for (const actor of [instructor,s.participant]) {
     await actor.agent.get(`/api/trainings/${s.training.id}/enrollments`).expect(404);
-    await actor.agent.get(`/api/sessions/${s.sessions[0].id}/attendance`).expect(404);
+    const own = await actor.agent.get(`/api/sessions/${s.sessions[0].id}/attendance`).expect(actor === s.participant ? 200 : 404);
+    if (actor === s.participant) assert.deepEqual(own.body.data, []);
   }
   await instructor.agent.get(`/api/enrollments/${s.enrollment.id}/results`).expect(404);
   await mutate(instructor, 'put', `/api/enrollments/${s.enrollment.id}/evaluation`, { grade: 20 }).expect(404);
@@ -147,8 +181,8 @@ test('Sprint3: sesión e inscripción de capacitaciones distintas no se mezclan 
   const otherTraining = (await mutate(s.admin, 'post', '/api/trainings', { ...s.input, code: 'SPRINT3-OTRA' }).expect(201)).body.data;
   const otherEnrollment = (await mutate(s.admin, 'post', `/api/trainings/${otherTraining.id}/enrollments`, { participant_id: s.participant.user.id }).expect(201)).body.data;
   await mutate(s.instructor, 'put', `/api/sessions/${s.sessions[0].id}/attendance`, { records: [{ enrollment_id: otherEnrollment.id, status: 'presente' }] }).expect(422);
-  await assert.rejects(s.db.prepare("INSERT INTO attendance(training_id,session_id,enrollment_id,status,recorded_by,updated_at) VALUES (?,?,?,'presente',?,?)")
-    .run(s.training.id, s.sessions[0].id, otherEnrollment.id, s.instructor.user.id, new Date().toISOString()), { code: '23503' });
+  await assert.rejects(s.db.prepare("INSERT INTO attendance(session_id,enrollment_id,status,recorded_by,updated_at) VALUES (?,?,'presente',?,?)")
+    .run(s.sessions[0].id, otherEnrollment.id, s.instructor.user.id, new Date().toISOString()), { code: '23514' });
   assert.equal((await s.db.prepare('SELECT COUNT(*) AS n FROM attendance').get()).n, 0);
 });
 
@@ -192,6 +226,20 @@ test('Sprint3 HU-26: inscrito recibe aviso y recordatorio a 24h; sin duplicados 
   assert.equal((await notices()).filter(row => row.title.includes('Recordatorio')).length, 0);
 });
 
+test('Sprint3 HU-26: reactivar avisa una vez y cancelar retira el acceso a los avisos', async t => {
+  const s = await scenario(t);
+  const url = '/api/enrollments/' + s.enrollment.id;
+  const count = async () => (await s.participant.agent.get('/api/notifications').expect(200)).body.meta.total;
+  assert.equal(await count(), 1);
+  await mutate(s.admin, 'patch', url, { status: 'cancelado' }).expect(200);
+  assert.equal(await count(), 0);
+  await mutate(s.admin, 'patch', url, { status: 'inscrito' }).expect(200);
+  const restored = await count();
+  assert.equal(restored, 2);
+  await mutate(s.admin, 'patch', url, { status: 'inscrito' }).expect(200);
+  assert.equal(await count(), restored);
+});
+
 test('Sprint3 HU-26: entrega fallida permanece pendiente, cancelación evita el recordatorio al reintentar', async t => {
   let fail = false;
   const clock = () => '2027-01-19T14:00:00.000Z';
@@ -207,8 +255,8 @@ test('Sprint3 HU-26: entrega fallida permanece pendiente, cancelación evita el 
   assert.equal((await s.db.prepare("SELECT COUNT(*) AS n FROM notifications n JOIN training_events e ON e.id=n.event_id WHERE e.type='training.reminder'").get()).n, 0);
 });
 
-test('Sprint3: migración 002 a 003 conserva datos y permisos, reapertura idempotente y tablas privadas', async t => {
-  const base = resolve('.verification');
+test('Sprint3: migración 002 a 003 y 004 conserva datos y permisos, reapertura idempotente y tablas privadas', async t => {
+  const base = resolve('.verification'); mkdirSync(base, { recursive: true });
   const directory = mkdtempSync(join(base, 'sprint3-upgrade-'));
   for (const name of ['001_schema.sql','002_integrity.sql']) copyFileSync(new URL(`../server/migrations/postgresql/${name}`, import.meta.url), join(directory, name));
   let db = await createTestDatabase({ migrationsDirectory: directory });
@@ -219,11 +267,13 @@ test('Sprint3: migración 002 a 003 conserva datos y permisos, reapertura idempo
   });
   await db.prepare("UPDATE roles SET name='Coordinación personalizada' WHERE code='coordinador'").run();
   const roles = await db.prepare('SELECT * FROM roles ORDER BY id').all();
-  copyFileSync(new URL('../server/migrations/postgresql/003_sprint3.sql', import.meta.url), join(directory, '003_sprint3.sql'));
-  db = await db.reopen({ migrationsDirectory: directory });
+  for (const file of ['003_attendance.sql', '004_sprint3.sql']) {
+    copyFileSync(new URL(`../server/migrations/postgresql/${file}`, import.meta.url), join(directory, file));
+    db = await db.reopen({ migrationsDirectory: directory });
+  }
   db = await db.reopen({ migrationsDirectory: directory });
   assert.deepEqual(await db.prepare('SELECT * FROM roles ORDER BY id').all(), roles);
-  assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get()).n, 3);
+  assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get()).n, 4);
   const tables = await db.prepare("SELECT relname,relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=? AND relname IN ('attendance','evaluations','certificates') ORDER BY relname").all(db.config.schema);
   assert.equal(tables.length, 3); assert.ok(tables.every(row => row.relrowsecurity));
 });

@@ -7,20 +7,19 @@ import { parseTrainingInput, parseTrainingQuery } from '../validation/training-v
 import { findTraining, lockTraining, searchTrainings, isActiveInstructor, trainingCodeExists, insertTraining, saveTraining, readTrainingDashboard } from '../repositories/training-repository.js';
 import { hasSessionsOutside, listTrainingSessions } from '../repositories/session-repository.js';
 import { trainingScope, resultScope } from '../authorization/learning-policy.js';
-import { listEnrollments } from '../repositories/learning-repository.js';
+import { listTrainingEnrollments } from '../repositories/enrollment-repository.js';
 
-function accessFilter(user) {
-  return trainingScope(user);
-}
 export async function getTraining(db, id, user) {
-  const row = await findTraining(db, id, accessFilter(user));
+  const row = await findTraining(db, id, trainingScope(user));
   if (!row) throw new HttpError(404, 'La capacitación no existe o no está disponible para su cuenta.');
-  const { rows, total } = await listEnrollments(db, resultScope(user), { page: 1, pageSize: 100 }, { trainingId: id });
-  return { ...row, sessions: await listTrainingSessions(db, id), enrollments: rows, enrollment_meta: { page: 1, pageSize: 100, total, totalPages: Math.ceil(total / 100) } };
+  const roster = user.permissions.includes('trainings.manage') || (user.permissions.includes('teaching.manage') && row.instructor_id === user.id);
+  const enrollments = roster ? await listTrainingEnrollments(db, id)
+    : user.permissions.includes('learning.view') ? await listTrainingEnrollments(db, id, user.id) : [];
+  return { ...row, sessions: await listTrainingSessions(db, id), enrollments };
 }
 export async function listTrainings(db, query, user) {
   const filters = parseTrainingQuery(query);
-  const { rows, total } = await searchTrainings(db, filters, accessFilter(user));
+  const { rows, total } = await searchTrainings(db, filters, trainingScope(user));
   return paginated(rows, total, filters.page, filters.pageSize);
 }
 async function checkInstructor(db, id) {
@@ -69,5 +68,5 @@ export async function updateTraining(db, id, input, user, { events } = {}) {
 }
 export async function dashboard(db, user) {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  return readTrainingDashboard(db, accessFilter(user), today, user.permissions.includes('users.manage'), resultScope(user));
+  return readTrainingDashboard(db, trainingScope(user), today, user.permissions.includes('users.manage'), resultScope(user));
 }

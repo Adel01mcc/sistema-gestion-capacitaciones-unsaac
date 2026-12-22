@@ -7,6 +7,9 @@ async function verify() {
   const result = await health.json();
   if (result.data?.status !== 'ok' || result.data?.database !== 'postgresql') throw new Error('Health no confirma la aplicación y PostgreSQL.');
   if (result.data.version !== 'sprint3-working-increment') throw new Error('Render todavía no está ejecutando el incremento del Sprint 3.');
+  const expected = process.env.EXPECTED_COMMIT;
+  if (expected && result.data.commit !== expected) throw new Error('El commit publicado todavía no coincide con el esperado.');
+  if (result.data.commit) console.log('Commit en Render', result.data.commit);
   const page = await fetch(base, { signal: AbortSignal.timeout(30000) });
   if (!page.ok || !(page.headers.get('content-type') || '').includes('text/html')) throw new Error('La interfaz no responde correctamente.');
   const html = await page.text();

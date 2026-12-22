@@ -12,7 +12,7 @@ export function trainingScope(user) {
 }
 
 export function resultScope(user) {
-  if (user.permissions.some(p => ['trainings.manage','people.manage','history.view','certificates.manage'].includes(p))) return { where: '1=1', args: [] };
+  if (user.permissions.some(p => ['trainings.manage','history.view','certificates.manage'].includes(p))) return { where: '1=1', args: [] };
   const clauses = [], args = [];
   if (user.permissions.includes('teaching.manage')) { clauses.push('t.instructor_id=?'); args.push(user.id); }
   if (user.permissions.includes('learning.view')) { clauses.push('e.participant_id=?'); args.push(user.id); }

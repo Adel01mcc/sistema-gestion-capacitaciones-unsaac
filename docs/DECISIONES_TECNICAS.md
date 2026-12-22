@@ -1,5 +1,34 @@
 # Registro de decisiones técnicas
 
+## ADR-SP2-2026-12-19 — Completar la integración del Sprint 2
+
+**Decisión:** completar las pantallas pendientes y participación real sobre
+PostgreSQL, conservando Express como frontera de autorización. El usuario
+amplió el encargo al pedir terminar los pendientes; se registra la instrucción,
+sin inventar coordinación ni revisión de los compañeros.
+
+**Alternativas:** mantener sólo contratos de participación dejaba cupos y
+sesiones sin un flujo utilizable; duplicar participantes/instructores como
+identidades separadas produciría inconsistencias con login y roles; conectar
+React directamente a Supabase cambiaría el modelo de permisos existente.
+Se reutilizan usuarios/roles y el servicio restringido de perfiles, y se añade
+una migración aditiva para asistencia sin cambiar las versiones 001/002.
+
+**Justificación e impacto:** inscripción, cancelación/reactivación y asistencia
+usan transacciones y bloqueo del padre; el instructor actúa sólo por asignación
+y el participante sólo consulta datos propios. La identidad de inscripción se
+conserva al reactivar, incluidas marcas anteriores: regla provisional para
+validación del cliente. La pantalla confirma lotes de hasta 100 registros por
+página para respetar el límite HTTP sin dividir silenciosamente una transacción.
+No registrar no equivale a ausente; no existe borrado implícito de marcas.
+
+**Límites:** las 28 HU no se convierten en alcance comprometido. Cuenta/proyecto
+Supabase y administrador real requieren los datos privados que aportará el
+equipo. `db:verify` ofrece un diagnóstico de sólo lectura, sin credenciales en
+salida. Revisión humana, CI remota e integración no se sustituyen con pruebas
+locales. Evidencia y contrato: [CIERRE_SPRINT_2.md](CIERRE_SPRINT_2.md),
+[API_PARTICIPACION.md](API_PARTICIPACION.md).
+
 Fecha de elaboración: 2026-11-12, America/Lima. Las decisiones de implementación corresponden al incremento local autorizado en esta sesión; las reglas de negocio provisionales requieren validación. No equivalen a aprobaciones humanas ni a decisiones verificadas en Jira.
 
 ## ADR-001 — Conservar el contrato y construir una base nueva
@@ -251,6 +280,21 @@ Fecha de elaboración: 2026-11-12, America/Lima. Las decisiones de implementaci�
 - **Límites:** síncrono, local, sin cron, worker, tiempo real, canales externos ni retención automática. No se garantiza entrega exactamente una vez para proveedores externos. La semilla y llamadas directas históricas sin puerto de eventos no notifican. No se completa HU-26 ni se cambia la evaluación de State de Adel.
 - **Verificación:** evento/aviso al programar y modificar; ausencia ante validación/rollback; fallo del registro de evento revierte capacitación; fallo del observador revierte avisos parciales y conserva capacitación; reintento sin duplicado, reinicio, propiedad, CSRF, reasignación y revocación comprobados.
 
+## 14/12/2026 · Sprint 2 de Brenda
+
+- AD-6/8. Ante rutas propuestas se eligió una simulación optativa en Capacitaciones con ?demo=sprint2 para trainings.manage. Evita enviar solicitudes a rutas pendientes. El cupo único y la sesión son ficticios. Frente al escenario de duplicidad del Laboratorio 10 se adoptó provisionalmente la corrección entre solicitudes y el rechazo dentro del lote según el contrato de Franshesco. Confirmar con el equipo antes de integrar. La validación pura permite probar los cuerpos sin montar React. La API deberá volver a validar permisos, pertenencia, cupo y atomicidad.
+- CI. Se amplía el flujo existente con Chromium instalado por Playwright en Ubuntu para evitar depender de Chrome del sistema. Localmente continúa Chrome. Aumentan descarga y tiempo de CI. Sin dependencias nuevas.
+- Persistencia. La solicitud limita el cambio al frontend y pruebas. Frente a migrar ahora se conserva SQLite. Para evaluar PostgreSQL en una rama coordinada, ejecutar los mismos contratos en bases efímeras, revisar tipos de ID y fechas, unicidad por capacitación y persona, concurrencia del último cupo y rollback del lote. Exigir paridad de respuestas y una reversión ensayada antes de cambiar el motor. Sin cambios de SQL ni ejecución en PostgreSQL.
+
+## 14/12/2026 · Decisiones posteriores a la auditoría de interfaces
+
+1. AD-66 y AD-72. Se retiró la importación productiva del prototipo controlado por parámetro. Para conservar el escenario original, tests/demo-entry.tsx lo monta mediante Vite en memoria solo dentro de Playwright. La prueba comprueba primero que el parámetro ya no lo muestra. El resto utiliza intercepción HTTP por página. Esta solución evita una bandera de demostración en el producto y conserva la regresión.
+2. AD-64 a AD-72. Se separaron reglas puras, tipos, vistas y transporte. La clase ApiError usa campos explícitos para que Node pueda importar el cliente TypeScript sin transformar propiedades de parámetros. Los servicios validan la respuesta antes de confirmar. La opción de confirmar de forma optimista podía presentar un alta que la API rechazó.
+3. AD-64 y AD-66. Las tablas usan paginación. Los selectores y nóminas consultan todas las páginas y cancelan consultas obsoletas al cambiar de contexto. Reduce el riesgo de omitir duplicados más allá de la primera página y evita mezclar áreas de distintas sedes. Para catálogos grandes conviene acordar búsqueda remota con el backend.
+4. AD-72. Se envían solo cambios. La corrección requiere que el ID retornado permanezca estable. La validación del cliente evita duplicados en el lote. La transacción y autorización pertenecen al backend. No se dividen automáticamente lotes mayores a 64 KiB porque varias solicitudes no garantizan atomicidad conjunta.
+5. AD-73. Se mantienen las modificaciones anteriores de ci.yml y playwright.config.ts separadas para revisión con Franshesco. No hubo cambios adicionales en esos archivos. No se alteró el servidor de pruebas. Se conservó la versión mínima de Node y se comprobó el incremento con una copia portátil 24.16.0.
+6. AD-74. Se conserva SQLite de prueba. Una migración posterior a PostgreSQL exige comparar en bases aisladas GET propios y ajenos, los tipos JSON de ID, fechas sin desfase, catálogos paginados, la unicidad de la inscripción, el último cupo concurrente, la identidad de una corrección y la reversión de un lote erróneo. Ninguna prueba unitaria nueva necesita SQL.
+
 ## ADR-S2-ADEL-01 — Continuar sobre main integrado sin sustituir aportes
 
 - Fecha: 13/12/2026, America/Lima; AD76 y siete subtareas del encargo actual.
@@ -328,6 +372,12 @@ Fecha de elaboración: 2026-11-12, America/Lima. Las decisiones de implementaci�
   No se ofrece down automático que borre datos nuevos. Detalle/diccionario/diagramas:
   docs/evidencias/sprint2/adel/ARQUITECTURA_Y_DATOS.md.
 
+## ADR-S2-DANIELA-01 — Validadores frontend puros y cobertura por capa
+
+Los formularios de instructores, capacitaciones, marcas, campañas y sesiones preparan datos para el contrato de Adel en módulos TypeScript independientes de React. Las pruebas usan `node:test` y el soporte de TypeScript de Node 24, sin transpilar la interfaz ni sumar dependencias. Los escenarios de Chrome cubren navegación, borradores, estados y permisos visibles. Las pruebas de API y PostgreSQL cubren autorización definitiva, persistencia e integridad.
+
+Reutilizar los validadores del servidor en el navegador introduciría dependencias de Zod y detalles de la API en el frontend. Se optó por mantener las comprobaciones de entrada local y contrastarlas con casos de borde del contrato. La [auditoría](AUDITORIA_FRONTEND_DANIELA_SPRINT2.md) registra las divergencias encontradas y los acuerdos pendientes, incluida la obligatoriedad de la especialidad.
+
 ## AD-76 — Render y Supabase, 18/12/2026
 
 El usuario eligió Render para publicar la aplicación. Se prepara un Web Service
@@ -380,6 +430,64 @@ Límites de ejecución real en [PRUEBAS.md](PRUEBAS.md). La topología de proxy 
 HTTPS públicos se comprueban al crear el servicio. El formulario existente
 permite rotar las claves de demostración y revoca sus sesiones. El propietario
 elige y cambia las claves compartidas antes de hacer público el servicio.
+
+## AD-73 · Integración de regresiones del Sprint 2 · 18/12/2026
+
+Se mantiene PostgreSQL 18.4 como motor de pruebas y de CI. SQLite y MariaDB corresponden a etapas anteriores. Para evitar escrituras en la base de trabajo o Supabase, [CI](../.github/workflows/ci.yml) crea un servicio efímero y [la fixture](../tests/database.js) genera esquemas independientes dentro de paz_sur_tests. El servidor de navegador usa esa misma estrategia y datos ficticios.
+
+Se descartó exigir Chrome del sistema en el runner. [Playwright](../playwright.config.ts) usa Chromium en CI o con PLAYWRIGHT_CHROMIUM=1 y Chrome local por defecto. Las capturas de regresión usan testInfo.outputPath para evitar colisiones. Se conserva el límite de 20 minutos y se ejecuta la compilación antes del navegador. Las simulaciones cubren comportamiento de interfaz y dejan pendiente la integración indicada en TRAZABILIDAD.md.
+## ADR-PG-2026-12-17 — PostgreSQL en Supabase y contrato de integración
+
+- Decisión explícita del usuario del17/12: sustituir MariaDB por PostgreSQL y
+  preparar Supabase. El equipo creará el correo Google y el proyecto; esta tarea
+  no crea cuentas externas ni inventa credenciales o un administrador de empresa.
+- Alternativas: mantener MariaDB (descartado por la nueva decisión), volver a
+  SQLite (no corresponde al objetivo), conectar React directamente a Data API
+  (exigiría cambiar autenticación y políticas), conservar Express y SQL PostgreSQL.
+- Se conserva el contrato frontend/API, auth con cookie HttpOnly y CSRF. El
+  backend usa pg8.23.1, async/await, un cliente por transacción y esquema privado.
+  DATABASE_URL tiene prioridad y las conexiones remotas exigen TLS verificado.
+- 001_schema/002_integrity de PostgreSQL reemplazan las migraciones activas.
+  DDL y checksum son transaccionales; bloqueo asesor evita migradores simultáneos.
+  Los triggers usan bloqueo del padre y READ COMMITTED; un escritor con snapshot
+  incompatible falla cerrado. Se preservan las reglas y responsabilidades de HU.
+- SQL permite identidad, FK, CHECK, índicesLOWER y RLS. El backend propietario
+  mantiene autorización por usuario; no se entregan credenciales al navegador.
+- db:admin crea solamente la primera cuenta administradora usando los campos de
+  src/Users.tsx. Reutiliza hashing, validación y auditoría; serializa inicializaciones
+  concurrentes. La cuenta del proveedor no otorga roles de la aplicación.
+- CI ahora prepara PostgreSQL efímero, pruebas/build y Playwright; no usa el
+  proyecto Supabase compartido ni sus secretos. Actions remoto no ejecutado aquí.
+- Pruebas locales reales:153 backend+build y14UI, salida0. Evidencia íntegra en
+  docs/evidencias/postgresql/. Revisión humana y conexión cloud pendientes.
+- SQLite solo puede ser fuente explícita de importación, con archivo intacto y
+  destino vacío. Las secuencias PostgreSQL se ajustan tras IDs importados. Los
+  archivos/evidencias de motores anteriores se conservan fechados como antecedentes.
+- Guías operativas y de documentación: SUPABASE_POSTGRESQL.md y
+  PRUEBAS_INTEGRACION_CONTINUA.md. No hay commits, push o merge nuevos.
+
+## 22/12/2026 · Integración de interfaz en dbe84ce (HU-06, 17, 20 y 21)
+
+Se conservan las vistas que ya utiliza App, sus permisos, validadores y filtros. Montar también PeoplePage para instructores o CommercialPage para catálogos duplicaría acciones y consultas. Sustituir las vistas completas perdería controles existentes, como la validación de especialidad y el bloqueo de asociaciones con capacitaciones cerradas.
+
+[Instructors](../src/Instructors.tsx) reutiliza Modal y añade búsqueda y errores accesibles. [Catalogs](../src/Catalogs.tsx) presenta errores por campo. [CatalogTrainings](../src/CatalogTrainings.tsx) separa selección y confirmación antes del PUT, tomando el flujo de Commercial. Esto añade un clic al flujo directo de asociación. La selección se descarta al buscar o paginar. Se mantienen los contratos de Express, las autorizaciones y el esquema PostgreSQL. La equivalencia de las etiquetas y el paso de confirmación quedan sujetos a revisión humana.
+
+## 22/12/2026 · AD-66, AD-68, AD-70, AD-72 y AD-74, integración de los menús
+
+Se conserva React → Express → PostgreSQL y el cliente request de misma procedencia. La opción de crear rutas de backend desde frontend queda fuera del alcance. Solicitar las rutas antiguas y esperar un 404 en cada navegación produciría errores evitables.
+
+- **Nómina.** [trainingDetail](../src/participationApi.ts) valida la capacitación, sus inscripciones y sus sesiones en una sola lectura. El detalle y los menús comparten alta, cambio de estado, control de la acción y lectura/escritura de marcas. Express sigue siendo responsable de cupos, autorización y transacciones. El permiso de escritura es trainings.manage. Consultar /participants requiere people.manage o users.manage. Un instructor solo registra en cursos propios.
+- **Asistencia.** [confirmedMarks](../src/participation.ts) coteja los cambios con la respuesta completa mediante enrollment_id y status. Los identificadores internos de asistencia no forman parte del JSON actual. El formato anterior con ID conserva las verificaciones de sesión, orden y continuidad. El límite de 64 KiB se aplica al envío. No se fabrican IDs.
+- **Privacidad.** La visibilidad de un curso no demuestra inscripción en cuentas con varios roles. [OwnPage](../src/ParticipationPages.tsx) utiliza el listado autorizado y comprueba participant_id contra la sesión en los detalles. No envía un ID para consultar a otra persona. [usePaged](../src/hooks.ts) admite una carga compuesta cancelable para conservar reintento y paginación. Esto cuesta una consulta de listado y hasta diez detalles por página. Los totales pertenecen a capacitaciones accesibles y puede haber páginas sin inscripciones propias. AD-69 permitiría una sola consulta paginada de inscripciones e historial completo. Se mantiene ownPath como contrato futuro probado, sin invocarlo desde la pantalla.
+- **AD-64.** No se habilita workers.manage artificialmente. La interfaz depende de AD-63. Los contratos y sus limitaciones están en [la auditoría](AUDITORIA_INTERFACES_SPRINT2.md). No hay dependencias nuevas, cambios de esquema ni servicios de negocio paralelos.
+
+
+## 22/12/2026 · Sprint 3 · AD-9, AD-10, AD-12, AD-18 y AD-46
+
+Se eligió la inscripción como referencia para evaluación y certificado. Un panel compartido de consulta bajo demanda mantiene la identidad seleccionada y evita pedir resultados para toda la página. Se descartaron dos módulos de documentos y un almacenamiento propio porque no existe API de archivos. El coste es una consulta adicional y la dependencia de un contrato agregado. La respuesta debe verificar inscripción, visibilidad por campo y autorización en servidor. En ausencia de API solo se muestra el error de consulta.
+
+Se reutiliza la agenda del servidor para Avisos. El límite de cinco actividades y la selección por fecha impiden garantizar cobertura completa o anticipación. Un temporizador en el navegador duplicaría la decisión del servidor y no garantizaría entrega. Se mantiene Observer y la bandeja. [Contratos por confirmar](CONTRATOS_API_BRENDA_SPRINT3.md).
+
 # Decisión del 22/12/2026 — Sprint 3 de Franshesco
 
 La solicitud actual autoriza completar backend de HU-09/10/12/18/26, sus

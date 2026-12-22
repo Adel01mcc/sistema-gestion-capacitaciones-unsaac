@@ -1,0 +1,24 @@
+sequenceDiagram
+  actor C as Coordinador
+  participant R as Rutas /api
+  participant S as training-service
+  participant P as training-repository
+  participant D as SQLite
+  C->>R: GET /instructors
+  R-->>C: Catálogo paginado permitido
+  C->>R: PUT /trainings/:id + instructor_id + CSRF
+  R->>R: Sesión y trainings.manage
+  R->>S: updateTraining(db,id,input,user,events)
+  S->>D: BEGIN IMMEDIATE
+  S->>P: Leer capacitación y elegibilidad
+  P->>D: Usuario activo con rol instructor
+  alt Capacitación editable e instructor elegible
+    S->>P: Guardar relación
+    S->>D: Auditoría y evento existente
+    S->>D: COMMIT
+    S-->>R: Capacitación persistida
+    R-->>C: 200 {data}
+  else Entrada o regla inválida
+    S->>D: ROLLBACK
+    R-->>C: 404 / 409 / 422
+  end
