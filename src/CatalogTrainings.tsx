@@ -23,6 +23,7 @@ function TrainingAssociation({ path, onSaved }: { path: string; onSaved: () => v
   const [draft, setDraft] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<TrainingSummary | null>(null);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState('');
   const query = new URLSearchParams({ search, page: String(page), pageSize: '10' });
@@ -42,7 +43,7 @@ function TrainingAssociation({ path, onSaved }: { path: string; onSaved: () => v
   }
 
   return <section className="panel" aria-label="Asociar capacitación">
-    <form className="filter-bar catalog-filter" onSubmit={event => { event.preventDefault(); setPage(1); setSearch(draft.trim()); }}>
+    <form className="filter-bar catalog-filter" onSubmit={event => { event.preventDefault(); setSelected(null); setPage(1); setSearch(draft.trim()); }}>
       <div className="search-input"><Icon name="search" /><input maxLength={160} aria-label="Buscar capacitación para asociar" placeholder="Título o código…" value={draft} onChange={event => setDraft(event.target.value)} /></div>
       <button className="button secondary" type="submit">Buscar</button>
     </form>
@@ -51,7 +52,14 @@ function TrainingAssociation({ path, onSaved }: { path: string; onSaved: () => v
       : data.length === 0 ? <EmptyState title="No hay capacitaciones para asociar" />
       : <><TrainingRows trainings={data} action={training => <button type="button" className="button secondary small"
         disabled={pending || trainingEditStatuses[training.status].length === 0}
-        onClick={() => associate(training.id)}>Asociar</button>} /><Pagination meta={meta} onPage={setPage} /></>}
+        aria-pressed={selected?.id === training.id}
+        onClick={() => setSelected(training)}>Asociar</button>} />
+        <Pagination meta={meta} onPage={next => { setSelected(null); setPage(next); }} /></>}
+    {selected && <div className="modal-actions">
+      <span>{selected.code} · {selected.title}</span>
+      <button type="button" className="button primary" disabled={pending}
+        onClick={() => associate(selected.id)}>Confirmar vínculo</button>
+    </div>}
   </section>;
 }
 

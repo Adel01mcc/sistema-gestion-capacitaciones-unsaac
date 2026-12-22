@@ -640,3 +640,28 @@ El primer ensayo focal falló al buscar/seleccionar por nombre completo. La bús
 La revisión técnica por IA corrigió botones de paginación que podían enviar el formulario y la opción de limpiar una marca sin endpoint de borrado. La inspección visual posterior revisa las capturas reales; no sustituye revisión humana. Las imágenes históricas `v1-escritorio.png` y `v1-movil.png` se restauraron byte a byte y las nuevas se guardaron en `evidencias/cierre-sprint2/`.
 
 Pendientes externos: conectar y verificar el proyecto Supabase creado por el equipo, crear el administrador real con datos privados, registrar un run remoto del SHA revisado y completar revisión humana/integración autorizada. [Entrega](CIERRE_SPRINT_2.md), [API](API_PARTICIPACION.md).
+
+## 22/12/2026 · Reproducción local de la ejecución #37
+
+Base local `dbe84ce` en `feature/brenda-mayhuire`. Windows, Node 24.12.0, PostgreSQL 18.4 y Chromium de Playwright. La referencia a Actions procede del reporte del equipo. No se consultó el log remoto.
+
+Se inicializó un clúster nuevo en loopback, puerto 55537, con autenticación SCRAM y base exclusiva `paz_sur_tests`. [La fixture](../tests/database.js) crea esquemas aleatorios por prueba o servidor E2E. Se usaron datos ficticios, sin Supabase ni base compartida. Para repetir, configurar las variables PG_TEST de una instancia dedicada según [la guía](SUPABASE_POSTGRESQL.md), definir `PLAYWRIGHT_CHROMIUM=1` y ejecutar `npm.cmd run check` seguido de `npm.cmd run test:ui`. Playwright sirve el contenido compilado en dist.
+
+**Antes.** `npm.cmd run build` correcto. `npm.cmd run test:ui` sobre la compilación inicial terminó con código 1, 32 aprobadas y 6 fallidas de 38. Las líneas corresponden al commit inicial.
+
+| Caso | Causa reproducida | Corrección y verificación |
+| --- | --- | --- |
+| participation-ui.spec.ts L21 | El campo de sesión aún no existía y su etiqueta era distinta. | Abrir Nueva sesión y completar Título de la sesión. Se conserva la recarga, el cupo y la asistencia por rol. |
+| sprint2-ui.spec.ts L53, HU-17 | El formulario estaba en línea y faltaba búsqueda. | Reutilizar Modal, incorporar búsqueda paginada y comprobar correo, edición, desactivación y rol por API. |
+| L86, HU-17 | Mismo bloqueo inicial. El error aparecía fuera del editor y el correo duplicado carecía de descripción y foco. | Mostrar el 503 en el diálogo y asociar el 409 al campo, conservando borrador y reintento real. |
+| L110, HU-06 | Dos montajes de ParticipantsPage producían dos botones de alta. | Un único montaje, sin elegir arbitrariamente una coincidencia. |
+| L134, HU-20 | Se esperaba Registrar marca en lugar de Nueva marca. Faltaba asociar el error de duplicado al nombre. | Comprobar la descripción accesible, la asociación confirmada y el histórico tras desactivar. |
+| L173, HU-21 | Se esperaba Registrar campaña en lugar de Nueva campaña. El período invertido solo generaba una alerta general. | Asociar el error a la fecha final y verificar campaña de un día, vínculo persistido y ancho móvil. |
+
+Se modificaron `src/App.tsx`, `src/Instructors.tsx`, `src/Catalogs.tsx`, `src/CatalogTrainings.tsx`, `tests/participation-ui.spec.ts`, `tests/sprint2-ui.spec.ts` y `tests/ui.spec.ts`. Se ajustaron los nombres exactos a la vista activa y se añadió la comprobación de selección antes de confirmar el vínculo en las dos suites. No se cambiaron permisos, servicios, SQL, tiempos de espera ni configuración de CI.
+
+**Verificaciones intermedias.** `npm.cmd run test` aprobó 242/242. La primera repetición de UI alcanzó 36/38. El selector de contraseña aún esperaba un asterisco en instructores. Se corrigió la etiqueta exacta y se completó la especialidad obligatoria, verificando su conservación. En una ejecución focal de sprint2-ui, 5/6 pasaron. El aviso de éxito coincidía con el estado de carga. Se exigieron el texto exacto y la visibilidad del aviso. La repetición focal con `npm.cmd run test:ui -- --config=.verification/focus37.ts sprint2-ui.spec.ts` pasó 6/6 en un segundo servidor temporal aislado. Este subconjunto incluye permisos y excluye el caso de asistencia.
+
+**Controles posteriores.** `npm.cmd run check` terminó con código 0, 242 aprobadas, cero omitidas, TypeScript y Vite correctos. Se verificó la compilación de las fuentes desde `docs/latex` con `pdflatex --disable-installer -interaction=nonstopmode -halt-on-error --output-directory=../../.verification/tex37 main.tex` (una pasada, salida 0). Las capturas generadas se guardaron localmente en `.verification/screens37` y se conservaron las históricas versionadas.
+
+**Resultado final.** `npm.cmd run test:ui` con la configuración del repositorio terminó con código 0, **38/38 aprobadas** frente a 32/38 inicialmente. `git diff --check` sin errores. Instancia PostgreSQL temporal detenida. Registro local en `.verification/before37.log`, `.verification/check37.log` y `.verification/final37.log`. Documentación actualizada en PRUEBAS, TRAZABILIDAD, DECISIONES_TECNICAS, el capítulo 08 de LaTeX y la bitácora. Verificación automatizada y revisión técnica local por IA. Sin revisión humana ni nueva ejecución remota.

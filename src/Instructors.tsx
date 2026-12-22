@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
-import { request, errorMessage } from './api';
+import { useRef, useState, type FormEvent } from 'react';
+import { ApiError, request, errorMessage } from './api';
 import {
   Field,
+  Modal,
   Notice,
   Loading,
   Pagination,
@@ -23,6 +24,9 @@ type InstructorListItem = Pick<User, 'id' | 'first_name' | 'last_name' | 'active
   & Partial<Pick<User, 'email'>>;
 
 export function InstructorsPage({ canViewEmail }: { canViewEmail: boolean }) {
+  const emailInput = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState('');
+  const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
   const [editingId, setEditingId] =
@@ -43,7 +47,7 @@ export function InstructorsPage({ canViewEmail }: { canViewEmail: boolean }) {
 
   const { data, meta, loading, error: listError, reload } =
     usePaged<InstructorListItem>(
-      `/instructors?page=${page}&pageSize=10`
+      `/instructors?page=${page}&pageSize=10&search=${encodeURIComponent(search)}`
     );
 
   function updateField<K extends keyof InstructorFormData>(
@@ -59,6 +63,13 @@ export function InstructorsPage({ canViewEmail }: { canViewEmail: boolean }) {
       ...previous,
       [field]: undefined,
     }));
+  }
+
+  function closeForm() {
+    if (saving) return;
+    setFormOpen(false);
+    setForm(emptyInstructorForm());
+    setError('');
   }
 
   function openNew() {
@@ -138,16 +149,27 @@ export function InstructorsPage({ canViewEmail }: { canViewEmail: boolean }) {
 
       setSuccess(
         editingId === null
-          ? 'Instructor registrado correctamente.'
+          ? 'El instructor se registró correctamente.'
           : 'Instructor actualizado correctamente.'
       );
 
+      if (editingId === null) {
+        setDraft('');
+        setSearch('');
+        setPage(1);
+      }
       setFormOpen(false);
       setForm(emptyInstructorForm());
       reload();
 
     } catch (failure) {
-      setError(errorMessage(failure));
+      const email = failure instanceof ApiError && failure.fields?.email;
+      if (email) {
+        setErrors({ email: Array.isArray(email) ? email.join(' ') : email });
+        emailInput.current?.focus();
+      } else {
+        setError(errorMessage(failure));
+      }
     } finally {
       setSaving(false);
     }
@@ -179,21 +201,15 @@ export function InstructorsPage({ canViewEmail }: { canViewEmail: boolean }) {
       </div>
 
       <Notice message={success} kind="success" />
-      <Notice message={error} />
+      {!formOpen && <Notice message={error} />}
       <Notice message={listError} />
 
       {formOpen && (
-        <section className="panel">
-          <div className="panel-topline">
-            <h2>
-              {editingId === null
-                ? 'Registrar instructor'
-                : 'Editar instructor'}
-            </h2>
-          </div>
-
+        <Modal title={editingId === null ? 'Registrar instructor' : 'Editar instructor'}
+          onClose={closeForm}>
           <form onSubmit={submit} noValidate>
             <div className="modal-body">
+              <Notice message={error} />
 
               <Field label="Nombres">
                 <input
@@ -224,6 +240,9 @@ export function InstructorsPage({ canViewEmail }: { canViewEmail: boolean }) {
               <Field label="Correo electrónico">
                 <input
                   type="email"
+                  ref={emailInput}
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? 'instructor-email-error' : undefined}
                   value={form.email}
                   onChange={event =>
                     updateField(
@@ -233,7 +252,7 @@ export function InstructorsPage({ canViewEmail }: { canViewEmail: boolean }) {
                   }
                 />
               </Field>
-              <Notice message={errors.email ?? ''} />
+              {errors.email && <div id="instructor-email-error" role="alert" className="notice error">{errors.email}</div>}
 
               <Field label="Documento">
                 <input
@@ -315,7 +334,7 @@ export function InstructorsPage({ canViewEmail }: { canViewEmail: boolean }) {
                 type="button"
                 className="button secondary"
                 disabled={saving}
-                onClick={() => setFormOpen(false)}
+                onClick={closeForm}
               >
                 Cancelar
               </button>
@@ -329,8 +348,18 @@ export function InstructorsPage({ canViewEmail }: { canViewEmail: boolean }) {
               </button>
             </div>
           </form>
-        </section>
+        </Modal>
       )}
+
+      <form className="filter-bar" onSubmit={event => {
+        event.preventDefault();
+        setPage(1);
+        setSearch(draft.trim());
+      }}>
+        <input aria-label="Buscar instructores por nombre o correo" maxLength={160}
+          value={draft} onChange={event => setDraft(event.target.value)} placeholder="Nombre o correo" />
+        <button className="button secondary">Buscar</button>
+      </form>
 
       <section className="panel">
         <div className="panel-topline">

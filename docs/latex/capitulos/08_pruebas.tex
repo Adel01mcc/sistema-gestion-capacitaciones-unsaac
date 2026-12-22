@@ -103,3 +103,18 @@ El fallo de AD-70 correspondia a una respuesta simulada que no incluia las sesio
 Los resultados representan una validacion automatizada local. Los escenarios simulados no sustituyen las pruebas reales de extremo a extremo. La revision humana y la ejecucion de GitHub Actions con PostgreSQL 18.4 permanecen pendientes.
 
 El registro detallado se encuentra en \path{docs/PRUEBAS.md}.
+
+\section{Regresión de interfaz del 22/12/2026}
+Sobre \texttt{dbe84ce}, Chromium reprodujo seis fallos en 38 casos.
+El directorio de participantes se montaba dos veces. Dos escenarios de
+instructores requerían un diálogo y los de marcas y campañas utilizaban
+otros nombres de acciones. El caso de asistencia intentaba editar una
+sesión antes de abrir el formulario.
+
+Se mantuvieron los validadores de las vistas activas y se integraron la
+búsqueda de instructores, los errores accesibles y la confirmación de
+vínculos. La prueba de reintento verifica además la especialidad del
+borrador. Véanse \path{src/Instructors.tsx}, \path{src/CatalogTrainings.tsx}
+y \path{tests/sprint2-ui.spec.ts}. En PostgreSQL 18.4 aislado pasaron
+las 242 pruebas de \texttt{npm run check} y la compilación. El detalle
+por escenario y las ejecuciones completas constan en \path{docs/PRUEBAS.md}.
