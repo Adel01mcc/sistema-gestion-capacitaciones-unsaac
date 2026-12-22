@@ -1,25 +1,26 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { errorMessage } from './api';
 import { EmptyState, Notice, Pagination, formatDate } from './components';
 import { usePaged } from './hooks';
-import { Feedback, Picker, useRows } from './ParticipationControls';
-import { enroll, readMarks, saveMarks, sessions } from './participationApi';
+import { EnrollmentAction, Feedback, Picker, useRows } from './ParticipationControls';
+import { changeEnrollment, enroll, ownEnrollments, readMarks, saveMarks, trainingDetail } from './participationApi';
 import type { Identity, Member, OwnEnrollment } from './participationTypes';
-import { enrollmentRows, listState, ownPath } from './trainingViews';
+import { enrollmentRows, listState, trainingsPath } from './trainingViews';
 import { TrainingDetails } from './Trainings';
-import type { Training } from './types';
+import type { Training, TrainingDetail, User } from './types';
 
-export function OwnPage() {
+export function OwnPage({ user }: { user: User }) {
   const [page, setPage] = useState(1);
   const [detail, setDetail] = useState(0);
-  const list = usePaged<OwnEnrollment>(ownPath(page));
+  const load = useCallback((path: string, signal: AbortSignal) => ownEnrollments(path, user.id, signal), [user.id]);
+  const list = usePaged<OwnEnrollment>(trainingsPath(page, '', '', '', ''), load);
   const state = listState(list.loading, list.error, list.data.length);
   return <>
     <div className="page-heading"><div><p className="eyebrow">MI FORMACIÓN</p><h1>Mis inscripciones</h1>
-      <p>Consulta la programación y el estado de cada inscripción.</p></div></div>
+      <p>Se muestran tus inscripciones en capacitaciones accesibles. El historial de cancelaciones puede estar incompleto.</p></div></div>
     <section className="panel">
       <Feedback query={list} />
-      {state === 'empty' && <EmptyState title="Todavía no tienes inscripciones" description="Tus actividades aparecerán aquí cuando se registre tu inscripción." />}
+      {state === 'empty' && <EmptyState title="Sin inscripciones en esta página" description="Consulta las demás páginas si están disponibles." />}
       {state === 'ready' && <div className="table-scroll"><table>
         <thead><tr><th>Capacitación</th><th>Programación</th><th>Instructor</th><th>Inscripción</th><th>Actividad</th><th>Detalle</th></tr></thead>
         <tbody>{enrollmentRows(list.data).map(({ id, training: t, label, canOpen }) => <tr key={id}>
@@ -35,41 +36,50 @@ export function OwnPage() {
   </>;
 }
 
-function Registration({ training, members, refresh, clear }: { training: Training; members: Member[]; refresh: () => void; clear: () => void }) {
-  const users = useRows<Identity>('/users?role=participante');
+function Registration({ training, canSelect, refresh, clear }: { training: TrainingDetail; canSelect: boolean; refresh: (message: string) => void; clear: () => void }) {
+  const members = training.enrollments;
+  const users = useRows<Identity>(canSelect ? '/participants' : '');
   const [person, setPerson] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const closed = ['cancelada', 'finalizada'].includes(training.status);
-  async function register() {
+  async function register(row?: Member) {
     if (busy || closed) return;
     clear();
     setBusy(true);
     setError('');
     try {
-      if (!users.data.some(u => u.active && u.id === person)) throw new Error('Selecciona un participante activo.');
-      await enroll(training, members, person);
-      refresh();
+      if (row) {
+        await changeEnrollment(row);
+      } else {
+        if (!users.data.some(u => u.active && u.id === person)) throw new Error('Selecciona un participante activo.');
+        await enroll(training, members, person);
+      }
+      refresh(row ? 'Inscripción actualizada.' : 'Inscripción confirmada por el servidor.');
     } catch (e) { setError(errorMessage(e)); }
     finally { setBusy(false); }
   }
   return <>
+    {!canSelect && <p>Necesitas permiso de gestión de personas para seleccionar participantes.</p>}
     <Feedback query={users} />
     <div className="participation-fields">
       <Picker label="Participante" value={person} rows={users.data.filter(u => u.active)} disabled={busy || closed}
         onChange={id => { clear(); setPerson(id); setError(''); }} name={p => p.first_name + ' ' + p.last_name + ' · #' + p.id} />
-      <button className="button primary" disabled={busy || closed || !users.data.length} onClick={register}>Inscribir participante</button>
+      <button className="button primary" disabled={busy || closed || !users.data.length || training.available_seats === 0} onClick={() => register()}>Inscribir participante</button>
       <span className="count-badge">{training.available_seats} cupos disponibles</span>
     </div>
     <Notice message={closed ? 'La capacitación está cerrada.' : error} />
     {members.length ? <div className="table-scroll"><table>
-      <thead><tr><th>Participante</th><th>Estado de inscripción</th></tr></thead>
-      <tbody>{members.map(m => <tr key={m.id}><td>{m.participant_name}</td><td>{m.status === 'inscrito' ? 'Inscrito' : 'Cancelado'}</td></tr>)}</tbody>
+      <thead><tr><th>Participante</th><th>Estado de inscripción</th><th>Acción</th></tr></thead>
+      <tbody>{members.map(m => <tr key={m.id}><td>{m.participant_name}</td><td>{m.status === 'inscrito' ? 'Inscrito' : 'Cancelado'}</td>
+        <td><EnrollmentAction active={m.status === 'inscrito'}
+          disabled={busy || closed || (m.status === 'cancelado' && !training.available_seats)}
+          onChange={() => register(m)} /></td></tr>)}</tbody>
     </table></div> : <EmptyState title="Sin inscripciones" description="Selecciona una persona para inscribirla." />}
   </>;
 }
 
-const loadSessions = (id: string, signal: AbortSignal) => sessions(Number(id), signal);
+const loadDetail = async (id: string, signal: AbortSignal) => [await trainingDetail(Number(id), signal)];
 const loadAttendance = (id: string, signal: AbortSignal) => readMarks(Number(id), signal);
 
 function Marks({ session, members, closed }: { session: number; members: Member[]; closed: boolean }) {
@@ -124,34 +134,34 @@ function Marks({ session, members, closed }: { session: number; members: Member[
   </>;
 }
 
-function AttendancePanel({ training, members }: { training: Training; members: Member[] }) {
-  const dates = useRows(String(training.id), loadSessions);
+function AttendancePanel({ training }: { training: TrainingDetail }) {
   const [session, setSession] = useState(0);
-  const active = members.filter(m => m.status === 'inscrito');
-  if (dates.loading || dates.error) return <Feedback query={dates} />;
-  if (!dates.data.length) return <EmptyState title="Sin sesiones" description="Aún no se han registrado sesiones para esta capacitación." />;
+  const active = training.enrollments.filter(m => m.status === 'inscrito');
+  if (!training.sessions.length) return <EmptyState title="Sin sesiones" description="Aún no se han registrado sesiones para esta capacitación." />;
   if (!active.length) return <EmptyState title="Sin participantes activos" description="Se necesita al menos una inscripción vigente." />;
   return <>
     <div className="participation-fields">
-      <Picker label="Sesión" value={session} rows={dates.data} name={s => formatDate(s.date) + ' · ' + s.title} onChange={setSession} />
+      <Picker label="Sesión" value={session} rows={training.sessions} name={s => formatDate(s.date) + ' · ' + s.title} onChange={setSession} />
     </div>
     {session > 0 && <Marks key={session} session={session} members={active} closed={['finalizada', 'cancelada'].includes(training.status)} />}
   </>;
 }
 
-function Roster({ training, attendance, refresh, clear }: { training: Training; attendance: boolean; refresh: () => void; clear: () => void }) {
-  const list = useRows<Member>('/trainings/' + training.id + '/enrollments');
+function Roster({ training, attendance, canSelect, refresh, clear }: { training: Training; canSelect: boolean; attendance: boolean; refresh: (message: string) => void; clear: () => void }) {
+  const list = useRows(String(training.id), loadDetail);
   if (list.loading || list.error) return <Feedback query={list} />;
-  const members = list.data.filter(m => m.training_id === training.id);
-  return attendance ? <AttendancePanel training={training} members={members} /> :
-    <Registration training={training} members={members} refresh={refresh} clear={clear} />;
+  const [detail] = list.data;
+  return attendance ? <AttendancePanel training={detail} /> :
+    <Registration training={detail} canSelect={canSelect} refresh={refresh} clear={clear} />;
 }
 
-export function ParticipationPage({ attendance }: { attendance: boolean }) {
+export function ParticipationPage({ attendance, user }: { attendance: boolean; user: User }) {
   const trainings = useRows<Training>('/trainings');
   const [id, setId] = useState(0);
   const [success, setSuccess] = useState('');
-  const training = trainings.data.find(t => t.id === id);
+  const available = attendance && !user.permissions.includes('trainings.manage')
+    ? trainings.data.filter(t => t.instructor_id === user.id) : trainings.data;
+  const training = available.find(t => t.id === id);
   return <>
     <div className="page-heading"><div><p className="eyebrow">GESTIÓN DE CAPACITACIONES</p>
       <h1>{attendance ? 'Asistencia' : 'Inscripciones'}</h1>
@@ -160,12 +170,12 @@ export function ParticipationPage({ attendance }: { attendance: boolean }) {
     <Notice message={success} kind="success" />
     <section className="panel">
       <Feedback query={trainings} />
-      {!trainings.loading && !trainings.error && (trainings.data.length ? <div className="participation-fields">
-        <Picker label="Capacitación" rows={trainings.data} value={id} name={t => t.code + ' · ' + t.title}
+      {!trainings.loading && !trainings.error && (available.length ? <div className="participation-fields">
+        <Picker label="Capacitación" rows={available} value={id} name={t => t.code + ' · ' + t.title}
           onChange={value => { setId(value); setSuccess(''); }} />
       </div> : <EmptyState title="Sin capacitaciones" description="No hay actividades disponibles para tu cuenta." />)}
-      {training && <Roster key={id} training={training} attendance={attendance} clear={() => setSuccess('')}
-        refresh={() => { setSuccess('Inscripción confirmada por el servidor.'); trainings.reload(); }} />}
+      {training && <Roster key={id} canSelect={user.permissions.some(p => p === 'people.manage' || p === 'users.manage')} training={training} attendance={attendance} clear={() => setSuccess('')}
+        refresh={message => { setSuccess(message); trainings.reload(); }} />}
     </section>
   </>;
 }

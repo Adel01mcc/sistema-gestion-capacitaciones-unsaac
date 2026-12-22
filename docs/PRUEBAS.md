@@ -665,3 +665,31 @@ Se modificaron `src/App.tsx`, `src/Instructors.tsx`, `src/Catalogs.tsx`, `src/Ca
 **Controles posteriores.** `npm.cmd run check` terminó con código 0, 242 aprobadas, cero omitidas, TypeScript y Vite correctos. Se verificó la compilación de las fuentes desde `docs/latex` con `pdflatex --disable-installer -interaction=nonstopmode -halt-on-error --output-directory=../../.verification/tex37 main.tex` (una pasada, salida 0). Las capturas generadas se guardaron localmente en `.verification/screens37` y se conservaron las históricas versionadas.
 
 **Resultado final.** `npm.cmd run test:ui` con la configuración del repositorio terminó con código 0, **38/38 aprobadas** frente a 32/38 inicialmente. `git diff --check` sin errores. Instancia PostgreSQL temporal detenida. Registro local en `.verification/before37.log`, `.verification/check37.log` y `.verification/final37.log`. Documentación actualizada en PRUEBAS, TRAZABILIDAD, DECISIONES_TECNICAS, el capítulo 08 de LaTeX y la bitácora. Verificación automatizada y revisión técnica local por IA. Sin revisión humana ni nueva ejecución remota.
+
+## 22/12/2026 · AD-74, menús de participación del Sprint 2
+
+Rama `feature/brenda-mayhuire`, árbol inicialmente limpio. Tras `git fetch origin`, `git merge --ff-only origin/integracion/pruebas-equipo` avanzó c3e9b9e a 75b63bf, sin diferencias de archivos ni commit nuevo. Se conservaron los cinco stashes. El antecedente de 242 pruebas Node y 38 de navegador corresponde al registro anterior. El diagnóstico de esta intervención se reprodujo con pruebas nuevas.
+
+### Entorno y reproducción
+
+Windows, Chromium Playwright y PostgreSQL 18.4 temporal en 127.0.0.1:55574, base exclusiva paz_sur_tests con datos ficticios y esquemas independientes de [tests/database.js](../tests/database.js). Sin acceso a Supabase. Instancia detenida al finalizar. Para repetir usar PG_TEST_* de una instancia aislada según [la guía](SUPABASE_POSTGRESQL.md), Node 24.16 y PLAYWRIGHT_CHROMIUM=1. Nunca utilizar credenciales de trabajo para estas pruebas. Playwright sirve dist. Compilar antes de verificar cada cambio de React.
+
+| Fase | Ejecución local | Resultado |
+| --- | --- | --- |
+| Instalación | `npm.cmd ci --prefer-offline --no-audit` | Código 0, 146 paquetes. npm.cmd informó EBADENGINE por el Node 24.12.0 de su instalación frente a >=24.16.0 <25. Se priorizó el binario local v24.16.0 en PATH para los comandos node. La segunda instalación también advirtió sobre el lanzador npm. |
+| RED cliente | `node --test tests/participationApi.test.js` | 12 aprobadas y 3 fallidas. Se rechazaba la respuesta compacta sin comprobar el cambio y una baja bloqueaba el alta posterior. |
+| RED real | `npm.cmd run build` y `npm.cmd run test:ui -- participation-ui.spec.ts -g "menú real"` | Compilación correcta. 0/3 antes de la corrección. Inscripciones y Asistencia solicitaban GET /trainings/:id/enrollments y Mis inscripciones GET /enrollments. Las tres rutas de lectura fallaban. |
+| GREEN | Mismos comandos focales | 15/15 de cliente. Dos iteraciones 2/3 en navegador por ambigüedad entre el estado y la opción Sin marca. Se comprobó la columna de marca registrada de la persona. 3/3 reales al repetir. |
+| REFACTOR | `node --test tests/participationApi.test.js tests/attendanceResponse.test.js` | 22/22 tras extraer la comprobación de respuesta completa, compartir acciones y mantener la validación del contrato con IDs. Se corrigieron dos errores de tipos de solo lectura y de estado antes de compilar. |
+| Frontend focal | `node --test tests/organization.test.js tests/participation-forms.test.js tests/trainingViews.test.js tests/attendanceResponse.test.js tests/participationApi.test.js` | 61/61 puras y con fetch simulado. Incluidas en Node. |
+| Regresión | `npm.cmd run check` | Código 0, 249/249 Node incluyendo HTTP y PostgreSQL, cero omitidas. TypeScript y Vite correctos. |
+| Navegador | `npm.cmd run test:ui` | Código 0, 42/42. Repetición 42/42 tras añadir aserciones de duplicado 409 y actualización de horario. |
+| Documentación | `pdflatex --disable-installer -interaction=nonstopmode -halt-on-error --output-directory=.verification/tex74 docs/latex/sprint2-brenda.tex` desde la raíz y `pdflatex --disable-installer -interaction=nonstopmode -halt-on-error --output-directory=../../.verification/tex74 main.tex` desde docs/latex | Una pasada por documento, ambas código 0, 14 y 94 páginas respectivamente. Se mantuvieron los PDF históricos. |
+
+**Resultado agregado.** 291 casos frente a 280 históricos. Se agregaron siete casos de cliente, tres escenarios Playwright reales y uno simulado. Los subconjuntos y repeticiones no se vuelven a sumar. La suite general incluye pruebas simuladas y de integración.
+
+### Evidencias y límites
+
+- [Pruebas reales de menú](../tests/participation-ui.spec.ts) sin interceptar las API. [AD-66](evidencias/sprint2/menus-20261222/AD-66.png) comprueba cupo, duplicado 409, cancelación y reactivación con el mismo ID. [AD-72](evidencias/sprint2/menus-20261222/AD-72.png) comprueba sin marca, presente, ausente y tardanza con lectura desde otra cuenta. [AD-70](evidencias/sprint2/menus-20261222/AD-70.png) comprueba horario actualizado de 11:00 a 12:30 tras recarga, detalle propio y 404 ajeno. Las capturas anteriores del equipo se preservaron.
+- [Escenarios controlados](../tests/participationScenarios.ts) ejercitan trabajadores, conflictos y lotes, estado cancelado, página vacía, paginación y reintento. El caso de instructor usa autenticación y detalle reales. [security.test.js](../tests/security.test.js) verifica que el instructor no recibe el detalle de un curso ajeno. Las respuestas sintéticas de cancelación no acreditan historial completo.
+- Registros locales ignorados en `.verification/` con nombres unitred74.log, red74.log, unitgreen74.log, green374.log, refactor74.log, unit74.log, check74.log y uifinal74.log. [Contratos y bloqueos](AUDITORIA_INTERFACES_SPRINT2.md), [trazabilidad](TRAZABILIDAD.md) y [matriz](MATRIZ_UNITARIAS_SPRINT2.md). Pendientes AD-63 y AD-69, revisión humana y CI del cambio. No se cerraron tareas en Jira.

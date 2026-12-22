@@ -253,5 +253,45 @@ Considero que la consulta del instructor tiene evidencia local de extremo a extr
 \item Ejecuciones y capturas en \path{docs/evidencias/sprint2/interfaces/}. Reproducción en \path{docs/PRUEBAS.md}.
 \item Node.js, \href{https://nodejs.org/en/download/archive/v24.16.0}{distribución 24.16.0 para Windows}. Código y pruebas disponibles en \path{src/} y \path{tests/}.
 \end{itemize}
+\clearpage
+\section{Actualización del 22/12/2026: AD-74}
+Los apartados anteriores conservan el estado histórico. La revisión
+\texttt{75b63bf} incorporó la integración del equipo. El trabajo siguiente
+permanece local y pendiente de revisión.
+
+\begin{itemize}
+\item AD-64 / HU-22 conserva los filtros por sede y área. El cambio de sede
+limpia el área. Las pruebas con respuestas simuladas no acreditan historial
+ni persistencia. Faltan las rutas y el permiso de AD-63.
+\item AD-66 / HU-06 y AD-72 / HU-08 obtienen sesiones y nómina del
+detalle autorizado. Se verificaron cupo, duplicado, baja, reactivación
+y corrección de presente a ausente y tardanza.
+\item AD-68 / HU-07 reutiliza el listado y el detalle existentes.
+Se verificó el alcance por cuenta. La equivalencia entre trabajador y
+cuenta de instructor requiere validación de negocio.
+\item AD-70 / HU-11 comprueba la identidad de sesión y permite consultar
+el horario vigente al recargar. El historial de bajas requiere AD-69.
+\end{itemize}
+
+\subsection{Pruebas y trazabilidad}
+En RED fallaron tres casos nuevos de cliente y tres recorridos de navegador.
+En GREEN pasaron los tres menús con PostgreSQL 18.4 y datos ficticios.
+En REFACTOR se compartieron operaciones entre menú y detalle y se
+separó la validación de marcas del transporte HTTP.
+La ejecución final aprobó 249 pruebas Node y 42 casos Playwright.
+Los 61 casos focales de frontend forman parte de las 249 pruebas.
+Los comandos y límites figuran en \path{docs/PRUEBAS.md} y los contratos
+pendientes en \path{docs/AUDITORIA_INTERFACES_SPRINT2.md}.
+
+\clearpage
+\section{Capturas de los menús reales}
+\noindent AD-66. Tras reactivar, la inscripción conserva su identidad y ocupa la plaza.
+\par\includegraphics[width=0.86\linewidth]{docs/evidencias/sprint2/menus-20261222/AD-66.png}
+\par\medskip
+\noindent AD-70. El participante consulta el horario actualizado.
+\par\includegraphics[width=0.86\linewidth]{docs/evidencias/sprint2/menus-20261222/AD-70.png}
+\clearpage
+\noindent AD-72. El instructor consulta la tardanza confirmada tras la corrección.
+\par\includegraphics[width=\linewidth]{docs/evidencias/sprint2/menus-20261222/AD-72.png}
 \end{document}
 

@@ -44,3 +44,11 @@ export function Picker<T extends { id: number }>({ label, value, rows, onChange,
     </select>
   </label>;
 }
+
+export function EnrollmentAction({ active, disabled, onChange }: {
+  active: boolean; disabled: boolean; onChange: () => void;
+}) {
+  return <button type="button" className="button secondary small" disabled={disabled} onClick={onChange}>
+    {active ? 'Cancelar inscripción' : 'Reactivar inscripción'}
+  </button>;
+}

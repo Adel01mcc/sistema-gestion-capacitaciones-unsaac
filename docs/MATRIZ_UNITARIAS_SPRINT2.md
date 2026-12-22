@@ -83,3 +83,19 @@ El número corresponde al orden de [unit.txt](evidencias/sprint2/interfaces/unit
 | 54 | AD-70 | enrollmentRows | curso 11 frente a 12 | sin detalle | equal | Aprobada |
 | 55 | AD-70 | enrollmentRows | sin inscripciones | lista vacía | deepEqual | Aprobada |
 | 56 | AD-70 | ownPath | página 2 | 20 filas sin participant_id | equal | Aprobada |
+
+## AD-74 · Ampliación del 22/12/2026
+
+Los números históricos anteriores identifican otra revisión. Actualmente las pruebas de formulario se ubican en [participation-forms.test.js](../tests/participation-forms.test.js). [participation.test.js](../tests/participation.test.js) ejercita integración y persistencia.
+
+| Caso añadido en [participationApi.test.js](../tests/participationApi.test.js) | Entrada y aserción | Evidencia |
+| --- | --- | --- |
+| AD-72 confirmación del cambio | Respuesta compacta con otra fila. Solo se confirma la marca enviada. | RED → GREEN |
+| AD-72 respuesta contradictoria | Se envía tardanza y se recibe ausente. Se exige rechazo explícito del lote. | RED → GREEN |
+| AD-66 reactivación | Inscripción cancelada, identidad existente y plaza libre. Se envía un POST. | RED → GREEN |
+| AD-66/72 curso incorrecto | El detalle contiene una sesión ajena. Debe rechazarse. | Regresión |
+| AD-66 identidad incorrecta | El PATCH devuelve otra persona. No confirmar. | Regresión |
+| AD-70 permisos mixtos | Dos personas en el detalle, solo una propia. Conservar metadatos y no enviar participant_id. | Regresión |
+| AD-70 sin registros | Lista vacía. No consultar detalles. | Regresión |
+
+Estos siete casos sustituyen fetch localmente. Las comprobaciones de PostgreSQL y navegador se contabilizan por separado. El subconjunto de cinco archivos de frontend pasó 61/61 en Node 24.16.0, incluidas pruebas puras y con transporte simulado. Los casos AD-64 existentes verifican alta, filtros, sede, área activa y ausencia de identidad y roles en PUT. No demuestran persistencia. Comandos en [Pruebas](PRUEBAS.md).

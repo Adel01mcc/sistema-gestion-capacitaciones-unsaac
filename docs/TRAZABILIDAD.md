@@ -273,3 +273,18 @@ Resultados ejecutados: 167 backend y build, 21 interfaz, cero fallos y salida ce
 | HU-20/21 | [Catalogs](../src/Catalogs.tsx) y [CatalogTrainings](../src/CatalogTrainings.tsx) cubren duplicados, fechas, confirmación y persistencia con ambas suites. |
 
 Detalle en [Pruebas](PRUEBAS.md). Pendientes revisión humana e integración remota.
+
+## AD-74 · Sprint 2 de Brenda, verificación del 22/12/2026
+
+Punto de partida `75b63bf`. Cambios locales sin commit. Se contrastaron AD-7, AD-11, AD-42 y tareas del Sprint 2 en Jira en modo lectura.
+
+| Jira / HU | Criterio comprobado y fuente | Prueba y evidencia | Estado |
+| --- | --- | --- | --- |
+| AD-64 / HU-22 | [WorkersPage](../src/WorkersPage.tsx) y [organization](../src/organization.ts) conservan identidad, filtran y reinician área al cambiar sede. | organization.test.js y participationScenarios.ts con contrato simulado | Bloqueada por AD-63. Historial sin verificar. |
+| AD-66 / HU-06 | [Inscripciones](../src/ParticipationPages.tsx) y [detalle](../src/TrainingParticipation.tsx) utilizan /participants, detalle, POST y PATCH. Cupo, 409 y reactivación sin duplicar ID. | [Menú real](evidencias/sprint2/menus-20261222/AD-66.png), participation-ui.spec.ts y participation.test.js | Verificada localmente. |
+| AD-68 / HU-07 | [Trainings](../src/Trainings.tsx) lista y abre solo cursos autorizados por Express para instructor o participante sin permisos globales. | security.test.js, participation.test.js y participationScenarios.ts. Error y reintento simulados en ui.spec.ts. | Reutilizada. Pendiente confirmar equivalencia trabajador/cuenta de AD-7. |
+| AD-70 / HU-11 | [OwnPage](../src/ParticipationPages.tsx) filtra por sesión, muestra título, fecha, horario actualizado y estado. | [Menú real](evidencias/sprint2/menus-20261222/AD-70.png). 404 ajeno real. Cancelada, paginación y reintento simulados. | Parcial por AD-69. |
+| AD-72 / HU-08 | [Cliente](../src/participationApi.ts) y [validación](../src/participation.ts) usan detalle y GET/PUT de asistencia. Se verifican las tres marcas y correcciones. | [Menú real](evidencias/sprint2/menus-20261222/AD-72.png), participation-ui.spec.ts, participation.test.js y lote simulado. | Verificada localmente. |
+| AD-74 | Auditoría, decisiones, pruebas, matriz, fuentes LaTeX y capturas enlazadas. | [Informe de pruebas](PRUEBAS.md) y [contratos pendientes](AUDITORIA_INTERFACES_SPRINT2.md) | Para revisión humana. |
+
+Las comprobaciones locales no acreditan revisión de un compañero, integración de estos cambios, aceptación de negocio ni ejecución remota de CI.

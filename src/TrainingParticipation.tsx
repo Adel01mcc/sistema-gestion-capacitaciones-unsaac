@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import { errorMessage, request } from './api';
+import { errorMessage } from './api';
 import { Field, formatDate, Loading, Notice, Pagination } from './components';
+import { changeEnrollment, enroll, readMarks, saveMarks } from './participationApi';
+import { EnrollmentAction } from './ParticipationControls';
 import { usePaged } from './hooks';
-import type { AttendanceRecord, AttendanceStatus, TrainingDetail, User } from './types';
+import type { AttendanceStatus, TrainingDetail, User } from './types';
 
 export function TrainingParticipation({ training, user, onReload }: { training: TrainingDetail; user: User; onReload: () => Promise<void> }) {
   const canManage = user.permissions.includes('trainings.manage');
+  const canSelect = user.permissions.some(p => p === 'people.manage' || p === 'users.manage');
   const canAttend = canManage || (user.permissions.includes('teaching.manage') && training.instructor_id === user.id);
   const canReadAttendance = canAttend || (user.permissions.includes('learning.view') && training.enrollments.some(row => row.participant_id === user.id));
   const closed = ['finalizada', 'cancelada'].includes(training.status);
@@ -22,8 +25,8 @@ export function TrainingParticipation({ training, user, onReload }: { training: 
     if (!sessionId) return;
     let active = true;
     setLoading(true); setAttendanceError(''); setAttendance({});
-    request<{ data: AttendanceRecord[] }>(`/sessions/${sessionId}/attendance`)
-      .then(({ data }) => { if (active) setAttendance(Object.fromEntries(data.map(row => [row.enrollment_id, row.status]))); })
+    readMarks(Number(sessionId))
+      .then(data => { if (active) setAttendance(Object.fromEntries(data.map(row => [row.enrollment_id, row.status as AttendanceStatus]))); })
       .catch(failure => { if (active) setAttendanceError(errorMessage(failure)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -42,8 +45,10 @@ export function TrainingParticipation({ training, user, onReload }: { training: 
       <h3>Inscripciones</h3>
       <p className="muted">{training.enrolled_count} inscritos · {training.available_seats} cupos disponibles de {training.capacity}</p>
       {closed && <p className="muted">La capacitación está cerrada para cambios académicos.</p>}
-      {canManage && !closed && <EnrollmentForm disabled={pending || training.available_seats === 0} onEnroll={(id) => mutate(() => request(`/trainings/${training.id}/enrollments`, { method: 'POST', body: JSON.stringify({ participant_id: id }) }), 'Inscripción registrada.')} />}
-      {training.enrollments.length === 0 ? <p className="muted">No hay inscripciones registradas.</p> : <ul className="participation-list">{training.enrollments.map(row => <li key={row.id}><span>{row.participant_name} <small>· {row.status === 'inscrito' ? 'Inscrito' : 'Cancelado'}</small></span>{canManage && !closed && <button className="button secondary small" disabled={pending || (row.status === 'cancelado' && training.available_seats === 0)} onClick={() => mutate(() => request(`/enrollments/${row.id}`, { method: 'PATCH', body: JSON.stringify({ status: row.status === 'inscrito' ? 'cancelado' : 'inscrito' }) }), 'Inscripción actualizada.')}>{row.status === 'inscrito' ? 'Cancelar inscripción' : 'Reactivar inscripción'}</button>}</li>)}</ul>}
+      {canManage && canSelect && !closed && <EnrollmentForm disabled={pending || training.available_seats === 0} onEnroll={(id) => mutate(() => enroll(training, training.enrollments, id), 'Inscripción registrada.')} />}
+      {training.enrollments.length === 0 ? <p className="muted">No hay inscripciones registradas.</p> : <ul className="participation-list">{training.enrollments.map(row => <li key={row.id}><span>{row.participant_name} <small>· {row.status === 'inscrito' ? 'Inscrito' : 'Cancelado'}</small></span>{canManage && !closed && <EnrollmentAction active={row.status === 'inscrito'}
+        disabled={pending || (row.status === 'cancelado' && training.available_seats === 0)}
+        onChange={() => mutate(() => changeEnrollment(row), 'Inscripción actualizada.')} />}</li>)}</ul>}
     </section>
     <section aria-label="Sesiones y asistencia">
       <h3>Sesiones y asistencia</h3>
@@ -51,8 +56,7 @@ export function TrainingParticipation({ training, user, onReload }: { training: 
         <Field label="Sesión para consultar asistencia"><select aria-label="Sesión para consultar asistencia" disabled={pending} value={sessionId} onChange={event => { setSessionId(event.target.value); setAttendancePage(1); setSuccess(''); }}><option value="">Seleccione una sesión</option>{training.sessions.map(row => <option key={row.id} value={row.id}>{formatDate(row.date)} · {row.title} ({row.start_time}–{row.end_time})</option>)}</select></Field>
         {sessionId && <><Notice message={attendanceError} />{attendanceError && <button className="button secondary small" onClick={() => setAttempt(value => value + 1)}>Reintentar asistencia</button>}{loading ? <Loading /> : !attendanceError && <form onSubmit={event => {
           event.preventDefault();
-          const records = visibleEnrollments.flatMap(row => attendance[row.id] ? [{ enrollment_id: row.id, status: attendance[row.id] }] : []);
-          void mutate(() => request(`/sessions/${sessionId}/attendance`, { method: 'PUT', body: JSON.stringify({ records }) }), 'Asistencia guardada.');
+          void mutate(() => saveMarks(Number(sessionId), [], visibleEnrollments, attendance), 'Asistencia guardada.');
         }}><p className="muted">Sin registrar no equivale a ausente. Se guardan las marcas de esta página al confirmar.</p>
           <div className="table-scroll"><table><thead><tr><th>Participante</th><th>Asistencia</th></tr></thead><tbody>{visibleEnrollments.map(row => <tr key={row.id}><td>{row.participant_name}</td><td>{canAttend && !closed ? <select disabled={pending} aria-label={`Asistencia de ${row.participant_name}`} value={attendance[row.id] ?? ''} onChange={event => setAttendance(value => ({ ...value, [row.id]: event.target.value as AttendanceStatus | '' }))}><option value="" disabled>Sin registrar</option><option value="presente">Presente</option><option value="ausente">Ausente</option><option value="tardanza">Tardanza</option></select> : <span>{({ presente: 'Presente', ausente: 'Ausente', tardanza: 'Tardanza' } as Record<string, string>)[attendance[row.id] ?? ''] ?? 'Sin registrar'}</span>}</td></tr>)}</tbody></table></div>
           {canAttend && !closed && <button className="button primary small" disabled={pending || !visibleEnrollments.some(row => attendance[row.id])}>Guardar asistencia</button>}
