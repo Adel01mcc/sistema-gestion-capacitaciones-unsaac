@@ -213,7 +213,7 @@ Se añadieron controles de interfaz, verificación de despliegue de solo lectura
 y ajustes de CI con evidencia ante fallos. La entrega y los pasos manuales se
 documentan en \path{docs/franshesco/SPRINT_3_ENTREGA.md}; los resultados reales y
 los reintentos se registran en \path{docs/PRUEBAS.md}. Se conservó la guía no
-rastreada del Sprint 2. No se creó un commit ni se publicó la rama en esta tarea.
+rastreada del Sprint 2. En esta primera fase se trabajó en local.
 La implementación fue asistida por Codex; revisión humana, reglas de negocio y
 ejecuciones remotas permanecen pendientes. No se afirma compilación de este
 informe LaTeX, cuyas fuentes se conservaron para compilar en un entorno preparado.
@@ -225,4 +225,14 @@ inscribir al participante y desaparece al cancelar. Pasaron 255 pruebas de
 Node y 46 de interfaz del equipo, además del caso de enero en Chromium.
 La revisión detectó dos definiciones de asistencia y diferencias en la API
 de resultados. Se documentaron en \path{docs/franshesco/REVISION_RAMAS_2026-12-22.md}.
-La fusión y el despliegue siguen pendientes.
+La revisión precedió a la integración de las ramas.
+
+\section{22 de diciembre de 2026. Integración en dev/franshesco}
+Se guardó el avance del Sprint 3 en \texttt{e02f9a4}. El commit
+\texttt{8601775} incorpora \texttt{f22b18e}, conserva la migración de
+asistencia del equipo e incorpora \path{004_sprint3.sql}. Se verificó el
+recorrido de coordinación, instructor y participante con cuentas ficticias.
+Pasaron 267 pruebas de Node y 47 de Chromium. Se repitió la interfaz en una
+instalación limpia. Los ajustes de migración y del reintento de consulta se
+documentan en \path{docs/PRUEBAS.md}. La rama de destino del PR es
+\path{integracion/pruebas-equipo}.

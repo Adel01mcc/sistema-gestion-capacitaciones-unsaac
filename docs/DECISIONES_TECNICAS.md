@@ -496,7 +496,7 @@ inscripción y asistencia que no existían en esta rama, y controles de interfaz
 para demostrar el flujo sin editar manualmente la base. Se conserva el trabajo
 previo y el documento no rastreado del Sprint 2.
 
-Se elige migración aditiva 003 sobre PostgreSQL, validación Zod, servicios
+Se elige migración aditiva 004 sobre PostgreSQL, validación Zod, servicios
 transaccionales y SQL parametrizado. Alterar 001/002 impediría migrar bases
 existentes con checksums; duplicar rutas de compañeros o cambiar de motor no
 resuelve el incremento. Se conserva la política vigente de estados terminales.
@@ -520,5 +520,23 @@ No se incorpora un proveedor de mensajería ni un nuevo servicio de pago.
 La bandeja y anticipación son supuestos a validar. Render Free suspende procesos
 inactivos; no se promete ejecución durante suspensión. Se conserva el CD de
 Render con `checksPass`, y CI usa base efímera sin secretos de Supabase.
-Publicar la rama y comprobar Actions/Render corresponde al procedimiento de
-[entrega](franshesco/SPRINT_3_ENTREGA.md), no a una publicación afirmada en esta sesión.
+La [guía de entrega](franshesco/SPRINT_3_ENTREGA.md) explica la verificación por commit.
+
+## Integración con la rama del equipo · 22/12/2026
+
+En `dev/franshesco` se incorporó `f22b18e` después de guardar el avance local.
+La definición de asistencia del equipo conserva las reglas de integridad de
+003. Se descartó la segunda definición de la tabla después de reproducir
+el error 42P07. Se usan las mismas rutas para inscripción y asistencia en todos
+los menús. Al inscribir o reactivar, el evento de aviso se guarda dentro de
+la transacción y se despacha una vez confirmada.
+
+El panel de Brenda requiere un resultado por inscripción. Se conserva su
+contrato y se reserva la escritura de evaluaciones al instructor asignado.
+Gestión emite y quien participa solo accede a sus propios resultados.
+Como supuesto para revisión, certificado y constancia de aprobación tienen
+idénticos requisitos y son mutuamente excluyentes por inscripción. Así se
+evita usar una constancia para eludir la nota o la asistencia mínima.
+La vista paginada de resultados se conserva para consultar el historial.
+La integración se dirige a `integracion/pruebas-equipo` y mantiene el servicio de
+Render en `dev/franshesco`.

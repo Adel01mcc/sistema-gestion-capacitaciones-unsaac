@@ -1,6 +1,9 @@
 # Contrato de implementación
 
-## Ampliación vigente — 19/12/2026
+La [API del Sprint 3](API.md) y el apartado final de este documento describen
+las ampliaciones de evaluaciones, certificados y avisos incorporadas el 22/12/2026.
+
+## Sprint 2 · 19/12/2026
 
 La solicitud de completar los pendientes del Sprint 2 autoriza las pantallas e integración de participación. La migración `003_attendance.sql` añade asistencia a las 16 tablas previas, alcanzando 17 tablas de aplicación.
 
@@ -113,7 +116,7 @@ Finalizadas/canceladas no admiten nuevas inscripciones ni cambios académicos. C
 
 ## Incremento Sprint 3 — 22/12/2026
 
-`003_sprint3.sql` añade attendance, evaluations y certificates (19 tablas de
+`003_attendance.sql` añade attendance y `004_sprint3.sql` añade evaluations y certificates (19 tablas de
 aplicación), `trainings.certification_enabled` booleano con valor inicial true y
 clave de deduplicación en eventos. Se conservan las migraciones 001/002.
 La frase de tablas pendientes del apartado anterior es el estado histórico
@@ -124,17 +127,18 @@ Ampliaciones: GET `/enrollments` paginado por alcance; GET
 `/trainings/:id/enrollments` paginado para gestores/instructor asignado;
 GET `/enrollments/:id/results`; GET `/sessions/:id/attendance`;
 GET `/history` devuelve `{data,meta}` paginado, con `participant_id` ajeno
-reservado a `history.view`. El detalle de capacitación incluye las primeras
-100 inscripciones autorizadas y `enrollment_meta`; el listado de inscripciones
-permite obtener las páginas restantes. El participante obtiene solo la propia.
+reservado a `history.view`. El detalle de capacitación entrega la nómina de participación al instructor
+asignado y a gestión. El participante obtiene solo su inscripción. Las notas y
+los documentos se consultan en la API de resultados, con el contrato de
+[Result](../src/results.ts) descrito en [API.md](API.md).
 
 Asistencia sin marcas y evaluación ausente se representan por null, no cero.
-Los resultados incluyen `session_count`, `attendance_recorded`, lista de
+Los listados paginados incluyen `session_count`, `attendance_recorded`, lista de
 marcas y porcentaje sobre todas las sesiones. Los resultados se publican al
 registrarse. La asistencia permite lotes de hasta 500 marcas sin IDs repetidos.
 
 POST `/enrollments/:id/certificate` devuelve 201 al emitir o 200 para una emisión
-ya existente; la unicidad y el bloqueo del padre protegen la concurrencia.
+vigente del mismo tipo. Una inscripción admite un documento, certificado o constancia. Ambos exigen aprobación. La unicidad y el bloqueo del padre protegen la concurrencia.
 El PDF y el snapshot se persisten en PostgreSQL; solo titular con `learning.view`
 o gestor de certificados descarga una emisión vigente. Las capacitaciones sin
 certificación rechazan la emisión. No hay endpoint nuevo de anulación.

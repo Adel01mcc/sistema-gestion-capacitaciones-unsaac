@@ -1,5 +1,7 @@
 # Qué rama permite ver la capacitación del 1 de enero de 2027
 
+> **Registro previo a la integración.** Los problemas identificados se resolvieron en `8601775`. Consulta la [guía del Sprint 3](SPRINT_3_ENTREGA.md) para el estado integrado.
+
 Revisión técnica del 22 de diciembre de 2026 · HU-06, HU-11 y dependencias del Sprint 3
 
 **La base recomendada para integrar es `origin/integracion/pruebas-equipo` en

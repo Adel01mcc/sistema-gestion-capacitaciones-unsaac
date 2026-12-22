@@ -7,15 +7,15 @@ el backend de HU-09, HU-10, HU-12, HU-18 y HU-26, además de CI/CD. La inspecci�
 encontró avisos internos, sesiones y control de cupos, pero no las APIs de
 inscripción, asistencia, evaluaciones o certificados. Se incorporaron las
 dependencias necesarias y controles de interfaz para demostrar el recorrido.
-El despliegue anterior en Render fue informado por el usuario; no equivale a
-publicar este incremento. No se realizaron commits, push ni nuevas publicaciones.
+La revisión posterior de las ramas permitió integrar la participación
+de \texttt{f22b18e} y conectar los paneles académicos en \texttt{8601775}.
 
 \section{Persistencia y autorización}
-La migración aditiva \path{server/migrations/postgresql/003_sprint3.sql} conserva
-001/002 y añade asistencia, evaluaciones, certificados, certificación opcional
-y claves de deduplicación para recordatorios. Las nuevas tablas habilitan RLS
-y no conceden acceso a clientes públicos. Las claves compuestas impiden asociar
-una marca con una sesión de otra capacitación.
+Se conserva \path{server/migrations/postgresql/003_attendance.sql}.
+La migración aditiva \path{server/migrations/postgresql/004_sprint3.sql}
+añade evaluaciones, certificados, certificación opcional y deduplicación
+de recordatorios. Las nuevas tablas habilitan RLS. Los disparadores de
+asistencia comprueban que inscripción y sesión correspondan a la misma actividad.
 
 Las entradas se validan con Zod. Las rutas delegan a servicios y repositorios
 con SQL parametrizado. Las escrituras bloquean la capacitación y comparten una
@@ -59,15 +59,16 @@ resultados fallidos iniciales y reintentos. Los ensayos usan PostgreSQL local
 aislado y datos ficticios; no se ejecutan pruebas sobre Supabase productivo.
 El PDF se revisa por extracción de texto y renderizado, con nombres largos y
 tildes. La demostración y las acciones manuales están en
-\path{docs/franshesco/SPRINT_3_ENTREGA.md}. La revisión humana, la validación de
-reglas y la publicación remota de este incremento permanecen pendientes.
+\path{docs/franshesco/SPRINT_3_ENTREGA.md}. La revisión humana y la validación de las reglas quedan pendientes.
+La publicación se contrasta con el identificador del commit en Actions y Render.
 
 \section{Compatibilidad con la rama del equipo}
 En \texttt{f22b18e} el equipo ya incorpora inscripciones y la migración
-\path{server/migrations/postgresql/003_attendance.sql}. El ensayo con ambas
-migraciones produjo el error de tabla duplicada \texttt{42P07}. Se propone
-reutilizar la asistencia del equipo y separar las ampliaciones del Sprint 3
-en una migración posterior. También queda pendiente unificar la representación
-de la nota y la estructura de los resultados que consume la interfaz.
-El informe \path{docs/franshesco/REVISION_RAMAS_2026-12-22.md} detalla la
-prueba de visibilidad del participante y los cambios que requieren integración.
+\path{server/migrations/postgresql/003_attendance.sql}. El ensayo inicial con ambas definiciones de asistencia reprodujo el error
+\texttt{42P07}. Se retiró la definición duplicada y se comprobó la actualización
+con una marca histórica. La nota decimal se conserva como número y se devuelve
+como texto en el resultado individual. Para la constancia de aprobación se
+aplican los mismos requisitos que para el certificado, supuesto pendiente de
+validación por el equipo. La prueba de interfaz comprueba la inscripción del
+primero de enero, la nota del instructor, la emisión y la igualdad del PDF
+descargado por coordinación y por su titular.

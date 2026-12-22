@@ -305,17 +305,16 @@ Las comprobaciones locales no acreditan revisión de un compañero, integración
 # Ampliación de trazabilidad Sprint 3 — 22/12/2026
 
 Esta tabla actualiza el estado técnico de las historias indicadas; los registros
-anteriores conservan su fecha. Implementación local, pendiente de revisión humana,
-validación de supuestos y publicación/integración remotas comprobadas.
+anteriores conservan su fecha. Integrado en `dev/franshesco` con el trabajo del equipo en `f22b18e`. La revisión humana y la validación de supuestos siguen pendientes.
 
 | HU / tarea | Código vigente | Verificación |
 |---|---|---|
 | HU-09 | `learning-service.js::evaluate`, `learning-validation.js`, tabla evaluations | `tests/sprint3-learning.test.js`, caso HU-09/12 y autorización |
 | HU-10 | `learning-service.js::issueCertificate`, `certificate-pdf.js`, tabla certificates | umbrales, simultaneidad, unicidad, PDF y datos históricos |
-| HU-12 | `learning-service.js::list/result/history`, `learning-policy.js`, `src/Learning.tsx` | privacidad, pendientes/ceros, paginación y recorrido UI |
+| HU-12 | `learning-service.js::list/result/history`, `learning-policy.js`, `src/Learning.tsx` y `src/ResultPanel.tsx` | privacidad, pendientes/ceros, paginación y recorrido UI |
 | HU-18 | `learning-service.js::download`, `routes/learning.js` | titular/ajeno/anulado, bytes estables, descarga real de navegador |
 | HU-26 | `reminder-service.js`, eventos, notificaciones, `server/index.js` | 24 h, destinatarios, reintentos, reprogramación y cancelación |
-| Dependencias HU-06/08 | `learning-service.js::enroll/changeEnrollment/recordAttendance` | cupos, lote atómico, estados y permisos |
-| CI/CD | `.github/workflows/ci.yml`, `render.yaml`, `scripts/verify-deployment.mjs` | pruebas/build locales; Actions y nuevo despliegue pendientes de publicar |
+| Dependencias HU-06/08 | `enrollment-service.js`, `attendance-service.js` y `participation.js` | cupos, lote atómico, estados y permisos |
+| CI/CD | `.github/workflows/ci.yml`, `render.yaml`, `scripts/verify-deployment.mjs` | pruebas y compilación en PostgreSQL aislado, verificaciones remotas por commit |
 
 Contrato detallado y comprobaciones manuales: [entrega Sprint 3](franshesco/SPRINT_3_ENTREGA.md).

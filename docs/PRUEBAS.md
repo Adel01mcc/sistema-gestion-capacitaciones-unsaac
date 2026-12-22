@@ -804,3 +804,38 @@ La instancia de prueba se detuvo al finalizar. Los scripts auxiliares, la prueba
 de enero y los registros solo están en la carpeta local de verificación. En Render
 se consultaron únicamente health, HTML y JavaScript públicos. Los resultados de
 `f22b18e` corresponden al equipo antes de integrar el trabajo local del Sprint 3.
+
+## Verificación del Sprint 3 integrado · 22/12/2026
+
+Se probó `8601775` en `dev/franshesco`, con `f22b18e` como segundo padre.
+Las pruebas usaron PostgreSQL 18.4 local en el puerto 55433, con esquemas
+temporales y cuentas ficticias.
+
+| Ejecución | Resultado final |
+|---|---|
+| `npm.cmd run check` | Pasaron 267 pruebas de Node, sin omisiones, y la compilación TypeScript/Vite. |
+| `npm.cmd run test:ui` con Chromium | Pasaron los 47 casos, incluido el recorrido de tres roles sin interceptar la API. |
+| Copia de los archivos de aplicación de `8601775` con `npm.cmd ci --include=dev --no-audit --no-fund`, `npm.cmd run build` y `npm.cmd run test:ui` | Instalación limpia, compilación y segunda pasada de los mismos 47 casos completadas. |
+| Arranque aislado de `server/index.js` en modo producción | Se generó un aviso de recordatorio sin navegador y se comprobó la versión, identificador de prueba, HTML y JS mediante `scripts/verify-deployment.mjs`. |
+
+En el primer intento de migración HU-08, la semilla vigente intentó usar una
+columna de 004 en la base histórica 002. Se prepararon los datos con el esquema
+histórico, se instaló 003, se registró asistencia y se validó que la marca y la
+inscripción sobrevivieran a 004 y a la reapertura. En la prueba simulada AD-70
+la primera petición podía cancelarse y consumir la respuesta 503. Ahora el
+servicio simulado conserva el error hasta que el usuario reintenta. Se repitieron
+las dos suites completas después de los ajustes.
+
+La caché offline de npm estaba incompleta. La instalación limpia se repitió
+con acceso al registro. El entorno de desarrollo mostró un aviso por el tamaño
+del paquete de JavaScript. En la copia limpia se generaron 337,12 kB sin ese aviso.
+El recorrido de enero comprobó que el curso del 01/01/2027 aparece tras inscribir,
+que el instructor asignado guarda la nota y que coordinación y participante
+descargan copias idénticas del PDF. Se verificó la consulta de resultados en
+la interfaz de participación. Los otros casos simulados se conservan para
+errores de red, validación y reintentos.
+
+La consulta previa de metadatos en modo de solo lectura encontró 001 y 002
+con las sumas esperadas. Las migraciones 003 y 004 estaban pendientes.
+La publicación y las ejecuciones remotas se verifican por SHA en GitHub y Render.
+No se compiló el informe porque no se dispone de `latexmk`.

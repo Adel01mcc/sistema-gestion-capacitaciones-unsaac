@@ -1,5 +1,7 @@
 # Sprint 3 · Contratos para revisión con Franshesco
 
+> **Actualización en dev/franshesco.** El contrato individual de este documento está conectado a la API del Sprint 3. [API integrada y autorización](API.md). Las observaciones siguientes corresponden al estado anterior.
+
 Auditoría del 22/12/2026 en 8515c0d. Las cuatro rutas de la primera tabla son propuestas. No hay aceptación registrada ni migraciones para notas o documentos. El cliente solicita datos al pulsar Consultar resultados. Si la API responde 404, informa que el servicio o el registro no está disponible y mantiene ocultas las mutaciones. Sin datos inventados en producción.
 
 ## Propuesta de recursos individuales
