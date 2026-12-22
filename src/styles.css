@@ -76,3 +76,26 @@
 @media(max-width:600px){.participation-list li{align-items:start;flex-direction:column}.participation-inline{align-items:stretch;flex-direction:column}}
 .participation,.participation section{grid-template-columns:minmax(0,1fr)}
 .participation form,.participation .table-scroll{min-width:0;max-width:100%}
+.result-panel {
+  display: grid;
+  justify-items: start;
+  gap: .65rem;
+  margin-block: .75rem;
+  max-width: min(28rem, 70vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.result-panel .field { width: 100%; min-width: 0; }
+.result-panel p { margin: 0; }
+.upcoming { padding: 1.25rem; margin-bottom: 1rem; overflow-wrap: anywhere; }
+.upcoming h2 { margin: 0 0 .75rem; }
+.upcoming ul { list-style: none; padding: 0; margin: 0; }
+.upcoming li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem 1rem;
+  padding: .75rem 0;
+  border-top: 1px solid var(--line);
+}
+.upcoming time { color: var(--teal-dark); }

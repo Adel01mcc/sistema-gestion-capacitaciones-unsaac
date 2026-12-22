@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { TrainingResults } from './ResultPanel';
 import { errorMessage } from './api';
 import { Field, formatDate, Loading, Notice, Pagination } from './components';
 import { changeEnrollment, enroll, readMarks, saveMarks } from './participationApi';
@@ -50,6 +51,7 @@ export function TrainingParticipation({ training, user, onReload }: { training: 
         disabled={pending || (row.status === 'cancelado' && training.available_seats === 0)}
         onChange={() => mutate(() => changeEnrollment(row), 'Inscripción actualizada.')} />}</li>)}</ul>}
     </section>
+    <TrainingResults training={training} user={user} />
     <section aria-label="Sesiones y asistencia">
       <h3>Sesiones y asistencia</h3>
       {training.sessions.length === 0 ? <p className="muted">No hay sesiones registradas.</p> : !canReadAttendance ? null : <>

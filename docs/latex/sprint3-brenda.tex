@@ -1,0 +1,179 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx,booktabs,tabularx,ragged2e}
+\usepackage{xcolor,listings,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{ink}{HTML}{163745}
+\definecolor{codebg}{HTML}{F1F5F6}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcommand{\referencia}[1]{\par\hangindent=1.27cm\hangafter=1\noindent#1\par}
+\renewcommand{\arraystretch}{1.2}
+\lstset{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{codebg},
+  frame=single,rulecolor=\color{black!20},breaklines=true,columns=fullflexible,
+  keepspaces=true,showstringspaces=false,
+  literate={–}{{--}}1 {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+  {ñ}{{\~n}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1
+  {…}{{\ldots}}1 {·}{{\textperiodcentered}}1}
+\hypersetup{pdftitle={Sprint 3 - Desarrollo frontend, pruebas unitarias y TDD},
+  pdfauthor={Brenda Lucía Mayhuire Chacón}}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+{\Large\bfseries Universidad Nacional de San Antonio Abad del Cusco\par}
+\vspace{0.45cm}
+{\large Facultad de Ingeniería Eléctrica, Electrónica, Informática y Mecánica\par}
+{\large Escuela Profesional de Ingeniería Informática y de Sistemas\par}
+\vspace{0.65cm}
+\includegraphics[height=3.5cm,keepaspectratio]{docs/laboratorios/Lab10_Brenda/imagenes/escudo-unsaac.png}\par
+\vspace{0.65cm}
+{\large Ingeniería de Software I\par}
+\vspace{0.45cm}
+{\LARGE\bfseries INFORME INDIVIDUAL DEL SPRINT 3\par}
+\vspace{0.2cm}
+{\Large Desarrollo frontend, pruebas unitarias y TDD\par}
+\vspace{0.35cm}
+{\large Sistema de Gestión de Capacitaciones -- Paz Sur\par}
+\vspace{0.85cm}
+\begin{tabular}{rl}
+\textbf{Docente} & Alfredo Rozas Dávila\\
+\textbf{Estudiante} & Brenda Lucía Mayhuire Chacón\\
+\textbf{Código} & 231445
+\end{tabular}
+\vfill
+{\large Cusco -- Perú\\2026\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\newcommand{\archivo}[1]{\path{#1}}
+\newcommand{\captura}[3]{\begin{center}
+\includegraphics[width=#2\linewidth]{docs/evidencias/sprint3/brenda/ad#1.png}\par
+{\small\color{ink}AD-#1. #3}\end{center}}
+\newcommand{\tema}[1]{\par\medskip{\large\bfseries\color{ink}#1}\par}
+\pagestyle{plain}
+
+
+\section{Introducción y objetivos}
+El Sprint 3 aborda una pregunta práctica. ¿Qué puede comprobar un participante cuando abre una inscripción y el servidor aún no publica evaluaciones? El objetivo fue separar tres situaciones que requieren mensajes diferentes. Una consulta fallida permite reintentar, un resultado ausente aparece como pendiente y una nota de cero se conserva.
+
+\section{Estado inicial}
+El 22 de diciembre de 2026, la integración \texttt{8515c0d} ofrecía permisos, inscripciones, asistencia por sesión, agenda y avisos. La inspección de las rutas de Express y las migraciones PostgreSQL 001 a 003 mostró que faltaban los recursos de evaluación, emisión y descarga. El PR 8 se tomó como referencia comunicada de 249 pruebas Node y 42 de navegador.
+
+\section{Mis responsabilidades}
+El alcance individual comprende interfaces React y TypeScript, validación de entradas y respuestas, pruebas y documentación. Franshesco tiene a cargo el backend. Los contratos aquí descritos requieren su revisión. No se modificó la lógica de negocio de Express.
+
+\section{Gestión de requisitos}
+Se trazaron las cinco historias hasta los criterios del repositorio. El instructor asignado requiere una inscripción para registrar la evaluación. Coordinación necesita conservar una emisión única. El participante requiere consultar sus datos, descargar documentos autorizados y distinguir los próximos eventos de los avisos históricos.
+
+Los RNF-01, 02 y 04 exigen permisos, sesión y privacidad. El RNF-03 requiere integridad en servidor. RNF-05 orientó las etiquetas y estados de espera y error. RNF-06 a 08 sustentan la separación de responsabilidades, la ejecución repetible y las evidencias.
+
+\section{Desarrollo de las cinco historias}
+\tema{HU-09 / AD-9. Registrar evaluaciones}
+En Capacitaciones, el detalle permite seleccionar una inscripción activa. Una consulta correcta habilita nota y observación para el instructor asignado. El caso de prueba reproduce un rechazo 422 y conserva la posibilidad de corregir. La escala requiere acuerdo.
+
+\tema{HU-10 / AD-10. Registrar certificados}
+El mismo panel ofrece certificado o constancia con permiso de gestión. La emisión se vincula al identificador de inscripción. Cuando existe un documento se muestran tipo y fecha y se retira el control de alta. La unicidad concurrente y el historial persistente quedan a cargo del servidor.
+
+\tema{HU-12 / AD-12. Consultar resultados}
+Mis inscripciones filtra por identidad de sesión. Cada fila activa solicita su propio resultado y compara la inscripción recibida con la solicitada. La autorización por objeto debe repetirse en Express.
+
+\tema{HU-18 / AD-18. Descargar certificados}
+La acción requiere un documento disponible. Se valida el estado HTTP, el tipo de contenido y la firma inicial del PDF antes de entregar el archivo al navegador. La interfaz informa si falta el archivo. Se excluyó la subida por falta de soporte de almacenamiento.
+
+\tema{HU-26 / AD-46. Alertas}
+Avisos consulta la agenda del usuario y conserva las actividades programadas. La agenda devuelve hasta cinco actividades desde hoy, incluidas las planificadas. Por ello una lista vacía solo describe esa ventana. La bandeja mantiene lectura y reintento.
+
+\section{Contratos API}
+\begin{tabularx}{\linewidth}{lY}
+\toprule
+Operación & Recurso bajo \texttt{/api} y respuesta\\\midrule
+GET real & \path{/dashboard} entrega la agenda en \texttt{data.upcoming}.\\
+GET propuesto & \path{/enrollments/:id/results} devuelve nota, asistencia y documento, cada uno anulable.\\
+PUT propuesto & \path{/enrollments/:id/evaluation} recibe \texttt{grade} y \texttt{observation}.\\
+POST propuesto & \path{/enrollments/:id/certificate} recibe \texttt{type}.\\
+GET propuesto & \path{/certificates/:id/download} entrega un PDF autorizado.\\
+\bottomrule
+\end{tabularx}
+
+Los recursos individuales no requieren paginación. La lista conserva las páginas del catálogo. Las escrituras usan el cliente con CSRF. Las respuestas 401, 403 y 404 invalidan los datos visibles de la consulta. Un error de validación permite corregir el borrador.
+
+\section{Diseño y arquitectura frontend}
+\archivo{src/ResultPanel.tsx} presenta los controles. \archivo{src/resultsApi.ts} concentra el transporte y \archivo{src/results.ts} valida datos sin depender de React. La página de inscripciones usa el panel en modo consulta. El detalle de capacitación le comunica los permisos de edición.
+
+\section{Refactorización y principios aplicados}
+Se separó la verificación de los documentos de la validación de notas y se compartió la preparación de cursos en \archivo{tests/menuFixtures.ts}. Las reglas puras reciben sus datos como argumentos. Playwright intercepta HTTP desde la prueba, sin activar modos de demostración en el producto.
+
+\section{Pruebas unitarias}
+Seis casos cubren nota, tipo documental, permisos, pertenencia del resultado, estado de programación y estructura de la respuesta. Una de las funciones comprobadas se muestra directamente desde el código fuente.
+
+\lstinputlisting[firstline=3,lastline=6]{src/results.ts}
+
+\section{Qué verifica una aserción}
+Una inscripción devuelta con identificador distinto debe producir una excepción. Si ambos identificadores son cero, la simple igualdad también es insuficiente. La última prueba protege ese límite técnico. La nota cero, en cambio, es un dato que la interfaz debe poder representar.
+
+\section{TDD aplicado a AD-12}
+El primer RED se produjo al importar el módulo inexistente. Tras el primer GREEN pasaron cinco casos. Una sexta prueba reprodujo el fallo del identificador cero con \texttt{Missing expected exception}. La validación de entero seguro positivo llevó la ejecución a seis aciertos. Tras extraer \texttt{validDocument} y \texttt{validEvaluation} se mantuvieron los seis.
+
+\section{Pruebas de regresión}
+Se usaron PostgreSQL local aislado, datos ficticios y Chromium. Las pruebas crean cursos e inscripciones por HTTP real. Los casos de evaluación, emisión y descarga interceptan las respuestas que aún faltan. La prueba móvil también consulta la ruta real y muestra el error 404 del incremento actual.
+
+\section{Integración continua mediante GitHub Actions}
+El flujo existente en \archivo{.github/workflows/ci.yml} ejecuta instalación, verificación y pruebas de interfaz. Los archivos nuevos siguen los sufijos de descubrimiento de Node y Playwright. La ejecución registrada es local. Falta una ejecución remota del cambio.
+
+\section{Gestión de configuración}
+Con el árbol limpio se actualizó la rama \archivo{feature/brenda-mayhuire} de \texttt{918821d} a \texttt{8515c0d} por avance rápido. Se conservaron cinco stashes. El incremento queda en el árbol de trabajo para revisión.
+
+\section{Matriz de trazabilidad}
+\begin{tabularx}{\linewidth}{llY}
+\toprule
+HU / Jira & Criterios & Evidencia y límite\\\midrule
+09 / AD-9 & CA-09-1 a 3 & Nota y observación simuladas. Falta validar extremos.\\
+10 / AD-10 & CA-10-1 a 3 & Constancia sin archivo. Falta elegibilidad real.\\
+12 / AD-12 & CA-12-1 a 3 & Pendiente, cero y reintento. Falta aislamiento del recurso.\\
+18 / AD-18 & CA-18-1 a 3 & Rechazo y evento de descarga simulados. Falta legibilidad.\\
+26 / AD-46 & CA-26-1 a 3 & Agenda real, cancelación simulada. Falta entrega temporizada.\\
+\bottomrule
+\end{tabularx}
+
+\section{Impacto de PostgreSQL}
+La base de pruebas local \archivo{paz_sur_tests} permitió verificar la relación existente entre usuarios, cursos e inscripciones. No se añadieron tablas ni se accedió a Supabase. Los contratos nuevos requieren comprobar transacciones, auditoría y unicidad antes del cierre.
+
+\section{Resultados reales}
+\texttt{npm ci} instaló las dependencias con advertencia de versión para Node 24.12.0. \texttt{npm run check} registró 255 pruebas aprobadas y compilación satisfactoria. \texttt{npm run test:ui} registró 46 casos aprobados. La primera ejecución requirió cerrar el servidor auxiliar tras el último caso. La repetición con Node 24.16.0 finalizó automáticamente con 46 aciertos. El detalle está en \archivo{docs/PRUEBAS.md}.
+
+\section{Dependencias pendientes}
+Franshesco debe confirmar la escala, política de resultados, elegibilidad, acceso al PDF, ventana y destinatarios de alertas. En Sprint 2, AD-64 depende del directorio y permisos de AD-63. AD-70 depende del historial completo de AD-69.
+
+\section{Conclusiones}
+El resultado más importante para el usuario es poder distinguir la ausencia de una nota de la indisponibilidad del servicio. La evidencia local respalda esa distinción. Ninguna de las cinco historias cuenta aún con validación integral y revisión humana documentadas.
+
+\section{Referencias y evidencias}
+\referencia{\archivo{docs/CONTRATOS_API_BRENDA_SPRINT3.md}}
+\referencia{\archivo{docs/MATRIZ_UNITARIAS_SPRINT3_BRENDA.md}}
+\referencia{\archivo{docs/AUDITORIA_INTERFACES_SPRINT3_BRENDA.md}}
+\referencia{\archivo{tests/results.test.js} y \archivo{tests/results-ui.spec.ts}}
+
+\clearpage
+\section{Capturas de interfaz}
+Capturas de Chromium con datos ficticios. Las confirmaciones de evaluación y emisión corresponden a respuestas simuladas.
+\captura{9}{0.93}{Evaluación del instructor asignado.}
+\captura{10}{0.93}{Constancia sin archivo disponible.}
+\clearpage
+\captura{12}{0.96}{Mis inscripciones y descarga de AD-18 con contrato simulado.}
+\captura{46}{0.96}{Agenda real de la base de pruebas.}
+\clearpage
+\tema{Comprobación móvil del servicio pendiente}
+\begin{center}
+\includegraphics[width=.43\linewidth]{docs/evidencias/sprint3/brenda/movil.png}
+\end{center}
+A 360 píxeles de ancho, la tabla tiene desplazamiento horizontal interno. La captura muestra la columna de acciones tras la respuesta real 404 y el control para reintentar.
+\end{document}

@@ -288,3 +288,16 @@ Punto de partida `75b63bf`. Cambios locales sin commit. Se contrastaron AD-7, AD
 | AD-74 | Auditoría, decisiones, pruebas, matriz, fuentes LaTeX y capturas enlazadas. | [Informe de pruebas](PRUEBAS.md) y [contratos pendientes](AUDITORIA_INTERFACES_SPRINT2.md) | Para revisión humana. |
 
 Las comprobaciones locales no acreditan revisión de un compañero, integración de estos cambios, aceptación de negocio ni ejecución remota de CI.
+
+
+## Sprint 3 · Brenda · 22/12/2026
+
+| HU / Jira | Requisito y criterio | Fuente | Evidencia y estado |
+|---|---|---|---|
+| HU-09 / AD-9 | Nota y observación del instructor asignado, CA-09-1..3 | [TrainingParticipation](../src/TrainingParticipation.tsx), [reglas](../src/results.ts) | Registro y consulta simulados |
+| HU-10 / AD-10 | Emisión por inscripción, CA-10-1..3 | [ResultPanel](../src/ResultPanel.tsx) | Constancia simulada, elegibilidad pendiente |
+| HU-12 / AD-12 | Alcance propio, cero y pendiente, CA-12-1..3 | [OwnPage](../src/ParticipationPages.tsx) | Inscripción real y resultado simulado |
+| HU-18 / AD-18 | PDF asociado, CA-18-1..3 | [resultsApi](../src/resultsApi.ts) | Descarga simulada, autorización real pendiente |
+| HU-26 / AD-46 | Aviso de programación, CA-26-1..3 | [Notifications](../src/Notifications.tsx) | Agenda real limitada, ventana y entrega pendientes |
+
+[RNF y pruebas por historia](MATRIZ_UNITARIAS_SPRINT3_BRENDA.md) · [Contratos](CONTRATOS_API_BRENDA_SPRINT3.md) · [Auditoría y pendientes de Sprint 2](AUDITORIA_INTERFACES_SPRINT3_BRENDA.md). Sin cierre de historias.
