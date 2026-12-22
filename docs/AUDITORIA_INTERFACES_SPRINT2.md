@@ -55,3 +55,36 @@ Los 96 nombres iniciales y los 16 de navegador de la auditoría siguen presentes
 ## Antes de integrar
 
 Revisar los permisos del selector de cuentas, probar los cuatro contratos pendientes con el backend integrado, confirmar las decisiones de negocio, ejecutar la CI remota, realizar revisión humana y aplicar la Definition of Done. Mantener fuera de Git la copia portátil, los respaldos de .verification, configuraciones privadas y bases locales. Conservar separadas las evidencias y el Laboratorio 10 previos. El flujo de trabajo hacia main todavía requiere autorización.
+
+## AD-74 · Auditoría sobre 75b63bf, 22/12/2026
+
+Esta sección actualiza los diagnósticos históricos sin sustituir sus evidencias. Se revisaron las rutas Express, constantes, servicios de capacitación, inscripción y asistencia, repositorios, pantallas, clientes y pruebas del Sprint 2. El avance rápido desde c3e9b9e solo incorporó el merge ya existente de integración. Ambos árboles eran iguales.
+
+| Área | Antes | Resultado local |
+| --- | --- | --- |
+| [AD-64](https://unsaac-team-vkzuhjfb.atlassian.net/browse/AD-64), HU-22 | WorkersPage, organization y saveWorker ya validaban selección y cuerpo. Faltan rutas y workers.manage. | Se mantuvo la interfaz. El cambio de sede limpia el área. Alta, filtro, modificación e identidad se ejercitan con mocks. Historial y persistencia sin verificar. |
+| [AD-66](https://unsaac-team-vkzuhjfb.atlassian.net/browse/AD-66), HU-06 | GET de nómina inexistente, acceso por people.manage y directorio /users que coordinación no puede leer. | Se usa el detalle real, /participants y el permiso trainings.manage. Se comprueban alta, cupo y conservación del ID al reactivar. |
+| [AD-68](https://unsaac-team-vkzuhjfb.atlassian.net/browse/AD-68), HU-07 | Listado y detalle ya funcionaban en Trainings. | Se conservan. Instructor con teaching.manage ve asignadas y participante con learning.view ve inscripciones activas. Las cuentas con permisos globales tienen un alcance mayor. El error y reintento del instructor se prueban por simulación. |
+| [AD-70](https://unsaac-team-vkzuhjfb.atlassian.net/browse/AD-70), HU-11 | OwnPage usaba GET /enrollments inexistente. | Se consultan capacitaciones y detalles autorizados. Solo filas con participant_id de la sesión. Nombre, programación, estado y detalle activo. Las canceladas devueltas se muestran sin detalle. El historial completo depende de AD-69. |
+| [AD-72](https://unsaac-team-vkzuhjfb.atlassian.net/browse/AD-72), HU-08 | Mismo GET inexistente. La confirmación exigía IDs y orden del lote, pero el servidor devuelve todas las marcas con enrollment_id y status. | Una consulta de detalle da sesiones y nómina. Se excluyen bajas. La corrección se comprueba por inscripción y estado, después se vuelve a consultar. Sin marca difiere de ausente. |
+
+[AD-7](https://unsaac-team-vkzuhjfb.atlassian.net/browse/AD-7) habla de trabajador y deja pendiente su relación con una cuenta, el acceso de encargados y períodos. El reparto instructor/participante es el alcance implementado en [requisitos](REQUISITOS.md), no una decisión nueva de negocio. [AD-11](https://unsaac-team-vkzuhjfb.atlassian.net/browse/AD-11) exige que el cambio de programación sea visible al consultar de nuevo. No se implementó sincronización en tiempo real.
+
+### Contratos propuestos para solicitar a Franshesco
+
+Los siguientes contratos son pendientes, no rutas publicadas. Prefijo común `/api`, sesión HttpOnly, CSRF para escrituras. Colecciones con `{data: T[], meta: {page,pageSize,total,totalPages}}`, páginas desde 1, orden determinista. Los ID son enteros positivos, nombres cadenas y active booleano. Errores `{error:{message,fields?}}` con 401 sin sesión, 403 sin permiso o CSRF inválido, 404 por recurso no disponible, 409 por conflicto y 422 por validación.
+
+**AD-63 / HU-22.** Incorporar y asignar explícitamente `workers.manage` al rol autorizado. La cuenta de proveedor no concede este acceso.
+
+| Método y ruta | Solicitud y respuesta esperada |
+| --- | --- |
+| GET /sites?page=1&pageSize=100 | 200, lista de {id,name,active}. |
+| GET /areas?site_id=1&page=1&pageSize=100 | 200, lista de {id,site_id,name,active} limitada a la sede. |
+| GET /users?page=1&pageSize=100 | Actualmente requiere users.manage. Acordar una proyección mínima de identidades {id,first_name,last_name,active} para personal autorizado o un directorio dedicado. No conceder administración de usuarios solo para asignar trabajadores. |
+| GET /workers?page=1&pageSize=20&search=texto&site_id=1&area_id=2 | Filtros opcionales. 200, lista de Worker con {id,first_name,last_name,active,site_id,area_id,site_name,area_name}. |
+| POST /workers | {user_id,site_id,area_id} → 201 {data:Worker}. Identidad activa y única, sede y área activas y compatibles. |
+| PUT /workers/:id | {site_id,area_id} → 200 {data:Worker}. Rechazar cambio de identidad, mantener ID, relaciones e historial y auditar la reasignación en la misma transacción. |
+
+**AD-69 / HU-11.** GET `/api/enrollments?page=1&pageSize=20` con `learning.view`. Inferir participante de la sesión, sin aceptar selector de otra identidad. Responder 200 paginado, incluyendo activas y canceladas, con filas `{id,participant_id,training_id,status,training}`. El estado es `inscrito` o `cancelado`. El objeto training tiene `id,code,title,start_date,end_date,start_time,end_time,status,instructor_name,modality,location`, fechas ISO, horas HH:mm e instructor nullable. Devolver programación vigente, lista vacía con total cero cuando corresponda y ninguna nómina ajena. Mantener el control de acceso al detalle. La cancelación no concede acceso al curso. No se necesita otro GET de nómina para AD-66/72.
+
+Fuentes ejecutables en [participationApi](../src/participationApi.ts), [ParticipationPages](../src/ParticipationPages.tsx), [rutas](../server/routes/participation.js) y [alcance](../server/services/training-service.js).

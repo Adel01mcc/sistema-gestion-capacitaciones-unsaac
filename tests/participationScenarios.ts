@@ -24,10 +24,16 @@ export function participationScenarios(login: (page: Page, email?: string) => Pr
     await page.route('**/api/auth/login', async route => {
       const response = await route.fetch();
       const json = await response.json();
-      json.data.user.permissions = [permission];
+      json.data.user.permissions = permission === 'trainings.manage' ? [permission, 'people.manage'] : [permission];
+      json.data.user.id = person.id;
       await route.fulfill({ response, json });
     });
-    await page.route('**/api/trainings?*', route => route.fulfill({ json: list([course]) }));
+    await page.route('**/api/trainings?*', route => {
+      expect(route.request().url()).not.toContain('participant_id');
+      return route.fulfill({ json: list(menu === 'Mis inscripciones' ? [course, { ...course, id: 11 }] :
+        [{ ...course, instructor_id: person.id }]) });
+    });
+    await page.route('**/api/participants?*', route => route.fulfill({ json: list([person]) }));
     await page.route('**/api/users?*', route => route.fulfill({ json: list([person]) }));
     await login(page);
     await button(page, menu).click();
@@ -79,12 +85,15 @@ export function participationScenarios(login: (page: Page, email?: string) => Pr
   test('AD-66 conflicto sin éxito falso y actualización tras 201', async ({ page }) => {
     let attempts = 0;
     await page.route('**/api/trainings/10/enrollments**', r => {
-      if (r.request().method() === 'GET') return r.fulfill({ json: list(attempts === 2 ? [member] : []) });
+      expect(r.request().method()).toBe('POST');
       expect(r.request().postDataJSON()).toEqual({ participant_id: 4 });
       attempts++;
       return r.fulfill(attempts === 1 ? conflict : { status: 201, json: { data: member } });
     });
-    await open(page, 'people.manage', 'Inscripciones');
+    await page.route('**/api/trainings/10', r => r.fulfill({ json: { data: {
+      ...course, sessions: [], enrollments: attempts === 2 ? [member] : [],
+    } } }));
+    await open(page, 'trainings.manage', 'Inscripciones');
     await select(page, 'Capacitación').selectOption('10');
     await select(page, 'Participante').selectOption('4');
     await button(page, 'Inscribir participante').click();
@@ -108,12 +117,13 @@ export function participationScenarios(login: (page: Page, email?: string) => Pr
   });
 
   test('AD-70 consulta propia, cancelación y detalle de inscripción activa', async ({ page }) => {
-    await page.route('**/api/enrollments?*', r => {
-      expect(r.request().url()).not.toContain('participant_id');
-      return r.fulfill({ json: list([{ ...member, training: course },
-        { ...member, id: 22, training_id: 11, status: 'cancelado', training: { ...course, id: 11, code: 'QA-11', title: 'Gestión comercial' } }]) });
-    });
-    await page.route('**/api/trainings/10', r => r.fulfill({ json: { data: { ...course, sessions: [], enrolled_count: 1, enrollments: [] } } }));
+    await page.route('**/api/trainings/10', r => r.fulfill({ json: { data: {
+      ...course, sessions: [], enrolled_count: 1, enrollments: [member],
+    } } }));
+    await page.route('**/api/trainings/11', r => r.fulfill({ json: { data: {
+      ...course, id: 11, code: 'QA-11', title: 'Gestión comercial', sessions: [],
+      enrollments: [{ ...member, id: 22, training_id: 11, status: 'cancelado' }],
+    } } }));
     await open(page, 'learning.view', 'Mis inscripciones');
     await expect(page.getByText('Inscripción cancelada')).toBeVisible();
     await expect(button(page, 'Ver detalle')).toHaveCount(1);
@@ -122,12 +132,46 @@ export function participationScenarios(login: (page: Page, email?: string) => Pr
     await expect(page.getByRole('dialog').getByText(course.location)).toBeVisible();
   });
 
+  test('AD-70 simulado: reintenta, distingue página sin inscripción propia y pagina', async ({ page }) => {
+    await login(page, 'participante@demo.test');
+    const me = await (await page.request.get('/api/auth/me')).json();
+    const participant = me.data.user.id;
+    let failed = false;
+    await page.route('**/api/trainings?*', route => {
+      const query = new URL(route.request().url()).searchParams;
+      expect(query.has('participant_id')).toBe(false);
+      if (!failed) {
+        failed = true;
+        return route.fulfill({ status: 503, json: { error: { message: 'Fallo temporal de consulta' } } });
+      }
+      const current = Number(query.get('page'));
+      return route.fulfill({ json: {
+        data: [{ ...course, id: current }], meta: { page: current, pageSize: 1, totalPages: 2, total: 2 },
+      } });
+    });
+    await page.route(/\/api\/trainings\/[12]$/, route => {
+      const id = Number(route.request().url().split('/').pop());
+      return route.fulfill({ json: { data: { ...course, id, sessions: [],
+        enrollments: [{ ...member, training_id: id, participant_id: id === 1 ? participant + 1 : participant }],
+      } } });
+    });
+    await button(page, 'Mis inscripciones').click();
+    await expect(page.getByRole('alert')).toHaveText('Fallo temporal de consulta');
+    await button(page, 'Reintentar').click();
+    await expect(page.getByText('Sin inscripciones en esta página')).toBeVisible();
+    await expect(button(page, 'Ver detalle')).toHaveCount(0);
+    await button(page, 'Siguiente').click();
+    await expect(page.getByRole('row').filter({ hasText: course.title })).toContainText('Inscrito');
+    await expect(button(page, 'Siguiente')).toBeDisabled();
+    await button(page, 'Anterior').click();
+    await expect(page.getByText('Sin inscripciones en esta página')).toBeVisible();
+  });
+
   test('AD-72 lote, rechazo, corrección y recarga de marcas', async ({ page }) => {
     await page.route('**/api/trainings/10', r => r.fulfill({ json: { data: { ...course,
-      sessions: [{ id: 7, training_id: 10, date: course.start_date, title: 'Primera sesión' }] } } }));
-    await page.route('**/api/trainings/10/enrollments?*', r => r.fulfill({ json: list([member,
+      sessions: [{ id: 7, training_id: 10, date: course.start_date, title: 'Primera sesión' }], enrollments: [member,
       { ...member, id: 22, participant_id: 5, participant_name: 'Luis Ejemplo' },
-      { ...member, id: 23, participant_id: 6, participant_name: 'Baja', status: 'cancelado' }]) }));
+      { ...member, id: 23, participant_id: 6, participant_name: 'Baja', status: 'cancelado' }] } } }));
     let attempts = 0;
     const mark = { id: 31, session_id: 7, enrollment_id: 21, status: 'presente' };
     const second = { id: 32, session_id: 7, enrollment_id: 22, status: 'ausente' };

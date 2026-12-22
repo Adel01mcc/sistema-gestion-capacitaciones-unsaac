@@ -87,3 +87,120 @@ test('inscribe, controla cupo, registra sesión y asistencia persistente; instru
     await context.close();
   }
 });
+
+
+// AD-66/68/70/72. Cada caso prepara su propio curso por HTTP sin interceptar la red.
+async function prepareMenu(page: Page, code: string, enrolled: boolean) {
+  await login(page, 'coordinacion@demo.test');
+  const api = page.request;
+  const headers = { 'X-CSRF-Token': (await (await api.get('/api/auth/me')).json()).data.csrfToken };
+  const person = async (kind: string, name: string) => {
+    const response = await api.get('/api/' + kind + '?search=Demostración');
+    expect(response.status()).toBe(200);
+    return (await response.json()).data.find((p: { first_name: string }) => p.first_name === name).id;
+  };
+  const participant = await person('participants', 'Participante');
+  const create = async (path: string, data: object) => {
+    const response = await api.post('/api/' + path, { headers, data });
+    expect(response.status()).toBe(201);
+    return (await response.json()).data.id;
+  };
+  const course = {
+    code, title: 'Taller ' + code, description: 'Prueba de menú', start_date: '2027-05-14', end_date: '2027-05-14',
+    start_time: '09:00', end_time: '11:00', modality: 'presencial', location: 'Aula ficticia',
+    capacity: 1, status: 'programada', instructor_id: await person('instructors', 'Instructor'),
+  };
+  const id = await create('trainings', course);
+  if (enrolled) await create('trainings/' + id + '/enrollments', { participant_id: participant });
+  const session = await create('trainings/' + id + '/sessions', { date: '2027-05-14', title: 'Práctica ' + code });
+  const path = '/api/trainings/' + id;
+  return {
+    id, participant, session,
+    duplicate: () => api.post(path + '/enrollments', { headers, data: { participant_id: participant } }),
+    reschedule: () => api.put(path, { headers, data: { ...course, end_time: '12:30' } }),
+  };
+}
+
+const menu = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const choice = (page: Page, name: string) => page.getByRole('combobox', { name, exact: true });
+async function evidence(page: Page, code: string) {
+  await page.screenshot({ path: resolve('.verification/menus74/' + code + '.png'), fullPage: true, animations: 'disabled' });
+}
+
+test('AD-66 menú real, cupo, cancelación y reactivación de la misma inscripción', async ({ page }) => {
+  const { id, participant, duplicate } = await prepareMenu(page, 'MENU-66', false);
+  await menu(page, 'Inscripciones').click();
+  await choice(page, 'Capacitación').selectOption(String(id));
+  await expect(choice(page, 'Participante')).toBeVisible();
+  await choice(page, 'Participante').selectOption(String(participant));
+  await menu(page, 'Inscribir participante').click();
+  await expect(menu(page, 'Cancelar inscripción')).toBeVisible();
+  const roster = async () => (await (await page.request.get('/api/trainings/' + id)).json()).data.enrollments;
+  const initial = await roster();
+  expect(initial).toHaveLength(1);
+  expect((await duplicate()).status()).toBe(409);
+  await expect(menu(page, 'Inscribir participante')).toBeDisabled();
+  await menu(page, 'Cancelar inscripción').click();
+  await expect(menu(page, 'Reactivar inscripción')).toBeVisible();
+  await expect(page.getByText('1 cupos disponibles', { exact: true })).toBeVisible();
+  await menu(page, 'Reactivar inscripción').click();
+  await expect(menu(page, 'Cancelar inscripción')).toBeVisible();
+  expect(await roster()).toMatchObject([{ id: initial[0].id, participant_id: participant, status: 'inscrito' }]);
+  await evidence(page, 'AD-66');
+});
+
+test('AD-72 menú real de instructor, registra y corrige asistencia persistida', async ({ page, browser }) => {
+  const { id, session } = await prepareMenu(page, 'MENU-72', true);
+  const teacher = await browser.newPage();
+  try {
+    await login(teacher, 'instructor@demo.test');
+    await expect(menu(teacher, 'Inscripciones')).toHaveCount(0);
+    await menu(teacher, 'Asistencia').click();
+    await choice(teacher, 'Capacitación').selectOption(String(id));
+    await expect(choice(teacher, 'Sesión')).toBeVisible();
+    await choice(teacher, 'Sesión').selectOption(String(session));
+    const recorded = teacher.getByRole('row').filter({ hasText: 'Participante Demostración' }).getByRole('cell').nth(1);
+    await expect(recorded).toHaveText('Sin marca');
+    for (const status of ['presente', 'ausente', 'tardanza']) {
+      await choice(teacher, 'Asistencia de Participante Demostración').selectOption(status);
+      await menu(teacher, 'Guardar asistencia').click();
+      await expect(recorded).toHaveText(status);
+      const response = await page.request.get('/api/sessions/' + session + '/attendance');
+      expect((await response.json()).data).toMatchObject([{ status }]);
+    }
+    await evidence(teacher, 'AD-72');
+  } finally { await teacher.close(); }
+});
+
+test('AD-70 y AD-68 menú real, detalle propio y rechazo de capacitación ajena', async ({ page, browser }) => {
+  const { id, reschedule } = await prepareMenu(page, 'MENU-70', true);
+  const member = await browser.newPage();
+  try {
+    await login(member, 'participante@demo.test');
+    await expect(menu(member, 'Asistencia')).toHaveCount(0);
+    await expect(menu(member, 'Inscripciones')).toHaveCount(0);
+    await menu(member, 'Mis inscripciones').click();
+    const row = member.getByRole('row').filter({ hasText: 'Taller MENU-70' });
+    await expect(row).toContainText('Inscrito');
+    await expect(row).toContainText('09:00');
+    await expect(row).toContainText('2027');
+    await expect(row).toContainText('11:00');
+    expect((await reschedule()).status()).toBe(200);
+    await member.reload();
+    await menu(member, 'Mis inscripciones').click();
+    await expect(row).toContainText('12:30');
+    await evidence(member, 'AD-70');
+    await row.getByRole('button', { name: 'Ver detalle' }).click();
+    await expect(member.getByRole('dialog')).toContainText('Taller MENU-70');
+    expect((await member.request.get('/api/trainings/' + id)).status()).toBe(200);
+    const other = await browser.newPage();
+    try {
+      const foreign = await prepareMenu(other, 'MENU-AJENO', false);
+      expect((await member.request.get('/api/trainings/' + foreign.id)).status()).toBe(404);
+      await member.reload();
+      await menu(member, 'Capacitaciones').click();
+      await expect(member.getByRole('row').filter({ hasText: 'MENU-70' })).toBeVisible();
+      await expect(member.getByText('Taller MENU-AJENO')).toHaveCount(0);
+    } finally { await other.close(); }
+  } finally { await member.close(); }
+});

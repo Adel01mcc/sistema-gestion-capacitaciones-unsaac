@@ -10,20 +10,37 @@ export function enrollmentBody(participantId: number, enrolled: readonly number[
   return { participant_id: participantId };
 }
 
-type Mark = { enrollment_id: number; status: string };
+export type Mark = { enrollment_id: number; status: string };
 
 export function attendanceBody(marks: readonly Mark[], activeIds: readonly number[]) {
   if (!marks.length) throw new Error('Agrega una marca.');
+  validateMarks(marks, activeIds);
+  const records = marks.map(({ enrollment_id, status }) => ({ enrollment_id, status }));
+  if (JSON.stringify({ records }).length > 65536) throw new Error('Divide el lote de asistencia.');
+  return { records };
+}
+
+function validateMarks(marks: readonly Mark[], activeIds: readonly number[]) {
   const remainingIds = new Set(activeIds);
-  const records = marks.map(({ enrollment_id, status }) => {
+  for (const { enrollment_id, status } of marks) {
     if (!isPositiveId(enrollment_id) || !remainingIds.delete(enrollment_id)) {
       throw new Error('Inscripción inválida o repetida.');
     }
     if (!['presente', 'ausente', 'tardanza'].includes(status)) throw new Error('Selecciona la asistencia.');
-    return { enrollment_id, status };
-  });
-  if (JSON.stringify({ records }).length > 65536) throw new Error('Divide el lote de asistencia.');
-  return { records };
+  }
+}
+
+// Express devuelve la nómina completa. El contrato anterior incluía IDs y devolvía el lote ordenado.
+export function confirmedMarks(session: number, data: Mark[], previous: Mark[] = [], sent?: Mark[]): Mark[] {
+  if (!Array.isArray(data)) throw new Error('Respuesta de asistencia inválida.');
+  if (data.some(row => 'session_id' in row || 'id' in row))
+    return checkMarks(session, data as Attendance[], previous as Attendance[], sent);
+  validateMarks(data, data.map(row => row.enrollment_id));
+  if (!sent) return data;
+  const statuses = new Map(data.map(row => [row.enrollment_id, row.status]));
+  if (sent.some(row => statuses.get(row.enrollment_id) !== row.status))
+    throw new Error('El servidor no confirmó el lote. Consulta las marcas de nuevo.');
+  return sent;
 }
 
 function validateSessionMarks(sessionId: number, received: Attendance[]) {
@@ -32,7 +49,7 @@ function validateSessionMarks(sessionId: number, received: Attendance[]) {
   if (!valid || new Set(received.map(mark => mark.id)).size !== received.length) {
     throw new Error('Respuesta de asistencia inválida.');
   }
-  if (received.length) attendanceBody(received, received.map(mark => mark.enrollment_id));
+  validateMarks(received, received.map(mark => mark.enrollment_id));
 }
 
 function confirmsBatch(received: Attendance[], previous: Attendance[], sent: Mark[]) {

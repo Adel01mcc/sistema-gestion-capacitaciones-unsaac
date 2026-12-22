@@ -81,7 +81,7 @@ export default function App() {
     { id: 'brands', label: 'Marcas proveedoras', icon: 'grid', visible: can('trainings.manage') || can('trainings.view_all') },
     { id: 'campaigns', label: 'Campañas comerciales', icon: 'calendar', visible: can('trainings.manage') || can('trainings.view_all') },
     { id: 'workers', label: 'Trabajadores', icon: 'users', visible: can('workers.manage') },
-    { id: 'members', label: 'Inscripciones', icon: 'users', visible: can('people.manage') },
+    { id: 'members', label: 'Inscripciones', icon: 'users', visible: can('trainings.manage') },
     { id: 'own', label: 'Mis inscripciones', icon: 'book', visible: can('learning.view') },
     { id: 'attendance', label: 'Asistencia', icon: 'calendar', visible: can('trainings.manage') || can('teaching.manage') },
     { id: 'users', label: 'Usuarios', icon: 'users', visible: can('users.manage') },
@@ -106,9 +106,9 @@ export default function App() {
         {activeView === 'trainings' && <TrainingsPage user={user} />}
         {(activeView === 'brands' || activeView === 'campaigns') && <CatalogPage key={activeView} kind={activeView} canManage={can('trainings.manage')} />}
         {activeView === 'workers' && <WorkersPage />}
-        {activeView === 'members' && <ParticipationPage key="members" attendance={false} />}
-        {activeView === 'attendance' && <ParticipationPage key="attendance" attendance />}
-        {activeView === 'own' && <OwnPage />}
+        {activeView === 'members' && <ParticipationPage user={user} key="members" attendance={false} />}
+        {activeView === 'attendance' && <ParticipationPage user={user} key="attendance" attendance />}
+        {activeView === 'own' && <OwnPage user={user} />}
         {activeView === 'users' && <UsersPage currentUser={user} onSessionRefresh={refreshSession} />}
         {activeView === 'instructors' && <InstructorsPage canViewEmail={can('users.manage')} />}
         {activeView === 'participants' && <ParticipantsPage user={user} />}
