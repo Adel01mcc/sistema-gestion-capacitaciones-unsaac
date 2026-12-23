@@ -153,3 +153,18 @@ git diff eb00464 6ccf4ca -- src/Users.tsx
 Los doce fragmentos preservados en la exposición se cotejaron con Git, sus rangos y las huellas SHA-256 de \path{docs/exposicion/brenda/MANIFIESTO.json}, sin modificarlos. Los commits de refactorización tienen un nombre de autor genérico: la identificación de la contribución de Brenda procede de su declaración y del encargo, no de ese nombre. No se alteran identidades Git.
 
 La revisión técnica asistida por IA comprende lectura del diff, cotejo de extractos y comprobaciones registradas. No equivale a revisión humana por otro integrante, aceptación de Paz Sur ni integración mediante merge. Conforme a la Definition of Done, las pruebas no bastan para declarar Hechas las historias completas. No se realizaron commits, merge ni push en esta adaptación.
+
+\subsection{AD-74: integración de los menús del Sprint 2, 22/12/2026}
+En AD-66 y AD-72 se eliminó la dependencia de una lectura de nómina
+inexistente. La función \texttt{trainingDetail} en
+\path{src/participationApi.ts} comprueba el curso de cada inscripción
+y sesión. Los menús y el detalle comparten operaciones de inscripción y
+asistencia. La función \texttt{confirmedMarks} en \path{src/participation.ts}
+contrasta cada cambio con la respuesta completa de Express.
+
+AD-70 consulta los detalles de la página autorizada y filtra por la
+identidad autenticada. El coste máximo es de diez detalles además del
+listado. AD-69 sigue siendo necesario para incluir todas las cancelaciones.
+En AD-68 se verificó el alcance existente. AD-64 conserva su interfaz
+y pruebas simuladas mientras falta AD-63. Las evidencias reales de los
+menús se encuentran en \path{docs/evidencias/sprint2/menus-20261222/}.

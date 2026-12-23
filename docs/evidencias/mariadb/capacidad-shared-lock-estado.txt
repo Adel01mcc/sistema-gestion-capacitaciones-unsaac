@@ -1,0 +1,3 @@
+﻿Fecha Lima: 2026-12-14
+Comando: node --test --test-name-pattern='CP-04' tests/sprint2-capacity.test.js
+ExitCode: 0

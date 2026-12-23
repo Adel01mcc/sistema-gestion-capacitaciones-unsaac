@@ -2,17 +2,17 @@ import { useEffect, useId, useState, type ChangeEvent, type ComponentProps, type
 import { ApiError, errorMessage, request } from './api';
 import { Field, Icon, Modal, Notice } from './components';
 import {
-  initialTrainingStatuses, initialTrainingValues, toTrainingPayload, trainingEditStatuses, validateTrainingForm,
+  initialTrainingStatuses, initialTrainingValues, maxTrainingCapacity, toTrainingPayload, trainingEditStatuses, validateTrainingForm,
   type TrainingFieldErrors, type TrainingFieldName, type TrainingPayload,
 } from './trainingForm.ts';
-import { modalityLabels, statusLabels, type ListResponse, type Training, type User } from './types';
+import { modalityLabels, statusLabels, type ListResponse, type SiteSummary, type Training, type User } from './types';
 
 type InstructorOption = Pick<User, 'id' | 'first_name' | 'last_name' | 'active'>;
 type FieldFeedback = { id: string; message: string };
 type TrainingFormProps = {
   training: Training | null;
   onClose: () => void;
-  onSubmit: (payload: TrainingPayload) => Promise<void>;
+  onSubmit: (payload: TrainingPayload, siteIds?: number[]) => Promise<void>;
   onConsultCurrent?: () => void;
   currentVersion?: ReactNode;
 };
@@ -32,7 +32,12 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
   const [lookupFailure, setLookupFailure] = useState<{ message: string; canRetry: boolean } | null>(null);
   const [lookupLoading, setLookupLoading] = useState(true);
   const [lookupAttempt, setLookupAttempt] = useState(0);
-  const [rejectedInstructorId, setRejectedInstructorId] = useState('');
+  const [sites, setSites] = useState<SiteSummary[]>([]);
+  const [selectedSiteIds, setSelectedSiteIds] = useState<number[]>(() => training?.sites?.map((site) => site.id) ?? []);
+  const [sitesLoading, setSitesLoading] = useState(true);
+  const [sitesFailure, setSitesFailure] = useState('');
+  const [sitesAttempt, setSitesAttempt] = useState(0);
+  const [rejectedInstructorIds, setRejectedInstructorIds] = useState<ReadonlySet<string>>(() => new Set());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<TrainingFieldErrors>({});
@@ -54,7 +59,7 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
       if (active) {
         const eligible = people.filter((person) => person.active);
         setInstructors(eligible);
-        setRejectedInstructorId((id) => eligible.some((person) => String(person.id) === id) ? '' : id);
+        setRejectedInstructorIds(new Set());
       }
     })
       .catch((failure) => {
@@ -67,17 +72,35 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
     return () => { active = false; };
   }, [lookupAttempt]);
 
+  useEffect(() => {
+    let active = true;
+    async function loadSites() {
+      const first = await request<ListResponse<SiteSummary>>('/sites?pageSize=100&page=1');
+      const all = [...first.data];
+      for (let page = 2; active && page <= first.meta.totalPages; page += 1) {
+        const next = await request<ListResponse<SiteSummary>>(`/sites?pageSize=100&page=${page}`);
+        all.push(...next.data);
+      }
+      return all;
+    }
+    loadSites()
+      .then((all) => { if (active) { setSites(all); setSitesFailure(''); } })
+      .catch((failure) => { if (active) setSitesFailure(errorMessage(failure)); })
+      .finally(() => { if (active) setSitesLoading(false); });
+    return () => { active = false; };
+  }, [sitesAttempt]);
+
   const assignedId = training?.instructor_id?.toString() ?? '';
   const assignedName = training?.instructor_name ?? `Instructor #${assignedId}`;
-  const eligibleInstructors = instructors.filter((person) => String(person.id) !== rejectedInstructorId);
+  const eligibleInstructors = instructors.filter((person) => !rejectedInstructorIds.has(String(person.id)));
   const assignmentUnavailable = Boolean(assignedId && (
-    assignedId === rejectedInstructorId ||
+    rejectedInstructorIds.has(assignedId) ||
     (!lookupLoading && !lookupFailure && !eligibleInstructors.some((person) => String(person.id) === assignedId))
   ));
   const selectedInstructorMissing = Boolean(form.instructor_id &&
     !eligibleInstructors.some((person) => String(person.id) === form.instructor_id));
-  const instructorNeedsChange = Boolean(training && form.instructor_id && (
-    form.instructor_id === rejectedInstructorId || (!lookupLoading && !lookupFailure && selectedInstructorMissing)
+  const instructorNeedsChange = Boolean(form.instructor_id && (
+    rejectedInstructorIds.has(form.instructor_id) || (!lookupLoading && !lookupFailure && selectedInstructorMissing)
   ));
   const submitBlocked = saving || stateConflict || instructorNeedsChange ||
     Boolean(training && form.instructor_id && lookupLoading);
@@ -87,7 +110,7 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
     return message ? { id: `${fieldId}-${name}-error`, message } : undefined;
   }
 
-  function control(name: TrainingFieldName) {
+  function control(name: Exclude<TrainingFieldName, 'certification_enabled'>) {
     const issue = feedback(name);
     return {
       value: form[name],
@@ -111,13 +134,27 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
     event.preventDefault();
     if (submitBlocked) return;
     setError('');
-    const errors = validateTrainingForm(form);
+    const errors = validateTrainingForm(form, training?.enrolled_count);
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
     setSaving(true);
     try {
-      await onSubmit(toTrainingPayload(form));
+      const originalSiteIds = training?.sites?.map((site) => site.id) ?? [];
+      const sitesChanged =
+        selectedSiteIds.length !== originalSiteIds.length ||
+        selectedSiteIds.some((id) => !originalSiteIds.includes(id));
+
+      if (training && sitesChanged &&
+          ['finalizada', 'cancelada'].includes(form.status)) {
+        setError('Guarda primero los cambios de sedes antes de finalizar o cancelar la capacitación.');
+        return;
+      }
+
+      await onSubmit(
+        toTrainingPayload(form),
+        sitesChanged ? selectedSiteIds : undefined
+      );
     } catch (failure) {
       if (training && failure instanceof ApiError) {
         if (failure.status === 409 && (failure.fields?.status || !failure.fields)) {
@@ -125,9 +162,9 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
           setError('El estado de la capacitación cambió mientras la editabas. El borrador sigue abierto. Consulta la versión vigente.');
           return;
         }
-        if (failure.status === 422 && failure.fields?.instructor_id) {
-          setRejectedInstructorId(form.instructor_id);
-        }
+      }
+      if (form.instructor_id && failure instanceof ApiError && failure.status === 422 && failure.fields?.instructor_id) {
+        setRejectedInstructorIds((current) => new Set(current).add(form.instructor_id));
       }
       if (failure instanceof ApiError && failure.fields) {
         const fields: TrainingFieldErrors = {};
@@ -177,6 +214,11 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
             `Asignación actual: ${assignedName}. El instructor está inactivo o ya no es elegible. Selecciona un instructor activo o «Sin asignar» para retirarlo.`
           } />}
           <div className="form-grid">
+            <Field label="Certificación">
+              <select value={form.certification_enabled ? 'si' : 'no'} onChange={event => setForm(current => ({ ...current, certification_enabled: event.target.value === 'si' }))}>
+                <option value="si">Ofrece certificado de aprobación</option><option value="no">Sin certificado</option>
+              </select>
+            </Field>
             <TrainingField label="Código *" feedback={feedback('code')}>
               <input {...control('code')} required maxLength={30} placeholder="CAP-001" />
             </TrainingField>
@@ -209,7 +251,7 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
               </select>
             </TrainingField>
             <TrainingField label="Capacidad de personas *" feedback={feedback('capacity')}>
-              <input type="number" {...control('capacity')} min={1} max={10000} step={1} required />
+              <input type="number" {...control('capacity')} min={1} max={maxTrainingCapacity} step={1} required />
             </TrainingField>
             <TrainingField label="Lugar o enlace *" feedback={feedback('location')} wide>
               <input {...control('location')} required maxLength={240} placeholder="Dirección, sala o enlace de reunión" />
@@ -229,6 +271,58 @@ export function TrainingForm({ training, onClose, onSubmit, onConsultCurrent, cu
                 {eligibleInstructors.map((person) => <option key={person.id} value={person.id}>{person.first_name} {person.last_name}</option>)}
               </select>
             </TrainingField>
+            <div className="wide">
+              <fieldset className="role-fieldset">
+                <legend>Sedes asignadas</legend>
+                {sitesLoading ? (
+                  <p className="muted">Cargando sedes…</p>
+                ) : sitesFailure ? (
+                  <div>
+                    <Notice message={`No se pudo cargar el catálogo de sedes. ${sitesFailure}`} kind="info" />
+                    <button
+                      type="button"
+                      className="button secondary small"
+                      onClick={() => {
+                        setSitesLoading(true);
+                        setSitesFailure('');
+                        setSitesAttempt((value) => value + 1);
+                      }}
+                    >
+                      Reintentar sedes
+                    </button>
+                  </div>
+                ) : (() => {
+                  const assignedSiteIds = new Set(training?.sites?.map((site) => site.id) ?? []);
+                  const visibleSites = sites.filter((site) => site.active || assignedSiteIds.has(site.id));
+                  if (!visibleSites.length) {
+                    return <p className="muted">No hay sedes registradas disponibles.</p>;
+                  }
+                  return (
+                    <div className="choice-grid">
+                      {visibleSites.map((site) => {
+                        const checked = selectedSiteIds.includes(site.id);
+                        return (
+                          <label key={site.id} className={`checkbox-choice ${checked ? 'selected' : ''}`}>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={saving}
+                              onChange={(event) => {
+                                const isChecked = event.target.checked;
+                                setSelectedSiteIds((current) => isChecked
+                                  ? (current.includes(site.id) ? current : [...current, site.id])
+                                  : current.filter((id) => id !== site.id));
+                              }}
+                            />
+                            <span>{site.name}{!site.active ? ' (inactiva)' : ''}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+              </fieldset>
+            </div>
           </div>
           <p className="form-required">* Campos obligatorios. Los cambios se validan al guardar.</p>
           {(form.status === 'cancelada' || form.status === 'finalizada') && (

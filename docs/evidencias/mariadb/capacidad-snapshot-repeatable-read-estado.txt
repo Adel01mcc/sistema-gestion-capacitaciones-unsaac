@@ -1,0 +1,3 @@
+﻿Fecha Lima: 2026-12-14
+Comando: node --test --test-name-pattern='snapshot REPEATABLE READ' tests/training-migration.test.js
+ExitCode: 0

@@ -27,16 +27,16 @@ test('Fran/auth: ventana de intentos vence sin depender de esperas reales', () =
   assert.doesNotThrow(() => limiter.check('ip-ficticia'));
 });
 
-test('Fran/errores: sólo códigos SQLite reales se traducen; fallos inesperados no filtran datos', () => {
+test('Fran/errores: códigos PostgreSQL se traducen; fallos inesperados no filtran datos', () => {
   const result = {};
   const response = { status(code) { result.status = code; return this; }, json(body) { result.body = body; }, set() {} };
-  for (const [errcode, status] of [[2067, 409], [787, 409], [275, 422], [5, 503]]) {
-    errorMiddleware(Object.assign(new Error('detalle privado'), { code: 'ERR_SQLITE_ERROR', errcode }), {}, response, () => {});
+  for (const [code, status] of [['23505', 409], ['23503', 409], ['23514', 422], ['23502', 422], ['22003', 422], ['55P03', 503], ['40P01', 503], ['40001', 503]]) {
+    errorMiddleware(Object.assign(new Error('detalle privado'), { code }), {}, response, () => {});
     assert.equal(result.status, status);
     assert.equal(JSON.stringify(result.body).includes('detalle privado'), false);
   }
   const original = console.error; console.error = () => {};
-  try { errorMiddleware(Object.assign(new Error('UNIQUE constraint failed: detalle privado'), { fields: { token: 'privado' } }), {}, response, () => {}); }
+  try { errorMiddleware(Object.assign(new Error('Duplicate entry: detalle privado'), { fields: { token: 'privado' } }), {}, response, () => {}); }
   finally { console.error = original; }
   assert.equal(result.status, 500);
   assert.equal(result.body.error.fields, undefined);

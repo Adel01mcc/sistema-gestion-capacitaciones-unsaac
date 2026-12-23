@@ -1,17 +1,67 @@
-name: Verificación de V1
+name: Integración continua de Paz Sur con PostgreSQL
+
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18.4
+        env:
+          # Credencial ficticia de una instancia efímera exclusiva de CI.
+          POSTGRES_USER: paz_sur_test
+          POSTGRES_PASSWORD: ci-ficticia-paz-sur-2026
+          POSTGRES_DB: paz_sur_tests
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd="pg_isready -U paz_sur_test -d paz_sur_tests"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      PG_TEST_HOST: 127.0.0.1
+      PG_TEST_PORT: 55432
+      PG_TEST_DATABASE: paz_sur_tests
+      PG_TEST_USER: paz_sur_test
+      PG_TEST_PASSWORD: ci-ficticia-paz-sur-2026
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
-      - run: npm run check
+      - name: Instalar dependencias fijadas
+        run: npm ci --include=dev
+      - name: Pruebas backend y compilación de producción
+        run: npm run check
+      - name: Preparar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Pruebas de interfaz con base aislada
+        run: npm run test:ui
+        env:
+          PLAYWRIGHT_CHROMIUM: '1'
+      - name: Guardar evidencias de interfaz
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencias-pruebas-postgresql
+          path: |
+            .verification/playwright/
+            docs/evidencias/v1-escritorio.png
+            docs/evidencias/v1-movil.png
+            docs/evidencias/cierre-sprint2/*.png
+          if-no-files-found: ignore
+          retention-days: 7

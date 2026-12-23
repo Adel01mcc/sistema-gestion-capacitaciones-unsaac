@@ -1,0 +1,20 @@
+Las siguientes ejecuciones corresponden al 13 de diciembre de 2026, zona America/Lima. Son comprobaciones locales sobre datos ficticios y bases aisladas. El total backend incluye los subcasos del runner; no representa un porcentaje de cobertura ni una cantidad de historias terminadas.
+
+\begin{longtable}{P{3.4cm}P{4.8cm}P{5.5cm}}
+\toprule Control & Línea base & Resultado final \\ \midrule
+Node Test Runner & 96 aprobadas; 0 fallos; salida 0. & 133 aprobadas; 0 fallos; 0 canceladas y 0 omitidas; salida 0. \\
+TypeScript y Vite & Build aprobado; salida 0. & Build aprobado dentro de check; salida 0. \\
+Playwright & Reintento: 14 aprobadas en 17,7 s; salida 0. Primer intento interrumpido conservado. & 14 aprobadas en 17,0 s; salida 0. \\
+GitHub Actions & Workflow inspeccionado; sin ejecución nueva acreditada. & No se publicó la ampliación; sin aprobación remota atribuida. \\
+Informe LaTeX & No se utiliza el PDF histórico como evidencia actual. & Fuentes preparadas; sin compilador disponible ni PDF nuevo. \\ \bottomrule
+\end{longtable}
+
+El incremento añade 37 pruebas backend: 17 de instructores/capacidad, 11 comerciales y 9 de sesiones, reglas, estados y migraciones. La suite conserva los casos anteriores. Las salidas iniciales se encuentran en \archivo{inicial-test.txt}, \archivo{inicial-build.txt} y \archivo{inicial-ui-reintento.txt}; el resultado global final está en \archivo{final-check.txt} y su código en \archivo{final-check-estado.txt}. Playwright final se registra en \archivo{final-ui.txt} y \archivo{final-ui-estado.txt}. Esos archivos se copian en la carpeta \archivo{evidencias/} de este informe. Los tiempos de navegador son los informados por el runner, no una medición de rendimiento de la aplicación.
+
+Una ejecución intermedia produjo 130 aprobadas y un fallo entre 131 pruebas. La regresión se detectó en la prueba histórica de notificaciones que abre deliberadamente un esquema previo a las migraciones nuevas: los repositorios intentaban consultar \texttt{enrollments} y \texttt{training\_sessions} todavía inexistentes. Se corrigió comprobando explícitamente la presencia de cada tabla en \texttt{sqlite\_schema}; solo ante su ausencia se devuelve cero o una lista vacía. No se modificó la prueba de Franshesco ni se ocultaron excepciones generales. La suite global de 133 casos aprobó después de esa corrección y de añadir dos comprobaciones surgidas de la revisión.
+
+La revisión técnica por IA detectó además que faltaba recuperar el perfil completo del instructor para editarlo con permiso de coordinador y que el dashboard seguía mostrando cero inscripciones. Se añadió GET autorizado por ID y se corrigió el conteo activo dentro del alcance. Sus pruebas están incluidas en el total final. La revisión asistida por IA y los resultados locales no sustituyen la revisión de otro integrante humano.
+
+Hay evidencia RED/GREEN real para las rutas nuevas de instructores, marcas y sesiones. No se afirma un paso REFACTOR adicional sin registro. CP-04 comprende el puerto de capacidad, SQL directo y el ensayo con conexiones independientes; la integración HTTP de inscripción permanece pendiente de Franshesco.
+
+Los controles funcionales y técnicos realizados no completan la Definition of Done: faltan validación de los supuestos provisionales, consumo de contratos por los módulos responsables, revisión humana e integración autorizada en main. No se hicieron commits, push, merge ni publicación de estos cambios.

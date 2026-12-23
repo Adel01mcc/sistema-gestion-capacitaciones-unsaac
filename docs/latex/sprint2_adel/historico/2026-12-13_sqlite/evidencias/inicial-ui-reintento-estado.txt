@@ -1,0 +1,3 @@
+﻿Fecha Lima: 2026-12-13
+Comando: npm.cmd run test:ui (reintento fuera del aislamiento)
+ExitCode: 0

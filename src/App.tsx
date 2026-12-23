@@ -1,3 +1,6 @@
+import { HistoryPage, ReportsPage, ReschedulePage, PendingPage, SiteTrainingPage } from './DanielaSprint3';
+import { WorkersPage } from './WorkersPage';
+import { ParticipationPage, OwnPage } from './ParticipationPages';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, errorMessage, request, setCsrfToken } from './api';
 import { Field, Icon, Loading, Notice, type IconName } from './components';
@@ -5,8 +8,12 @@ import { DashboardPage, TrainingsPage } from './Trainings';
 import { RolesPage, UsersPage } from './Users';
 import { roleLabels, type User } from './types';
 import { NotificationsPage } from './Notifications';
+import { ResultsPage } from './Learning';
+import { InstructorsPage } from './Instructors';
+import { ParticipantsPage } from './Participants';
+import { CatalogPage } from './Catalogs';
 
-type View = 'dashboard' | 'trainings' | 'users' | 'roles' | 'notifications';
+type View = 'pending-training' | 'site-training' | 'history' | 'reports' | 'reschedule' | 'results' | 'workers' | 'members' | 'own' | 'attendance' | 'dashboard' | 'trainings' | 'users' | 'roles' | 'notifications' | 'instructors' | 'participants' | 'brands' | 'campaigns';
 type AuthResponse = { data: { user: User; csrfToken: string } };
 
 function Login({ onLogin, initialError }: { onLogin: (result: AuthResponse) => void; initialError: string }) {
@@ -73,9 +80,23 @@ export default function App() {
   const nav: { id: View; label: string; icon: IconName; visible: boolean }[] = [
     { id: 'dashboard', label: 'Vista general', icon: 'grid', visible: true },
     { id: 'trainings', label: 'Capacitaciones', icon: 'calendar', visible: true },
+    { id: 'brands', label: 'Marcas proveedoras', icon: 'grid', visible: can('trainings.manage') || can('trainings.view_all') },
+    { id: 'campaigns', label: 'Campañas comerciales', icon: 'calendar', visible: can('trainings.manage') || can('trainings.view_all') },
+    { id: 'workers', label: 'Trabajadores', icon: 'users', visible: can('workers.manage') },
+    { id: 'members', label: 'Inscripciones', icon: 'users', visible: can('trainings.manage') },
+    { id: 'own', label: 'Mis inscripciones', icon: 'book', visible: can('learning.view') },
+    { id: 'attendance', label: 'Asistencia', icon: 'calendar', visible: can('trainings.manage') || can('teaching.manage') },
     { id: 'users', label: 'Usuarios', icon: 'users', visible: can('users.manage') },
+    { id: 'instructors', label: 'Instructores', icon: 'users', visible: can('users.manage') || can('people.manage') },
+    { id: 'participants', label: 'Participantes', icon: 'users', visible: can('users.manage') || can('people.manage') },
     { id: 'roles', label: 'Roles y permisos', icon: 'shield', visible: can('roles.manage') },
     { id: 'notifications', label: 'Avisos', icon: 'book', visible: true },
+    { id: 'pending-training', label: 'Trabajadores pendientes', icon: 'users', visible: can('history.view') || can('requirements.manage') },
+    { id: 'site-training', label: 'Capacitaciones por sede', icon: 'calendar', visible: can('trainings.view_all') || can('trainings.manage') || can('reports.view') },
+    { id: 'history', label: 'Historial de capacitación', icon: 'book', visible: can('history.view') || can('learning.view') },
+    { id: 'reports', label: 'Reportes consolidados', icon: 'grid', visible: can('reports.view') },
+    { id: 'reschedule', label: 'Reprogramar capacitaciones', icon: 'calendar', visible: can('trainings.manage') },
+    { id: 'results', label: 'Resultados y certificados', icon: 'check', visible: ['learning.view','teaching.manage','trainings.manage','history.view','certificates.manage'].some(can) },
   ];
   const activeView = nav.find((item) => item.id === view && item.visible)?.id ?? 'dashboard';
   const navigate = (next: View) => { setView(next); setMenuOpen(false); };
@@ -91,9 +112,22 @@ export default function App() {
       <main className="main-content" id="main-content" tabIndex={-1}><Notice message={logoutError} />
         {activeView === 'dashboard' && <DashboardPage user={user} onNavigate={() => navigate('trainings')} />}
         {activeView === 'trainings' && <TrainingsPage user={user} />}
+        {(activeView === 'brands' || activeView === 'campaigns') && <CatalogPage key={activeView} kind={activeView} canManage={can('trainings.manage')} />}
+        {activeView === 'workers' && <WorkersPage />}
+        {activeView === 'members' && <ParticipationPage user={user} key="members" attendance={false} />}
+        {activeView === 'attendance' && <ParticipationPage user={user} key="attendance" attendance />}
+        {activeView === 'own' && <OwnPage user={user} />}
         {activeView === 'users' && <UsersPage currentUser={user} onSessionRefresh={refreshSession} />}
+        {activeView === 'instructors' && <InstructorsPage canViewEmail={can('users.manage')} />}
+        {activeView === 'participants' && <ParticipantsPage user={user} />}
         {activeView === 'roles' && <RolesPage onSessionRefresh={refreshSession} />}
         {activeView === 'notifications' && <NotificationsPage user={user} />}
+        {activeView === 'pending-training' && <PendingPage />}
+        {activeView === 'site-training' && <SiteTrainingPage />}
+        {activeView === 'history' && <HistoryPage user={user} />}
+        {activeView === 'reports' && <ReportsPage />}
+        {activeView === 'reschedule' && <ReschedulePage />}
+        {activeView === 'results' && <ResultsPage user={user} />}
       </main><footer className="workspace-footer"><span>Paz Sur · Gestión de capacitaciones</span><span>Demostración académica con datos ficticios</span></footer>
     </div>
   </div>;

@@ -1,0 +1,10 @@
+﻿✔ AD-64 cambia de sede y limpia el área anterior (1.2207ms)
+✔ AD-64 conserva el área al mantener la sede (0.1324ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 118.4676

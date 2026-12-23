@@ -1,7 +1,28 @@
 import { useEffect, useState } from 'react';
 import { errorMessage, request } from './api';
 import { EmptyState, Loading, Notice, Pagination } from './components';
-import type { ListResponse, PageMeta, User } from './types';
+import type { DashboardData, ListResponse, PageMeta, Training, User } from './types';
+import { scheduled } from './results';
+import { formatDate } from './trainingViews';
+
+function Upcoming() {
+  const [rows, setRows] = useState<Training[] | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    request<{ data: DashboardData }>('/dashboard', { signal: controller.signal })
+      .then(({ data }) => setRows(scheduled(data.upcoming)))
+      .catch(reason => { if (!controller.signal.aborted) setError(errorMessage(reason)); });
+    return () => controller.abort();
+  }, []);
+  return <section className="panel upcoming" aria-label="Próximas capacitaciones">
+    <h2>Próximas capacitaciones</h2>
+    {error ? <Notice message={error} /> : !rows ? <Loading /> : !rows.length
+      ? <p>Sin alertas en las próximas cinco actividades de tu agenda.</p>
+      : <ul>{rows.map(row => <li key={row.id}><strong>{row.title}</strong><time dateTime={row.start_date}>
+        {formatDate(row.start_date)} a las {row.start_time.slice(0, 5)}</time></li>)}</ul>}
+  </section>;
+}
 
 interface Notification {
   id: number;
@@ -51,6 +72,7 @@ export function NotificationsPage({ user }: { user: User }) {
       <div className="notification-actions"><button className="button secondary" onClick={() => setRevision(value => value + 1)} disabled={loading || pending}>Actualizar avisos</button>
         {user.permissions.includes('trainings.manage') && <button className="button secondary" onClick={retry} disabled={pending || loading}>Reintentar avisos pendientes</button>}</div>
     </div>
+    <Upcoming key={revision} />
     <Notice message={error} /><Notice message={notice} kind="info" />
     {loading ? <Loading /> : !error && <section className="panel" aria-label="Bandeja de avisos">
       {rows.length ? <ul className="notification-list">{rows.map(row => <li key={row.id} className={`notification-item ${row.read_at ? '' : 'notification-unread'}`}>

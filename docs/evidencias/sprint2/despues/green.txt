@@ -1,0 +1,18 @@
+﻿✔ AD-6 envía solo la identidad (1.2722ms)
+✔ AD-6 selección inválida, duplicado y cupo agotado (0.5389ms)
+✔ AD-8 conserva orden y omite autor del cliente (0.2915ms)
+✔ AD-8 rechaza el lote completo por una marca inválida (0.3046ms)
+✔ AD-8 limita el JSON ASCII a 64 KiB (2.3531ms)
+✔ HU-03/04 título tras recortar, longitud 0 (2.0627ms)
+✔ HU-03/04 título tras recortar, longitud 2 (0.155ms)
+✔ HU-03/04 título tras recortar, longitud 3 (0.1107ms)
+✔ HU-03/04 título tras recortar, longitud 160 (0.1163ms)
+✔ HU-03/04 título tras recortar, longitud 161 (0.1868ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 194.9133

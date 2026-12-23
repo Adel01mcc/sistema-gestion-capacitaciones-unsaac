@@ -278,3 +278,579 @@ por problema, solución, diseño y comprobación, con alcance parcial de HU-26 y
 contribuciones de compañeros diferenciadas. Las imágenes conservan sus rótulos
 históricos anteriores al commit; la entrega se identifica por el mensaje
 `Punto final fran 1`. No se acredita revisión humana ni integración por PR.
+
+## Sprint 2 de Brenda · 14/12/2026
+
+Resultados locales en [despues](evidencias/sprint2/despues/) frente a [antes](evidencias/sprint2/antes/). El Laboratorio 10 corresponde a otro estado de la rama.
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| node --test tests/title.test.js | red.txt | 2 pasan y 3 fallan antes del cambio |
+| node --test tests/title.test.js tests/participation.test.js | green.txt | 10 unitarias aprobadas |
+| npm.cmd test | node.txt | 106/106 frente a 96/96 |
+| npm.cmd run build | build.txt | TypeScript y Vite correctos |
+| npm.cmd run test:ui | ui.txt | 16/16 frente a 14/14 en Chrome |
+| pdflatex "-output-directory=.verification/sprint2" -interaction=nonstopmode -halt-on-error docs/latex/sprint2-brenda.tex | [PDF](latex/sprint2-brenda.pdf) | 2 páginas según pdfinfo, copiado desde el directorio de salida |
+
+Crear el directorio de salida antes de compilar. MiKTeX necesitó acceso al perfil y la ruta entre comillas. Node local 24.12.0 inferior al mínimo 24.16.0, dependencias existentes. Datos ficticios y bases aisladas. Tras los casos se detuvo el proceso del servidor E2E que quedó abierto en Windows y Playwright terminó con código 0. Capturas automáticas en .verification/screenshots para preservar evidencias previas. El escenario AD-7 intercepta permisos del cliente y listado. CP-01 y CP-02 son simulaciones locales. Sin ejecución remota de CI ni revisión humana. Véase el [guion](GUION_SPRINT2_BRENDA.md).
+
+## Interfaces y AD-74 · 14/12/2026 · ejecución posterior a la auditoría
+
+[Salidas y capturas](evidencias/sprint2/interfaces/) · [Matriz unitaria](MATRIZ_UNITARIAS_SPRINT2.md) · [Auditoría completa](AUDITORIA_INTERFACES_SPRINT2.md). Se conservan antes/ y despues/ sin alterar. Los comandos se ejecutan desde la raíz con dependencias existentes. SQLite aislada y datos sintéticos para integración. Las unitarias no inician servidores, motor SQL ni navegador.
+
+| Control local | Resultado y archivo |
+|---|---|
+| node --test tests/organization.test.js, tres momentos | red.txt, 1/2 aprobado. green.txt y refactor.txt, 2/2 aprobados. La ruta absoluta de la traza roja se redujo al nombre relativo. Se preservó el original fuera de Git. |
+| npm.cmd run test con Node 24.12.0 | local-test.txt, 152/152 provisionales por incompatibilidad. |
+| node --test tests/organization.test.js tests/participation.test.js tests/participationApi.test.js tests/trainingViews.test.js tests/title.test.js | unit.txt, 56/56 con 24.16.0. Conteo adicional mediante instrumentación temporal de assert/strict en ejecución secuencial, aserciones.txt. Se registraron 59 llamadas, incluyendo las cuatro del caso de identificadores inválidos. |
+| npm.cmd run build con 24.16.0 | build.txt, TypeScript y Vite correctos. |
+| npm.cmd run check con CI=true y 24.16.0 | check.txt, 152 aprobadas, cero fallidas u omitidas y compilación correcta. Incluye npm run test. |
+| npm.cmd run test:ui con 24.16.0, Chrome local y SPRINT2_EVIDENCE=1 | ui.txt, 21/21 aprobadas. Cinco capturas ad64.png a ad72.png tomadas por los escenarios nuevos. AD-68 con servicio real local, las otras cuatro con rutas simuladas. |
+| Revisión de dist/assets y comparación de nombres de casos | verificacion.txt, sin marcadores comprobados del prototipo ni fixtures. Permanecen los 96 Node y 14 escenarios de la línea base, y los 16 escenarios del corte anterior. |
+| pdflatex y pdfinfo | 11 páginas, 20 secciones, carátula, escudo, cinco capturas, código y diagrama. Sin desbordes en la compilación final. Revisión de páginas renderizadas con pdftoppm. |
+
+La primera ejecución de las unitarias HTTP detectó una ruta TypeScript sin extensión. Se corrigieron las importaciones ejecutadas directamente por Node. En Windows, el filtro de pruebas con barras verticales se pasó directamente a la CLI de Playwright al fallar su interpretación por npm.cmd. La corrida completa final usa npm.cmd run test:ui sin filtros.
+
+La auditoría de cierre del servidor registró acceso denegado a taskkill en el entorno restringido. El mismo control fuera de esa restricción pasó dos escenarios y cerró el servidor automáticamente. La ejecución completa actual finalizó con código cero y puerto 3101 libre. Se conserva scripts/serve-e2e.js sin cambios.
+
+### Node en Windows x64
+
+El proyecto exige >=24.16.0 y <25. La versión del sistema sigue en 24.12.0. Se verificó el ejecutable portátil oficial 24.16.0 con la suma SHA-256 de la distribución. Para usarlo en esta copia local, en una terminal PowerShell nueva desde la raíz:
+
+    $env:Path=(Resolve-Path .verification/node2416).Path+';'+$env:Path
+    node -v
+    npm.cmd run check
+    npm.cmd run test:ui
+
+Para actualizar Windows de forma permanente, cerrar procesos de Node y descargar el instalador Windows x64 node-v24.16.0-x64.msi desde el [archivo oficial](https://nodejs.org/en/download/archive/v24.16.0). Comprobar la firma del instalador y su hash contra SHASUMS256.txt de la misma distribución. Ejecutar el asistente con la opción de PATH, cerrar y volver a abrir VS Code y PowerShell. Verificar Get-Command node -All, node -v y npm.cmd -v en una terminal sin la ruta portátil. En el repositorio ejecutar npm.cmd ci, npm.cmd run check y npm.cmd run test:ui. La instalación limpia y GitHub Actions remotos no se ejecutaron en esta verificación.
+
+### Informe individual desde la raíz
+
+    New-Item -ItemType Directory -Force .verification/informe14
+    pdflatex "-output-directory=.verification/informe14" -interaction=nonstopmode -halt-on-error docs/latex/sprint2-brenda.tex
+    pdfinfo .verification/informe14/sprint2-brenda.pdf
+
+Repetir pdflatex para actualizar los marcadores. Copiar el PDF verificado a docs/latex/sprint2-brenda.pdf. El informe se apoya en el escudo original, las capturas y los archivos TypeScript reales del repositorio.
+
+## Sprint 2 de Adel — 13 de diciembre de 2026, America/Lima
+
+Base99736e7; rama feature/adel-refactor-backend. Todas las pruebas usan datos
+ficticios y bases aisladas (memoria o temporales en .verification), nunca la base
+de trabajo. No se aplicó db:migrate sobre esa base ni se leyó .env.
+
+| Comando real | Inicial | Final | Evidencia bajo docs/evidencias/sprint2/adel/ |
+|---|---|---|---|
+| npm.cmd test |96 aprobadas,0 fallos, exit 0 |133 aprobadas,0 fallos,0 omitidas dentro de check | inicial-test.txt/estado; final-check.txt/estado |
+| npm.cmd run build |Aprobado, exit 0 |Aprobado TypeScript/Vite dentro de check, exit 0 | inicial-build.txt/estado; final-check.txt |
+| npm.cmd run test:ui |14 aprobadas, exit 0 en reintento |14 aprobadas, exit 0 | inicial-ui-reintento.txt/estado; final-ui.txt/estado |
+| npm.cmd run check |Inicial test/build por separado |133+build, exit 0 | final-check.txt/estado |
+| node --test tests/commercial.test.js |RED: 404, esperado 201, exit 1 |11 aprobadas, exit 0 | catalogos-red.txt; catalogos-green.txt |
+| node --test instructores/cupos |RED de instructor: 404, exit 1 |17 nuevas +9Fran=26 aprobadas en revisión, exit 0 | tdd-instructor-red/green; instructores-cupos-revision.txt |
+| node --test tests/sprint2-sessions.test.js |RED: 404, esperado 201, exit 1 |5 aprobadas, exit 0 | tdd-sesiones-red/green.txt |
+| node --test sesiones-reglas/estados/migraciones |No existían |4 aprobadas, exit 0 | sesiones-estados-migraciones.txt |
+| Verificador de informe/copias/fragmentos |No existía informe individual |Fuentes verificadas, exit 0; no compilación | verificacion-informe-fuentes.txt |
+
+Se añadieron37 pruebas conservando las96previas:17 instructores/cupos,
+11 comerciales y9 sesiones/reglas/estados/migraciones. Las reglas unitarias aíslan
+capacidad, calendario/horarios, normalización comercial y revocación durante hash.
+CP03 verifica asignación real por API. CP04 ejecuta puerto y SQL, incluso dos
+workers/conexiones independientes compitiendo por último cupo; solo uno escribe.
+Las etiquetas201/409 del ensayo concurrente NO son respuestas HTTP: la API HU06
+corresponde a Franshesco y sigue pendiente. No se reclama cobertura completa.
+
+Se comprobaron FK, unicidad, preservación003→006, reapertura idempotente, relaciones,
+permisos/CSRF y rollback de escritura+auditoría. La matriz previa25 pares de
+estados y los casos UI de instructores inactivos permanecen intactos.
+
+Incidencias conservadas: primer intento de UI completó14 comprobaciones pero no terminó;
+se interrumpió con salida1. Reintento fuera aislamiento14 pass17.7 s/exit 0;
+finalUI14 pass17.0 s/exit 0. Esos tiempos son del runner, no latencias del producto.
+Primer check intermedio falló1/131 por no existir enrollments en el esquema
+histórico del ensayo003. Se corrigieron lecturas explícitas de ausencia de
+nuevas tablas, sin modificar pruebasFran ni ocultar otros errores. Salida
+regresion-primer-intento.txt/estado. RevisiónIA encontró perfil instructor no
+consultable y total del panel constante; ambas correcciones tienen dos pruebas.
+Revisión independiente revalidó esos hallazgos, sin sustituir revisión humana.
+
+Capturas inicial/final reales en imagenes/; originales v1 restauradas byte a byte
+desde99736e7, manifiestos capturas-inicial/final.json. No se inventaron capturas.
+TDD documenta RED→GREEN real de tres rutas faltantes; no se simula un REFACTOR
+separado ni se atribuye TDD al trabajo previo. La primera regresión y losRED
+confirman códigos de salida distintos de cero al fallar.
+
+ci.yml conservado:Node24, npm ci, npm run check; incluye tests/*.test.js y build,
+pero NO Playwright. Nota para Franshesco:coordinar incorporación del navegador
+y npm run test:ui en CI; no se sobrescribió su workflow ni se envió mensaje externo.
+No se publicó la rama ni se ejecutó Actions remoto. Sin nuevas dependencias,
+package.json y lockfile conservados; npm ci no se repitió innecesariamente sobre
+node_modules existente. No se acredita una instalación limpia nueva en CI.
+
+Sin pdflatex/xelatex/latexmk ni Poppler disponibles en el entorno consultado;
+informe autónomo Overleaf con231446 confirmado por usuario, sin PDF nuevo ni
+revisión visualPDF atribuida. Verificación de fuentes no equivale a compilación.
+[Resultados y límites completos](evidencias/sprint2/adel/RESULTADOS_FINALES.md),
+[contratos](CONTRATOS_API_ADEL_SPRINT2.md) e
+[informe](latex/sprint2_adel/README.md). Revisión humana, reglas provisionales e
+integración a main continúan pendientes según DoD.
+
+## Frontend de marcas, campañas y sesiones
+
+Verificación del 18/12/2026 en `feature/daniela-refactor-capacitaciones` con Node 24, Chrome y esquemas PostgreSQL aislados, usando datos ficticios.
+
+- `node --test --test-concurrency=1 tests/commercial.test.js tests/sprint2-sessions.test.js tests/sprint2-session-rules.test.js` aprobó 18 pruebas.
+- La suite de navegador `tests/ui.spec.ts` aprobó 21 pruebas. Los cuatro nuevos escenarios cubren marcas, campañas, sesiones y permisos. Se usó el procedimiento aislado para Windows: Express en un puerto temporal, Playwright apuntando al servidor iniciado por la prueba y cierre del servidor con eliminación del esquema en `finally`. No se depende del cierre automático de `webServer`.
+- `npm.cmd run typecheck`, `npm.cmd run build` y `git diff --check` aprobaron.
+
+La edición y el borrado de campañas o sesiones quedan fuera de la interfaz porque las rutas activas carecen de esas operaciones.
+
+## Auditoría frontend de Daniela
+
+La [matriz de auditoría](AUDITORIA_FRONTEND_DANIELA_SPRINT2.md) relaciona las siete historias con criterios, implementación y pruebas. La corrida focal de `node --test tests/frontend-forms.test.js` aprobó los 10 casos de instructores, capacitación, catálogos, fechas y sesiones.
+
+La primera corrida de `npm.cmd run check` obtuvo 158 aprobadas y tres fallos. Dos casos SQL se interrumpieron por timeout de conexión a PostgreSQL y un caso de cupos recibió HTTP 500 al actualizar la capacitación. El build del encadenamiento quedó sin ejecutar; el build independiente sí pasó. En la primera corrida aislada de Chrome pasaron 22 de 23 casos. El caso nuevo de HU-17 se detuvo durante el login del coordinador porque la API devolvió un error genérico, antes de abrir Instructores. No se atribuye a ese fallo de login una causa interna que el registro no identifica.
+
+### Cierre para integración · 18/12/2026
+
+Vite excluye `.verification` del watcher. Una prueba con un servidor Vite real y un archivo temporal bajo `.verification/browser-tmp` confirmó que el árbol no se vigila y que el archivo no generó eventos. `git check-ignore` confirmó la exclusión de los perfiles y resultados y `git ls-files -- .verification` no devolvió rutas.
+
+Las capturas del panel que habían sustituido las imágenes históricas se respaldaron byte a byte como `docs/evidencias/sprint2-panel-escritorio-resguardo.png` y `docs/evidencias/sprint2-panel-movil-resguardo.png`. Las dos rutas `v1-*.png` se restauraron a sus versiones históricas. La prueba existente captura ahora en el directorio de resultados de Playwright.
+
+La propuesta local de Daniela para el workflow utilizó PostgreSQL 17 con `pg_isready` y variables `PG_TEST_*`. Posteriormente, la rama remota de integración incorporó PostgreSQL 18.4, instalación de Chromium y ejecución automatizada de Playwright. Se conservará la configuración compartida del equipo, previa verificación y coordinación con Franshesco. Los resultados de GitHub Actions sobre la versión integrada permanecen pendientes. La verificación local en Windows utilizó el lanzador aislado.
+
+Las dos capturas de resguardo se conservan exclusivamente en el entorno local y no forman parte de los archivos publicados en el repositorio.
+
+`npm.cmd run check` aprobó **161 pruebas, cero fallos y cero omitidas**, seguido del build. El build independiente y `git diff --check` también aprobaron. La primera corrida de navegador de este cierre aprobó 23 de 24 casos. El caso HU-20 encontró dos elementos con rol `status` durante la recarga del vínculo. Se ajustó el localizador para identificar el aviso de asociación y la suite completa posterior aprobó **24 de 24 casos**.
+
+| Vista revisada | Chrome 1440 × 900 | Chrome 390 × 844 |
+|---|---|---|
+| Marcas | [Escritorio](evidencias/sprint2-marcas-escritorio.png) | [Móvil](evidencias/sprint2-marcas-movil-390.png) |
+| Campañas | [Escritorio](evidencias/sprint2-campanas-escritorio.png) | [Móvil](evidencias/sprint2-campanas-movil-390.png) |
+| Instructores | [Escritorio](evidencias/sprint2-instructores-escritorio.png) | [Móvil](evidencias/sprint2-instructores-movil-390.png) |
+| Sesiones | [Escritorio](evidencias/sprint2-sesiones-escritorio.png) | [Móvil](evidencias/sprint2-sesiones-movil-390.png) |
+
+Las ocho capturas se inspeccionaron a partir de la ejecución real con registros ficticios. Las tablas anchas conservan desplazamiento horizontal dentro de su panel. La prueba verificó que la página no desborda el ancho del viewport. En Instructores, la evidencia visual se tomó con el permiso de administrador; la ausencia de la columna de correo para Coordinación se comprueba en el caso HU-17.
+
+## Comprobación local de PostgreSQL del 18/12/2026
+
+Consulta del usuario sobre el funcionamiento después del cambio de SQLite a
+PostgreSQL. Entorno Windows, Node v24.18.0. Se inspeccionó la configuración
+sin publicar contraseñas ni el contenido de `.env`.
+
+El runtime importa `pg` en `server/db.js` y selecciona exclusivamente
+`server/migrations/postgresql/`. El archivo histórico
+`server/migrations/003_notifications.sql` conserva sintaxis SQLite y queda
+fuera del directorio seleccionado. README, AGENTS.md, scripts locales y el
+ejemplo de entorno conservan referencias históricas a otros motores.
+
+| Comprobación ejecutada | Resultado observado |
+|---|---|
+| `npm.cmd run build` | Salida 0. TypeScript y Vite compilaron. Vite advirtió sobre un bundle superior a 500 kB. |
+| Primer `npm.cmd test` | Salida 1. Faltaba el paquete `pg` en las dependencias instaladas. |
+| `npm.cmd install --ignore-scripts --no-save --package-lock=false --no-audit --no-fund` | Salida 0. Se instalaron las dependencias declaradas para continuar el diagnóstico. |
+| `npm.cmd start` después de instalar dependencias | Salida 1. `ECONNREFUSED 127.0.0.1:5432` antes de iniciar HTTP. |
+| Segundo `npm.cmd test` | Salida 1. 124 pruebas, 26 aprobadas, 98 fallidas, cero omitidas. Las pruebas de integración encontraron `ECONNREFUSED 127.0.0.1:55432`. |
+| Lectura de configuración efectiva con los mismos archivos de entorno del arranque | Conexión local al puerto 5432, base y esquema `paz_sur`, contraseña sin configurar. El `.env` conserva `DATABASE_PATH` y carece de variables de conexión PostgreSQL. |
+
+La migración está implementada en el código. El funcionamiento integral queda
+pendiente de una conexión PostgreSQL accesible, la aplicación de sus migraciones
+y la verificación de los flujos sobre ese destino. Esta ejecución no pudo
+comprobar migraciones aplicadas, persistencia, inicio de sesión ni transferencia
+de datos históricos porque el servidor de base de datos rechazó la conexión.
+
+## Preparación Render del 18/12/2026
+
+AD-76 prepara `render.yaml` para un servicio Node que sirve Express y `dist/`
+desde el mismo origen. Se seleccionó `free` como supuesto para la demostración.
+Se ajustaron scripts npm, `.env.example`, instrucciones vigentes y el procedimiento
+de despliegue. Se retiraron las entradas npm del helper histórico MariaDB.
+
+| Comando ejecutado | Resultado observado |
+|---|---|
+| `npm.cmd run build` | Salida 0, TypeScript y Vite correctos. Permanece el aviso del bundle superior a 500 kB. |
+| `node --test tests/dev-config.test.js` | Salida 0, siete aprobadas, cero fallos y cero omitidas. Comprueba precedencia de entorno, proxy, puerto y listeners comodín. |
+| Comprobación directa de `.env.example` mediante `parseEnv` y `databaseConfig` | Salida 0. Puerto PostgreSQL local 5432, esquema `paz_sur`, TLS remoto verificado y entradas npm activas sin referencia a MariaDB. |
+| `npm.cmd start` con los scripts actualizados | Salida 1, `ECONNREFUSED 127.0.0.1:5432`. El backend llega al conector PostgreSQL y falla antes de abrir HTTP. |
+| `git diff --check` | Salida 0 tras los cambios. |
+
+El Blueprint se contrastó con la referencia oficial de campos de Render.
+Su validación mediante el servicio remoto queda pendiente del acceso a Render.
+Se encontró su integración disponible para conectar desde esta sesión, sin una
+conexión confirmada. La configuración privada de Supabase también queda pendiente.
+El resultado anterior de la suite PostgreSQL completa permanece registrado en
+el diagnóstico del mismo día. Estas pruebas de configuración y build tienen
+alcance local. La guía de publicación está en
+[DESPLIEGUE_RENDER.md](DESPLIEGUE_RENDER.md).
+
+## Auditoría integral para Render y Supabase del 18/12/2026
+
+Continuación de la preparación anterior, con la conexión real de Supabase ya
+configurada por el usuario. Se fijó Node 24.18.0 mediante .nvmrc y CI.
+Las escrituras de prueba usaron PostgreSQL 18.4 local en paz_sur_tests, puerto
+55432, con esquemas generados por tests/database.js. La configuración privada
+se conserva en .env.postgresql.test.local, ignorada por Git.
+
+| Comprobación | Resultado final |
+|---|---|
+| Conexión real Supabase con DB_SSL_ROOT_CERT | Exit 0, TLS verificado, consultas de solo lectura. Dos migraciones, 16 tablas de aplicación más schema_migrations y cuatro cuentas con hash scrypt. |
+| Primera suite completa | Exit 1, 144/149 aprobadas. Cinco fallos por SQL MariaDB en fixtures e importador. Se corrigieron y se conservaron las aserciones de integridad y rollback. |
+| npm run check final | Exit 0, 154/154 pruebas aprobadas, cero fallos y cero omitidas, seguido de TypeScript/Vite correctos. |
+| npm run test:ui | Exit 0, 14/14 casos Chrome aprobados en el reintento fuera del aislamiento de Windows. |
+| npm ci --include=dev en carpeta aislada | Exit 0, 146 paquetes instalados desde package-lock.json. |
+| npm run build tras instalación limpia | Exit 0, frontend de producción con bundle JS de 270.65 kB. |
+| npm start con NODE_ENV=production y PORT asignado | Exit 0 en el ensayo aislado. Health, SPA, assets, login, panel, flags Secure/HttpOnly/SameSite, CSRF, alta/edición, reinicio con persistencia de sesión y capacitación, logout y revocación verificados. |
+| Simulación Linux con migraciones LF y registros CRLF previos | Exit 0, arranque y flujos de producción completos. La prueba de regresión conserva el rechazo de cambios SQL reales. |
+| Blueprint | Exit 0 frente al esquema JSON oficial descargado de https://render.com/schema/render.yaml.json, con Ajv 2020 y parser YAML en herramientas temporales ignoradas. |
+| Workflow CI | YAML válido con PostgreSQL aislado, build y Chromium. Su resultado remoto se comprueba después del push. |
+| Desarrollo local existente | GET /api/health de los puertos 3001 y 5173 devolvió 200 y motor postgresql al finalizar la reparación. |
+| Git | fetch origin correcto. Revisión inicial de ocho commits pendientes, 304 objetos y 200 blobs de texto, sin coincidencias con valores privados locales ni patrones de tokens secretos o claves privadas. Se repite la revisión antes del push. |
+
+Se detectó el bloqueo de checksums entre Windows CRLF y Git/Linux LF. Se
+normalizan los nuevos checksums sobre LF y se aceptan checksums CRLF previos
+para el mismo contenido, conservando el registro existente. .gitattributes
+fija LF para SQL. Se añadió regresión específica de esa compatibilidad y del
+rechazo de cambios SQL. La importación explícita ahora escribe SQL PostgreSQL
+y ajusta las secuencias IDENTITY transaccionalmente. Se probaron conservación,
+rollback y nuevas altas después de importar, exclusivamente con fuentes ficticias.
+
+El intento inicial de npm ci sobre la carpeta en uso encontró EPERM por el
+binario nativo de Vite abierto y dejó dependencias incompletas. Se restauraron
+con npm install sin cambiar package.json ni lockfile por dependencias nuevas.
+La instalación limpia definitiva se comprobó en .verification/render-clean-install.
+Los dos endpoints de desarrollo volvieron a responder correctamente.
+
+El primer ensayo UI ejecutó sus 14 casos pero se bloqueó al cerrar procesos
+por las restricciones del entorno Windows y se interrumpió con exit 1. El
+reintento fuera del aislamiento terminó con 14 aprobados y exit 0. Las capturas
+históricas sobrescritas por la prueba original se recuperaron byte a byte desde
+HEAD, pues estaban limpias al comenzar. Las nuevas capturas se guardan mediante
+testInfo.outputPath dentro de .verification/playwright.
+
+Los archivos locales de ejecución y salidas están en .verification, ignorados.
+El build desde la raíz conserva el aviso de bundle mayor a 500 kB por el
+NODE_ENV=development del .env local. La instalación limpia de producción,
+que reproduce Render, produjo 270.65 kB y terminó correctamente.
+
+La contraseña expuesta de demostración queda pendiente de rotación por el
+propietario en el formulario de Usuarios. Las pruebas confirman cambio de hash,
+revocación de sesiones y acceso con clave nueva en una base aislada. Esta tarea
+preparó la publicación y mantiene la creación del servicio Render a cargo del
+usuario. Procedimiento definitivo en [DESPLIEGUE_RENDER.md](DESPLIEGUE_RENDER.md).
+
+La revisión previa a publicar también comprobó 434 archivos de texto del árbol
+actual, sin hallazgos de los valores privados locales, tokens secretos o claves
+privadas examinados. .env, supabase.crt, configuración de pruebas y artefactos
+están ignorados. Los tres ensayos de rollback adaptados se repitieron después
+del ajuste de legibilidad SQL y aprobaron con exit 0.
+
+Primer commit de correcciones de producción, beb2100. El archivo previo
+franshesco/SPRINT_2_GUIA_Y_CONTRATO.md se conserva como cambio de otro alcance
+pendiente de versionar. La configuración y guía de Render se agrupan en un
+segundo commit de despliegue.
+
+## AD-73 · Regresión conjunta en feature/brenda-mayhuire · 18/12/2026
+
+PostgreSQL 18.4 local, limitado a 127.0.0.1:55487, base paz_sur_tests y esquemas aleatorios de [tests/database.js](../tests/database.js). Sin tráfico de pruebas a Supabase. SQLite y MariaDB son antecedentes. Se utilizó una instancia temporal en .verification, sin instalar un servicio permanente. Para repetir, iniciar un PostgreSQL de pruebas, configurar PG_TEST_HOST, PG_TEST_PORT, PG_TEST_DATABASE, PG_TEST_USER y PG_TEST_PASSWORD según [la guía](SUPABASE_POSTGRESQL.md) y ejecutar en orden los controles siguientes.
+
+| Control | Resultado local |
+| --- | --- |
+| npm ci --include=dev --no-audit | Primer intento bloqueado por red. Reintento correcto, 146 paquetes. npm advirtió EBADENGINE al usar Node 24.12.0 para instalar. Para ejecutar los controles se usó Node 24.16.0. CI fija 24.18.0 en .nvmrc. |
+| npm run check | 213/213 aprobadas, sin omisiones ni cancelaciones. Incluye unitarias de validaciones y contratos con dobles, e integración de API, permisos, migraciones y persistencia PostgreSQL. El total de Node agrupa ambos tipos. TypeScript y Vite compilaron correctamente. |
+| npm run build y npm run test:ui con PLAYWRIGHT_CHROMIUM=1 | Compilación correcta y 21/21 en Chromium, código 0. El primer servidor E2E requirió cierre manual en Windows después del último caso. Los escenarios simulados se detallan en [trazabilidad](TRAZABILIDAD.md). |
+| YAML de CI | Análisis local del YAML y comprobación de eventos push y pull_request, puerto, base y secuencia de pasos. Sin ejecución remota de GitHub Actions. |
+| XeLaTeX desde docs/latex | Una pasada de xelatex --disable-installer -interaction=nonstopmode -halt-on-error con salida temporal y main.tex generó 88 páginas. Quedan advertencias de referencias que requieren nuevas pasadas. |
+
+Verificación automatizada y revisión técnica por IA. No acredita revisión humana, despliegue ni cierre de las historias.
+
+Repetición local del 18/12/2026 con CI=true y PLAYWRIGHT_CHROMIUM=1 fuera del entorno restringido de Windows. npm run test:ui finalizó automáticamente con 21/21 aprobadas y código 0.
+
+
+## Validacion integrada de Daniela - 19/12/2026
+
+La rama temporal `integracion/daniela-sprint2-local` combina los cuatro commits de Daniela con la referencia `e97a370` de `origin/integracion/pruebas-equipo`. Se resolvieron nueve conflictos conservando las funcionalidades compartidas.
+
+### Entorno de verificacion
+
+- Windows, Node 24.18.0 y npm 11.16.0.
+- PostgreSQL 19.0 local, base dedicada paz_sur_tests y esquemas aislados.
+- Datos ficticios, sin ejecutar pruebas contra Supabase.
+- Playwright con Chrome y resultados temporales en .verification.
+
+### Resultados
+
+| Control | Resultado |
+|---|---|
+| npm run check | 224/224 pruebas aprobadas en dos ejecuciones |
+| TypeScript y Vite | Compilacion correcta |
+| Primera regresion Playwright | 30/31 aprobadas |
+| Correccion individual AD-70 | 1/1 aprobada |
+| Regresion final Playwright | 31/31 aprobadas, codigo de salida 0 |
+
+AD-70 presentaba una respuesta simulada de detalle sin la propiedad sessions. Se ajustaron exclusivamente los datos simulados para respetar el contrato del backend, conservando las aserciones originales y la logica de participacion.
+
+Se recuperaron selectivamente las pruebas de rechazo de instructor inactivo mediante PUT y de integridad referencial del instructor en PostgreSQL.
+
+Los resultados corresponden a la validacion automatizada local. No acreditan revision humana, despliegue, cierre en Jira ni ejecucion remota de GitHub Actions.
+
+La CI compartida utiliza PostgreSQL 18.4. Su ejecucion remota queda pendiente, junto con la coordinacion de las mejoras adicionales del importador y el control de concurrencia de estados.
+## PostgreSQL / Supabase — verificación local del17/12/2026
+
+El cambio de motor preserva las intenciones de las pruebas anteriores y adapta
+SQL, migraciones y transacciones al motor real. Se añadieron comprobaciones de
+TLS/precedencia de DATABASE_URL, esquema privado/RLS y alta inicial de administrador.
+
+| Control | Resultado real | Evidencia en docs/evidencias/postgresql |
+|---|---|---|
+| npm.cmd run check |153 aprobadas,0 fallos,0 omitidas; TypeScript/Vite correctos;exit0 | final-check-first.txt y estado |
+| npm.cmd run test:ui |14 aprobadas en Chrome;exit0 | final-ui.txt y estado |
+| Grupo usuarios/auth/core |31 aprobadas;exit0 | identity-core-check.txt |
+| Grupo catálogos/cupos |19 aprobadas;exit0 | domain-first.txt |
+| Grupo administrador/migraciones |14 aprobadas;exit0 | admin-migrations-first.txt |
+
+Entorno:PostgreSQL17.12 real en127.0.0.1:55432; esquemas ficticios de una base
+paz_sur_tests separada. Ningún control usa el proyecto Supabase o datos de Paz Sur.
+Las capturas nuevas están en imagenes/ y las históricas se conservaron intactas.
+Los tiempos indicados son del runner, no latencia de aplicación.
+
+Casos adicionales: rollback después deawait, dos transacciones con clientes
+independientes, dos desactivaciones de administradores, doble reintento de outbox,
+último cupo concurrente, FK/CHECK, preservación/reapertura, checksum, rollback de
+DDL, parámetros SQL y secuencias al importar. db:admin se probó con datos ficticios:
+login y acceso a usuarios/roles, errores de validación y dos altas paralelas con
+una sola cuenta resultante. No se creó un administrador real sin sus datos.
+
+El workflow configura PostgreSQL17.12, npmci, check e instalación/ejecución de
+Chrome/Playwright, con artefactos. No hay una ejecución remota nueva acreditada;
+registrar runURL/commit/revisor al publicarse con autorización. Guía:
+[PRUEBAS_INTEGRACION_CONTINUA.md](PRUEBAS_INTEGRACION_CONTINUA.md).
+
+## Sprint 2 integrado — 19/12/2026
+
+Base real PostgreSQL 17.12, base dedicada `paz_sur_tests`, esquemas aleatorios y datos ficticios. Se conservó la línea base de 153 pruebas/build aprobados antes de las nuevas rutas.
+
+| Comando | Resultado ejecutado | Evidencia |
+| --- | --- | --- |
+| `npm.cmd run check` | 167/167 backend, 0 fallos, 0 omitidas, TypeScript/Vite correcto; salida 0 | `evidencias/cierre-sprint2/check-final.txt` y estado |
+| Focal backend participación + regresión | 38/38; salida 0 | `evidencias/cierre-sprint2/backend-participacion.txt` |
+| `npm.cmd run test:ui` | 21/21 navegador real; salida 0 | `evidencias/cierre-sprint2/ui-final.txt` y estado |
+
+Se añadieron 13 casos backend de participación y uno de diagnóstico de base; el navegador incorpora seis casos de personas/catálogos y un flujo completo de inscripción/sesión/asistencia con tres roles. Se conservaron las 14 regresiones de interfaz anteriores.
+
+El primer ensayo focal falló al buscar/seleccionar por nombre completo. La búsqueda SQL se amplió con nombre y apellido parametrizados y los selectores recibieron etiquetas accesibles explícitas. El primer ensayo general detectó codificación dañada en etiquetas de personas; se corrigió el archivo UTF-8 y se repitió. Los intentos están en `participation-ui-first.txt` y `ui-intermedio.txt`; este último se interrumpió tras detectar los problemas y no representa un resultado completo de 21 casos. El cierre del servidor E2E requirió ejecución fuera del aislamiento de procesos de Windows. Los avisos NO_COLOR/FORCE_COLOR son del entorno; el código de salida final fue cero.
+
+La revisión técnica por IA corrigió botones de paginación que podían enviar el formulario y la opción de limpiar una marca sin endpoint de borrado. La inspección visual posterior revisa las capturas reales; no sustituye revisión humana. Las imágenes históricas `v1-escritorio.png` y `v1-movil.png` se restauraron byte a byte y las nuevas se guardaron en `evidencias/cierre-sprint2/`.
+
+Pendientes externos: conectar y verificar el proyecto Supabase creado por el equipo, crear el administrador real con datos privados, registrar un run remoto del SHA revisado y completar revisión humana/integración autorizada. [Entrega](CIERRE_SPRINT_2.md), [API](API_PARTICIPACION.md).
+
+## 22/12/2026 · Reproducción local de la ejecución #37
+
+Base local `dbe84ce` en `feature/brenda-mayhuire`. Windows, Node 24.12.0, PostgreSQL 18.4 y Chromium de Playwright. La referencia a Actions procede del reporte del equipo. No se consultó el log remoto.
+
+Se inicializó un clúster nuevo en loopback, puerto 55537, con autenticación SCRAM y base exclusiva `paz_sur_tests`. [La fixture](../tests/database.js) crea esquemas aleatorios por prueba o servidor E2E. Se usaron datos ficticios, sin Supabase ni base compartida. Para repetir, configurar las variables PG_TEST de una instancia dedicada según [la guía](SUPABASE_POSTGRESQL.md), definir `PLAYWRIGHT_CHROMIUM=1` y ejecutar `npm.cmd run check` seguido de `npm.cmd run test:ui`. Playwright sirve el contenido compilado en dist.
+
+**Antes.** `npm.cmd run build` correcto. `npm.cmd run test:ui` sobre la compilación inicial terminó con código 1, 32 aprobadas y 6 fallidas de 38. Las líneas corresponden al commit inicial.
+
+| Caso | Causa reproducida | Corrección y verificación |
+| --- | --- | --- |
+| participation-ui.spec.ts L21 | El campo de sesión aún no existía y su etiqueta era distinta. | Abrir Nueva sesión y completar Título de la sesión. Se conserva la recarga, el cupo y la asistencia por rol. |
+| sprint2-ui.spec.ts L53, HU-17 | El formulario estaba en línea y faltaba búsqueda. | Reutilizar Modal, incorporar búsqueda paginada y comprobar correo, edición, desactivación y rol por API. |
+| L86, HU-17 | Mismo bloqueo inicial. El error aparecía fuera del editor y el correo duplicado carecía de descripción y foco. | Mostrar el 503 en el diálogo y asociar el 409 al campo, conservando borrador y reintento real. |
+| L110, HU-06 | Dos montajes de ParticipantsPage producían dos botones de alta. | Un único montaje, sin elegir arbitrariamente una coincidencia. |
+| L134, HU-20 | Se esperaba Registrar marca en lugar de Nueva marca. Faltaba asociar el error de duplicado al nombre. | Comprobar la descripción accesible, la asociación confirmada y el histórico tras desactivar. |
+| L173, HU-21 | Se esperaba Registrar campaña en lugar de Nueva campaña. El período invertido solo generaba una alerta general. | Asociar el error a la fecha final y verificar campaña de un día, vínculo persistido y ancho móvil. |
+
+Se modificaron `src/App.tsx`, `src/Instructors.tsx`, `src/Catalogs.tsx`, `src/CatalogTrainings.tsx`, `tests/participation-ui.spec.ts`, `tests/sprint2-ui.spec.ts` y `tests/ui.spec.ts`. Se ajustaron los nombres exactos a la vista activa y se añadió la comprobación de selección antes de confirmar el vínculo en las dos suites. No se cambiaron permisos, servicios, SQL, tiempos de espera ni configuración de CI.
+
+**Verificaciones intermedias.** `npm.cmd run test` aprobó 242/242. La primera repetición de UI alcanzó 36/38. El selector de contraseña aún esperaba un asterisco en instructores. Se corrigió la etiqueta exacta y se completó la especialidad obligatoria, verificando su conservación. En una ejecución focal de sprint2-ui, 5/6 pasaron. El aviso de éxito coincidía con el estado de carga. Se exigieron el texto exacto y la visibilidad del aviso. La repetición focal con `npm.cmd run test:ui -- --config=.verification/focus37.ts sprint2-ui.spec.ts` pasó 6/6 en un segundo servidor temporal aislado. Este subconjunto incluye permisos y excluye el caso de asistencia.
+
+**Controles posteriores.** `npm.cmd run check` terminó con código 0, 242 aprobadas, cero omitidas, TypeScript y Vite correctos. Se verificó la compilación de las fuentes desde `docs/latex` con `pdflatex --disable-installer -interaction=nonstopmode -halt-on-error --output-directory=../../.verification/tex37 main.tex` (una pasada, salida 0). Las capturas generadas se guardaron localmente en `.verification/screens37` y se conservaron las históricas versionadas.
+
+**Resultado final.** `npm.cmd run test:ui` con la configuración del repositorio terminó con código 0, **38/38 aprobadas** frente a 32/38 inicialmente. `git diff --check` sin errores. Instancia PostgreSQL temporal detenida. Registro local en `.verification/before37.log`, `.verification/check37.log` y `.verification/final37.log`. Documentación actualizada en PRUEBAS, TRAZABILIDAD, DECISIONES_TECNICAS, el capítulo 08 de LaTeX y la bitácora. Verificación automatizada y revisión técnica local por IA. Sin revisión humana ni nueva ejecución remota.
+
+## 22/12/2026 · AD-74, menús de participación del Sprint 2
+
+Rama `feature/brenda-mayhuire`, árbol inicialmente limpio. Tras `git fetch origin`, `git merge --ff-only origin/integracion/pruebas-equipo` avanzó c3e9b9e a 75b63bf, sin diferencias de archivos ni commit nuevo. Se conservaron los cinco stashes. El antecedente de 242 pruebas Node y 38 de navegador corresponde al registro anterior. El diagnóstico de esta intervención se reprodujo con pruebas nuevas.
+
+### Entorno y reproducción
+
+Windows, Chromium Playwright y PostgreSQL 18.4 temporal en 127.0.0.1:55574, base exclusiva paz_sur_tests con datos ficticios y esquemas independientes de [tests/database.js](../tests/database.js). Sin acceso a Supabase. Instancia detenida al finalizar. Para repetir usar PG_TEST_* de una instancia aislada según [la guía](SUPABASE_POSTGRESQL.md), Node 24.16 y PLAYWRIGHT_CHROMIUM=1. Nunca utilizar credenciales de trabajo para estas pruebas. Playwright sirve dist. Compilar antes de verificar cada cambio de React.
+
+| Fase | Ejecución local | Resultado |
+| --- | --- | --- |
+| Instalación | `npm.cmd ci --prefer-offline --no-audit` | Código 0, 146 paquetes. npm.cmd informó EBADENGINE por el Node 24.12.0 de su instalación frente a >=24.16.0 <25. Se priorizó el binario local v24.16.0 en PATH para los comandos node. La segunda instalación también advirtió sobre el lanzador npm. |
+| RED cliente | `node --test tests/participationApi.test.js` | 12 aprobadas y 3 fallidas. Se rechazaba la respuesta compacta sin comprobar el cambio y una baja bloqueaba el alta posterior. |
+| RED real | `npm.cmd run build` y `npm.cmd run test:ui -- participation-ui.spec.ts -g "menú real"` | Compilación correcta. 0/3 antes de la corrección. Inscripciones y Asistencia solicitaban GET /trainings/:id/enrollments y Mis inscripciones GET /enrollments. Las tres rutas de lectura fallaban. |
+| GREEN | Mismos comandos focales | 15/15 de cliente. Dos iteraciones 2/3 en navegador por ambigüedad entre el estado y la opción Sin marca. Se comprobó la columna de marca registrada de la persona. 3/3 reales al repetir. |
+| REFACTOR | `node --test tests/participationApi.test.js tests/attendanceResponse.test.js` | 22/22 tras extraer la comprobación de respuesta completa, compartir acciones y mantener la validación del contrato con IDs. Se corrigieron dos errores de tipos de solo lectura y de estado antes de compilar. |
+| Frontend focal | `node --test tests/organization.test.js tests/participation-forms.test.js tests/trainingViews.test.js tests/attendanceResponse.test.js tests/participationApi.test.js` | 61/61 puras y con fetch simulado. Incluidas en Node. |
+| Regresión | `npm.cmd run check` | Código 0, 249/249 Node incluyendo HTTP y PostgreSQL, cero omitidas. TypeScript y Vite correctos. |
+| Navegador | `npm.cmd run test:ui` | Código 0, 42/42. Repetición 42/42 tras añadir aserciones de duplicado 409 y actualización de horario. |
+| Documentación | `pdflatex --disable-installer -interaction=nonstopmode -halt-on-error --output-directory=.verification/tex74 docs/latex/sprint2-brenda.tex` desde la raíz y `pdflatex --disable-installer -interaction=nonstopmode -halt-on-error --output-directory=../../.verification/tex74 main.tex` desde docs/latex | Una pasada por documento, ambas código 0, 14 y 94 páginas respectivamente. Se mantuvieron los PDF históricos. |
+
+**Resultado agregado.** 291 casos frente a 280 históricos. Se agregaron siete casos de cliente, tres escenarios Playwright reales y uno simulado. Los subconjuntos y repeticiones no se vuelven a sumar. La suite general incluye pruebas simuladas y de integración.
+
+### Evidencias y límites
+
+- [Pruebas reales de menú](../tests/participation-ui.spec.ts) sin interceptar las API. [AD-66](evidencias/sprint2/menus-20261222/AD-66.png) comprueba cupo, duplicado 409, cancelación y reactivación con el mismo ID. [AD-72](evidencias/sprint2/menus-20261222/AD-72.png) comprueba sin marca, presente, ausente y tardanza con lectura desde otra cuenta. [AD-70](evidencias/sprint2/menus-20261222/AD-70.png) comprueba horario actualizado de 11:00 a 12:30 tras recarga, detalle propio y 404 ajeno. Las capturas anteriores del equipo se preservaron.
+- [Escenarios controlados](../tests/participationScenarios.ts) ejercitan trabajadores, conflictos y lotes, estado cancelado, página vacía, paginación y reintento. El caso de instructor usa autenticación y detalle reales. [security.test.js](../tests/security.test.js) verifica que el instructor no recibe el detalle de un curso ajeno. Las respuestas sintéticas de cancelación no acreditan historial completo.
+- Registros locales ignorados en `.verification/` con nombres unitred74.log, red74.log, unitgreen74.log, green374.log, refactor74.log, unit74.log, check74.log y uifinal74.log. [Contratos y bloqueos](AUDITORIA_INTERFACES_SPRINT2.md), [trazabilidad](TRAZABILIDAD.md) y [matriz](MATRIZ_UNITARIAS_SPRINT2.md). Pendientes AD-63 y AD-69, revisión humana y CI del cambio. No se cerraron tareas en Jira.
+
+
+## 22/12/2026 · Sprint 3 · Brenda · AD-9, AD-10, AD-12, AD-18 y AD-46
+
+Base local exclusiva paz_sur_tests en 127.0.0.1 puerto 55489, clúster temporal y esquemas de prueba. Solo datos ficticios. Instancia detenida al finalizar. Para reproducir usar PG_TEST_* de una instancia aislada según [PostgreSQL](SUPABASE_POSTGRESQL.md), compilar antes de Playwright y seleccionar Chromium con PLAYWRIGHT_CHROMIUM=1.
+
+| Comando | Resultado observado |
+|---|---|
+| npm ci | 146 paquetes instalados. EBADENGINE con Node 24.12.0, inferior al mínimo 24.16.0. |
+| node --test tests/results.test.js | RED por módulo ausente, GREEN 5, RED 5/6 por ID cero, GREEN y REFACTOR 6/6. |
+| npm run check | Node 24.12.0, 255/255, sin omisiones, TypeScript y Vite correctos. |
+| npm run test:ui | 46/46 con Chromium. En la primera ejecución se cerró manualmente serve-e2e tras los casos. Repetición con Node 24.16.0, 46/46 y salida automática 0, incluido 404 real a 360 px y rechazo de contenido PDF inválido. |
+| npm run build | Node 24.16.0, correcto tras ajustar la presentación de Avisos. |
+| npm run test:ui -- --grep "AD-46\|Fran: programar" | 2/2 tras el ajuste, incluida lectura real y móvil. Usar la barra vertical sin escape en el shell. |
+| npm run test:ui -- tests/results-ui.spec.ts | 4/4 sobre la compilación final, con captura tras cargar la bandeja. |
+| pdflatex -disable-installer -interaction=nonstopmode -halt-on-error '--output-directory=.verification/s3' docs/latex/sprint3-brenda.tex | Desde la raíz con carpeta de salida creada. MiKTeX generó 8 páginas tras corregir las comillas de la ruta. PDF copiado a [informe](latex/sprint3-brenda.pdf), texto comprobado con pdftotext. |
+
+Se conservaron los 249 casos Node y 42 de navegador anteriores. Las repeticiones focales no se suman al total. Las ocho capturas históricas regeneradas por las pruebas se devolvieron a su estado inicial. Registros locales ignorados en .verification/s3 (check.log, ui.log, finalui.log, alerts.log y sprint3.log). [Capturas](evidencias/sprint3/brenda) · [Matriz TDD](MATRIZ_UNITARIAS_SPRINT3_BRENDA.md).
+
+La sesión, la inscripción y la agenda usan Express y PostgreSQL reales de prueba. Los éxitos de evaluación, emisión y descarga, el 403 nuevo y la cancelación de agenda se simulan en Playwright. La descarga verifica evento y nombre con bytes de prueba, sin acreditar legibilidad, autorización ni persistencia del documento. Pendientes contratos con Franshesco, CI remota y revisión humana.
+
+## Sprint 3 de Franshesco — 22/12/2026
+
+Rama real `dev/franshesco`. Node 24.18.0, npm 11.16.0, PostgreSQL 18.4
+local de pruebas. Instancia desechable en `.verification/sprint3-postgresql`,
+escuchando exclusivamente en `127.0.0.1:55433`, base `paz_sur_tests`.
+Los comandos usaron `PG_TEST_PORT=55433` y su credencial ficticia local en el
+entorno. Cada fixture crea y limpia un esquema aleatorio aislado. No se modificó
+`.env`, la base de trabajo ni Supabase.
+
+| Comando o comprobación ejecutada | Resultado observado |
+|---|---|
+| `npm.cmd run check` | **164 pruebas backend aprobadas**, 0 fallidas/omitidas; TypeScript y build aprobados; exit 0. Log `.verification/sprint3-check-final.txt`. |
+| `node --test --test-concurrency=1 tests/sprint3-learning.test.js` | **10 casos Sprint 3 aprobados**: permisos, pendientes/ceros, validaciones, cupos, asistencia atómica, FK cruzadas, elegibilidad, concurrencia, rollback, PDF y alertas. |
+| `PLAYWRIGHT_CHROMIUM=1 npm.cmd run test:ui` (variable establecida en PowerShell) | **15 casos de interfaz aprobados**, 27,0 s. Incluye inscripción, sesión, asistencia, evaluación, emisión y descarga PDF por la UI. Log `.verification/sprint3-ui-final.txt`. |
+| `npx.cmd playwright test --grep Sprint3` | Repetición acotada aprobada del flujo y captura móvil, esperando la transición del menú; sin desbordamiento de documento ni recorte del título. |
+| `node .verification/sprint3/render-pdf.mjs` | Una página; extracción correcta de María/Ángeles/Muñoz/Ñúñez, nota y asistencia. PNG revisado visualmente con nombres de hasta 80 caracteres por campo y título de hasta 160, sin solapamientos ni recortes. |
+| `node .verification/sprint3/smoke-production.mjs` | Proceso real `server/index.js`, `NODE_ENV=production`, esquema ficticio y puerto 3103: migración, arranque, recordatorio al iniciar sin navegador, health, HTML y JS correctos. Exit 0; log `.verification/sprint3-production-smoke.txt`. |
+| Coherencia manifiesto/lockfile y `git diff --check` | Dependencias coherentes; sin errores de espacios del diff final. |
+| `npm.cmd run verify:deployment` contra el Render facilitado | Health responde, pero se rechaza la versión anterior: «Render todavía no está ejecutando el incremento del Sprint 3». Resultado esperado antes de publicar cambios; **no acredita un despliegue nuevo**. |
+| Disponibilidad de `latexmk` / `pdflatex` | No encontrados en PATH. Fuentes actualizadas; no se afirma PDF del informe compilado. |
+
+Los logs, datos y herramientas auxiliares permanecen ignorados en `.verification`.
+PDF.js y canvas se instalaron temporalmente allí para inspeccionar el PDF; no
+son dependencias de producción. PDFKit 0.21.0 sí figura en el manifiesto y lockfile.
+
+### Fallos iniciales y correcciones
+
+La primera suite detectó dos incompatibilidades en fixtures históricos: semilla
+vigente contra esquema 001 y comparación de una importación sin columnas
+aditivas. Se construyó el fixture con el esquema de su época, comprobando
+001→002 antes de añadir 003. Se conservó la comparación exacta de datos
+importados incluyendo los valores predeterminados nuevos. Los 13 casos de
+eventos/importación repitieron aprobados y la suite final de 164 pasó completa.
+
+Chrome no respondió inicialmente. Chromium disponible era revisión 1248 y
+Playwright requería 1254. Se instaló la requerida y ejecutó fuera del sandbox
+con datos ficticios. La primera ejecución efectiva aprobó los 14 casos previos
+y detectó un localizador del nuevo test: el texto de etiqueta exacto del select
+incluía sus opciones. Se usó rol combobox y nombre accesible; los 15 casos
+pasaron. La captura móvil se repitió esperando la transición de la barra lateral
+y verificando que el título cabía completo. No se añadieron retries automáticos.
+
+El build conserva un aviso de tamaño del chunk principal (aproximadamente
+529 kB minificado), sin impedir la compilación. PowerShell registra como
+NativeCommandError algunos avisos enviados a stderr pese al exit 0; aquí se
+distinguen avisos de fallos reales.
+
+La comprobación remota inicial de versión terminó con una excepción y un error
+de cierre de handles de Node en Windows. El verificador ahora captura errores,
+informa el mensaje y devuelve código distinto de cero; su ruta satisfactoria
+se comprobó en el ensayo aislado de producción.
+
+### Límites y continuidad
+
+No se hicieron commit, push, cambios en Render ni ensayos con datos productivos.
+Se consultó health de la publicación anterior, informada por el usuario; no se
+acreditan Actions ni publicación remota de este incremento. Revisión humana,
+validación de reglas, respaldo antes de migrar Supabase y comprobación del nuevo
+commit desplegado siguen `docs/franshesco/SPRINT_3_ENTREGA.md`. Las alertas son
+internas, con ventana propuesta de 24 h; no se procesan durante suspensión de
+Render Free. Se conserva intacta la guía no rastreada del Sprint 2.
+
+Para compilar el informe con LaTeX: desde `docs/latex`, ejecutar
+`latexmk -pdf -interaction=nonstopmode main.tex` o `franshesco.tex`. Revisar las
+advertencias y el PDF antes de entregar; esta sesión dejó las fuentes y la
+inclusión del capítulo nuevo, sin afirmar una compilación.
+
+## 22/12/2026 · Revisión de ramas y visibilidad del 01/01/2027
+
+Se usaron copias del código extraídas con `git archive` en directorios separados
+de `.verification/ramas-equipo/`, con las dependencias instaladas en el proyecto.
+El [informe por rama](franshesco/REVISION_RAMAS_2026-12-22.md) documenta el
+alcance de HU-11 y los riesgos de integración antes del despliegue.
+
+| Control ejecutado | Evidencia |
+|---|---|
+| `git fetch --no-tags origin`, `git ls-remote --symref origin HEAD 'refs/heads/*'`, `git for-each-ref`, `git rev-list` y `git diff` | Se verificaron nueve ramas locales y nueve referencias de seguimiento. Una referencia antigua ya no se publica. |
+| `npm.cmd run build` en las cinco referencias remotas con PostgreSQL | Compilaron Franshesco, Adel, Daniela, Brenda e integración. |
+| `npm.cmd run check` en `f22b18e` | Pasaron las 255 pruebas, sin omisiones. TypeScript y Vite compilaron. |
+| `npm.cmd run test:ui -- tests/ui.spec.ts tests/sprint2-ui.spec.ts tests/participation-ui.spec.ts tests/results-ui.spec.ts` en `f22b18e` | Las 46 pruebas de Chromium pasaron. Los casos de resultados y certificados incluyen respuestas simuladas. |
+| `npm.cmd run test:ui -- tests/enero-local.spec.ts tests/participation-ui.spec.ts` en la copia de integración | Pasaron el caso adicional de enero y cuatro casos ya contados en la suite. Se guardaron cinco capturas con datos ficticios. |
+| Scripts locales `visibilidad.mjs` e `historicas.mjs` | Se contrastaron listado, agenda y autorización con las versiones de PostgreSQL y las cinco referencias SQLite. El 01/01/2027 aparece al inscribir y desaparece al cancelar en Adel, Brenda, integración y Sprint 3 local. |
+| Script local `compatibilidad.mjs` | Se reprodujo la colisión SQL `42P07` incluso renombrando el segundo archivo. El cliente de resultados rechazó una respuesta 200 del backend local y su nota en texto produjo 422. |
+
+Las pruebas de PostgreSQL usaron esquemas temporales en `paz_sur_tests` de
+localhost, puerto 55433. Las versiones históricas usaron SQLite en memoria.
+La instancia de prueba se detuvo al finalizar. Los scripts auxiliares, la prueba
+de enero y los registros solo están en la carpeta local de verificación. En Render
+se consultaron únicamente health, HTML y JavaScript públicos. Los resultados de
+`f22b18e` corresponden al equipo antes de integrar el trabajo local del Sprint 3.
+
+## Verificación del Sprint 3 integrado · 22/12/2026
+
+Se probó `8601775` en `dev/franshesco`, con `f22b18e` como segundo padre.
+Las pruebas usaron PostgreSQL 18.4 local en el puerto 55433, con esquemas
+temporales y cuentas ficticias.
+
+| Ejecución | Resultado final |
+|---|---|
+| `npm.cmd run check` | Pasaron 267 pruebas de Node, sin omisiones, y la compilación TypeScript/Vite. |
+| `npm.cmd run test:ui` con Chromium | Pasaron los 47 casos, incluido el recorrido de tres roles sin interceptar la API. |
+| Copia de los archivos de aplicación de `8601775` con `npm.cmd ci --include=dev --no-audit --no-fund`, `npm.cmd run build` y `npm.cmd run test:ui` | Instalación limpia, compilación y segunda pasada de los mismos 47 casos completadas. |
+| Arranque aislado de `server/index.js` en modo producción | Se generó un aviso de recordatorio sin navegador y se comprobó la versión, identificador de prueba, HTML y JS mediante `scripts/verify-deployment.mjs`. |
+
+En el primer intento de migración HU-08, la semilla vigente intentó usar una
+columna de 004 en la base histórica 002. Se prepararon los datos con el esquema
+histórico, se instaló 003, se registró asistencia y se validó que la marca y la
+inscripción sobrevivieran a 004 y a la reapertura. En la prueba simulada AD-70
+la primera petición podía cancelarse y consumir la respuesta 503. Ahora el
+servicio simulado conserva el error hasta que el usuario reintenta. Se repitieron
+las dos suites completas después de los ajustes.
+
+La caché offline de npm estaba incompleta. La instalación limpia se repitió
+con acceso al registro. El entorno de desarrollo mostró un aviso por el tamaño
+del paquete de JavaScript. En la copia limpia se generaron 337,12 kB sin ese aviso.
+El recorrido de enero comprobó que el curso del 01/01/2027 aparece tras inscribir,
+que el instructor asignado guarda la nota y que coordinación y participante
+descargan copias idénticas del PDF. Se verificó la consulta de resultados en
+la interfaz de participación. Los otros casos simulados se conservan para
+errores de red, validación y reintentos.
+
+La consulta previa de metadatos en modo de solo lectura encontró 001 y 002
+con las sumas esperadas. Las migraciones 003 y 004 estaban pendientes.
+La publicación y las ejecuciones remotas se verifican por SHA en GitHub y Render.
+No se compiló el informe porque no se dispone de `latexmk`.
+
+## Verificación final del Sprint 3 (HU-13, HU-14, HU-23, HU-25 y HU-27) · 23/12/2026
+
+Ejecución contra PostgreSQL 17.12 local (`127.0.0.1:55432`, base `paz_sur_tests`,
+esquemas temporales por prueba y datos ficticios).
+
+| Comando ejecutado | Resultado observado | Cobertura y limitaciones |
+| --- | --- | --- |
+| `npm.cmd run check` | **285 pruebas aprobadas**, 0 fallos, 0 omitidas (duración 270,4 s) + `tsc --noEmit` y `vite build` correctos (337,12 kB). | Cubre Sprint 1, Sprint 2, HU-09/10/12/18/26, HU-13 (`sprint3-history.test.js`), HU-14 (`sprint3-reports.test.js`), HU-23 (`sprint3-pending.test.js`), HU-25 (`sprint3-sites.test.js`), HU-27 (`sprint3-rescheduling.test.js`) y migraciones `005`–`007` (`sprint3-migrations.test.js`). |
+| `npm.cmd run test:ui` | **47 pruebas de interfaz aprobadas** en Chromium/Chrome sin fallos (duración 2,0 min). | Comprueba no regresión de flujos reales y escenarios simulados del Sprint 1, Sprint 2 y Sprint 3 tras los cambios del backend y de `/api/trainings`. |
+
+Observaciones técnicas resueltas durante la verificación:
+- `createReportsRouter` aplicaba `requirePermission('reports.view')` con `router.use(...)` sin prefijo, bloqueando con 403 rutas posteriores bajo `/api` (como `/api/notifications`). Se movió el permiso a cada ruta de `/reports` y se comprobó con toda la suite de notificaciones y reportes.
+- Se actualizó `tests/persistence.test.js` para usar `Object.keys(PERMISSIONS).length` y `tests/franshesco-events.test.js` para aplicar `005`–`007` al abrir `createApp` con el esquema vigente.
+- No acredita revisión humana, aceptación de supuestos de HU-23/HU-27 por Paz Sur ni despliegue remoto.

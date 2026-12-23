@@ -1,8 +1,12 @@
 let csrfToken = '';
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public fields?: Record<string, string | string[]>) {
+  readonly status: number;
+  readonly fields?: Record<string, string | string[]>;
+  constructor(status: number, message: string, fields?: Record<string, string | string[]>) {
     super(message);
+    this.status = status;
+    this.fields = fields;
   }
 }
 

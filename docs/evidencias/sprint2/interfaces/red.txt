@@ -1,0 +1,36 @@
+✖ AD-64 cambia de sede y limpia el área anterior (2.2714ms)
+✔ AD-64 conserva el área al mantener la sede (0.168ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 128.1579
+
+✖ failing tests:
+
+test at tests\organization.test.js:5:1
+✖ AD-64 cambia de sede y limpia el área anterior (2.2714ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   area_id: 5,
+  -   area_id: 0,
+      site_id: 2
+    }
+  
+      at TestContext.<anonymous> (tests/organization.test.js:6:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.start (node:internal/test_runner/test:1003:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { site_id: 2, area_id: 5 },
+    expected: { site_id: 2, area_id: 0 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

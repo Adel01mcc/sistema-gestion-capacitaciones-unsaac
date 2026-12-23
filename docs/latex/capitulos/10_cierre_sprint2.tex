@@ -1,0 +1,68 @@
+\chapter{Integración del Sprint 2 sobre PostgreSQL}
+\label{chap:cierre-sprint2}
+\section{Alcance autorizado el 19/12/2026}
+El usuario solicitó completar los pendientes del Sprint 2: pantallas de
+personas y catálogos, inscripciones y asistencia, pruebas y documentación.
+Esta instrucción amplía el alcance individual anterior sin atribuir reuniones,
+autorías manuales ni revisiones humanas inexistentes. Se conservó la rama
+\path{feature/adel-refactor-backend} y los avances previos. El incremento sigue
+la arquitectura React/TypeScript, Express y PostgreSQL preparado para Supabase.
+
+Las siete historias de Adel cuentan con integración de interfaz: asignación
+de instructor, gestión de instructores, cupos, marcas, campañas, sesiones y
+estados. Participantes, inscripción, consulta por alcance y asistencia completan
+las dependencias académicas. Evaluaciones, certificados, reportes integrales y
+sedes no se declaran implementados por esta ampliación.
+
+\section{Integridad y autorización}
+Participante e instructor reutilizan usuarios y roles. El servicio compartido
+de perfiles restringidos aplica las mismas protecciones de privilegios sin
+duplicar identidades. Las nuevas rutas conservan cookie HttpOnly, CSRF y
+autorización en el servidor. El instructor actúa sólo en su capacitación; el
+participante consulta su propia inscripción y asistencia; la consulta global
+sin función académica no recibe el listado de participantes.
+
+La migración \path{server/migrations/postgresql/003_attendance.sql} añade la
+tabla de asistencia, restricciones, triggers y RLS sin modificar las versiones
+001 y 002. Las transacciones bloquean la capacitación antes de comprobar cupos,
+estado e inscripciones. La asistencia debe corresponder a una inscripción
+activa y sesión de la misma capacitación. Un lote falla completo ante un
+registro inválido. Finalizadas y canceladas no admiten modificaciones académicas.
+
+\fragmentocodigo{server/services/attendance-service.js}{22}{40}
+  {Validación y escritura transaccional real de asistencia}
+
+La interfaz confirma hasta 100 marcas por página, dentro del límite de cuerpo
+HTTP de 64 KB; el servicio acepta hasta 500 por lote. No registrar una marca
+no equivale a ausencia. No existe eliminación implícita de marcas. Reactivar
+una inscripción conserva su identidad e historial: regla provisional pendiente
+de validación con el cliente, expresada con claridad en la interfaz y API.
+
+\section{Verificación y entrega}
+La línea base del 19/12 aprobó 153 pruebas y compilación. La comprobación global
+posterior \texttt{npm.cmd run check} aprobó 167 pruebas, cero fallos y cero
+omitidas, junto con TypeScript/Vite, salida cero. La base usada fue PostgreSQL
+17.12 aislado con datos ficticios. Los registros íntegros, resultados del
+navegador y capturas reales se conservan en
+\path{docs/evidencias/cierre-sprint2/}; el documento
+\path{docs/CIERRE_SPRINT_2.md} registra el estado vigente de todos los controles.
+
+La revisión técnica por IA identificó controles de paginación que podían
+enviar un formulario y una opción de borrado de marca sin soporte en API.
+Se corrigieron el tipo de botón y las opciones del selector. Los ensayos de
+navegador también detectaron nombres accesibles inestables y codificación de
+acentos; se preservan los intentos y la repetición final sin ocultar resultados.
+
+\section{Configuración del equipo y documentación de CI}
+El equipo creará su correo y proyecto Supabase. Después configurará en privado
+la conexión PostgreSQL y los campos del administrador. Se ejecutan
+\texttt{db:migrate}, \texttt{db:admin}, \texttt{db:verify} y \texttt{local}.
+El diagnóstico \texttt{db:verify} sólo lee conexión, migraciones/checksums, RLS
+y cantidad de administradores activos; no expone credenciales ni realiza altas.
+La identidad del proveedor no sustituye al usuario administrador de Paz Sur.
+
+Para acreditar integración continua remota deben registrarse la URL del run,
+SHA y artefactos reales. La configuración del workflow y los controles locales
+no acreditan esa ejecución. Revisión humana e integración autorizada siguen
+la Definition of Done. No se realizaron commits, push, PR ni merge en esta
+sesión. Guía completa: \path{docs/PRUEBAS_INTEGRACION_CONTINUA.md}.

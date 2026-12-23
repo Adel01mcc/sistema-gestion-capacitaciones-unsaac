@@ -1,5 +1,34 @@
 # Registro de decisiones técnicas
 
+## ADR-SP2-2026-12-19 — Completar la integración del Sprint 2
+
+**Decisión:** completar las pantallas pendientes y participación real sobre
+PostgreSQL, conservando Express como frontera de autorización. El usuario
+amplió el encargo al pedir terminar los pendientes; se registra la instrucción,
+sin inventar coordinación ni revisión de los compañeros.
+
+**Alternativas:** mantener sólo contratos de participación dejaba cupos y
+sesiones sin un flujo utilizable; duplicar participantes/instructores como
+identidades separadas produciría inconsistencias con login y roles; conectar
+React directamente a Supabase cambiaría el modelo de permisos existente.
+Se reutilizan usuarios/roles y el servicio restringido de perfiles, y se añade
+una migración aditiva para asistencia sin cambiar las versiones 001/002.
+
+**Justificación e impacto:** inscripción, cancelación/reactivación y asistencia
+usan transacciones y bloqueo del padre; el instructor actúa sólo por asignación
+y el participante sólo consulta datos propios. La identidad de inscripción se
+conserva al reactivar, incluidas marcas anteriores: regla provisional para
+validación del cliente. La pantalla confirma lotes de hasta 100 registros por
+página para respetar el límite HTTP sin dividir silenciosamente una transacción.
+No registrar no equivale a ausente; no existe borrado implícito de marcas.
+
+**Límites:** las 28 HU no se convierten en alcance comprometido. Cuenta/proyecto
+Supabase y administrador real requieren los datos privados que aportará el
+equipo. `db:verify` ofrece un diagnóstico de sólo lectura, sin credenciales en
+salida. Revisión humana, CI remota e integración no se sustituyen con pruebas
+locales. Evidencia y contrato: [CIERRE_SPRINT_2.md](CIERRE_SPRINT_2.md),
+[API_PARTICIPACION.md](API_PARTICIPACION.md).
+
 Fecha de elaboración: 2026-11-12, America/Lima. Las decisiones de implementación corresponden al incremento local autorizado en esta sesión; las reglas de negocio provisionales requieren validación. No equivalen a aprobaciones humanas ni a decisiones verificadas en Jira.
 
 ## ADR-001 — Conservar el contrato y construir una base nueva
@@ -250,3 +279,274 @@ Fecha de elaboración: 2026-11-12, America/Lima. Las decisiones de implementaci�
 - **Política provisional:** gestores activos con acceso global e instructor asignado con teaching.manage; lectura/marcado por propietario y alcance vigente. No difundir a participantes sin inscripciones implementadas. Pendiente de validación del cliente.
 - **Límites:** síncrono, local, sin cron, worker, tiempo real, canales externos ni retención automática. No se garantiza entrega exactamente una vez para proveedores externos. La semilla y llamadas directas históricas sin puerto de eventos no notifican. No se completa HU-26 ni se cambia la evaluación de State de Adel.
 - **Verificación:** evento/aviso al programar y modificar; ausencia ante validación/rollback; fallo del registro de evento revierte capacitación; fallo del observador revierte avisos parciales y conserva capacitación; reintento sin duplicado, reinicio, propiedad, CSRF, reasignación y revocación comprobados.
+
+## 14/12/2026 · Sprint 2 de Brenda
+
+- AD-6/8. Ante rutas propuestas se eligió una simulación optativa en Capacitaciones con ?demo=sprint2 para trainings.manage. Evita enviar solicitudes a rutas pendientes. El cupo único y la sesión son ficticios. Frente al escenario de duplicidad del Laboratorio 10 se adoptó provisionalmente la corrección entre solicitudes y el rechazo dentro del lote según el contrato de Franshesco. Confirmar con el equipo antes de integrar. La validación pura permite probar los cuerpos sin montar React. La API deberá volver a validar permisos, pertenencia, cupo y atomicidad.
+- CI. Se amplía el flujo existente con Chromium instalado por Playwright en Ubuntu para evitar depender de Chrome del sistema. Localmente continúa Chrome. Aumentan descarga y tiempo de CI. Sin dependencias nuevas.
+- Persistencia. La solicitud limita el cambio al frontend y pruebas. Frente a migrar ahora se conserva SQLite. Para evaluar PostgreSQL en una rama coordinada, ejecutar los mismos contratos en bases efímeras, revisar tipos de ID y fechas, unicidad por capacitación y persona, concurrencia del último cupo y rollback del lote. Exigir paridad de respuestas y una reversión ensayada antes de cambiar el motor. Sin cambios de SQL ni ejecución en PostgreSQL.
+
+## 14/12/2026 · Decisiones posteriores a la auditoría de interfaces
+
+1. AD-66 y AD-72. Se retiró la importación productiva del prototipo controlado por parámetro. Para conservar el escenario original, tests/demo-entry.tsx lo monta mediante Vite en memoria solo dentro de Playwright. La prueba comprueba primero que el parámetro ya no lo muestra. El resto utiliza intercepción HTTP por página. Esta solución evita una bandera de demostración en el producto y conserva la regresión.
+2. AD-64 a AD-72. Se separaron reglas puras, tipos, vistas y transporte. La clase ApiError usa campos explícitos para que Node pueda importar el cliente TypeScript sin transformar propiedades de parámetros. Los servicios validan la respuesta antes de confirmar. La opción de confirmar de forma optimista podía presentar un alta que la API rechazó.
+3. AD-64 y AD-66. Las tablas usan paginación. Los selectores y nóminas consultan todas las páginas y cancelan consultas obsoletas al cambiar de contexto. Reduce el riesgo de omitir duplicados más allá de la primera página y evita mezclar áreas de distintas sedes. Para catálogos grandes conviene acordar búsqueda remota con el backend.
+4. AD-72. Se envían solo cambios. La corrección requiere que el ID retornado permanezca estable. La validación del cliente evita duplicados en el lote. La transacción y autorización pertenecen al backend. No se dividen automáticamente lotes mayores a 64 KiB porque varias solicitudes no garantizan atomicidad conjunta.
+5. AD-73. Se mantienen las modificaciones anteriores de ci.yml y playwright.config.ts separadas para revisión con Franshesco. No hubo cambios adicionales en esos archivos. No se alteró el servidor de pruebas. Se conservó la versión mínima de Node y se comprobó el incremento con una copia portátil 24.16.0.
+6. AD-74. Se conserva SQLite de prueba. Una migración posterior a PostgreSQL exige comparar en bases aisladas GET propios y ajenos, los tipos JSON de ID, fechas sin desfase, catálogos paginados, la unicidad de la inscripción, el último cupo concurrente, la identidad de una corrección y la reversión de un lote erróneo. Ninguna prueba unitaria nueva necesita SQL.
+
+## ADR-S2-ADEL-01 — Continuar sobre main integrado sin sustituir aportes
+
+- Fecha: 13/12/2026, America/Lima; AD76 y siete subtareas del encargo actual.
+- Hechos: árbol limpio en main99736e7; fetch comprobado; rama individual existente
+  f74a071 sin divergencia,13 commits detrás. Se reutilizó y adelantó con ff-only.
+- Alternativa descartada: reiniciar proyecto o inventar ramas nuevas. Se conserva
+  la arquitectura, frontend y módulos ajenos. La solicitud vigente amplía alcance
+  de Adel y usa docente Alfredo Rozas Dávila; los documentos previos son históricos.
+- No se hicieron commits, push, PR ni integración de los nuevos cambios. La DoD
+  sigue pendiente de revisión humana, reglas de negocio e integración autorizada.
+
+## ADR-S2-ADEL-02 — Identidad común y caso de uso acotado para instructores
+
+- HU17/AD51: users+user_roles, sin tabla duplicada Instructor. Alternativa de
+  duplicar identidad descartada por referencias e integridad. Servicio propio
+  recibe puertos existentes por inyección; no modifica user-management de Franshesco.
+- POST fija rol instructor y rechaza rol personalizado privilegiado. PUT conserva
+  roles; GET detalle permite recuperar perfil editable sin hash; cuentas con roles
+  o permisos adicionales se administran por usuarios. Permisos se revalidan tras await.
+- Desactivar/cambiar contraseña revoca sesiones sin borrar asignación histórica.
+- Límite: externos sin cuenta y vínculo con marca siguen pendientes. Especialidad
+  opcional y usuario con cuenta conservan modelo anterior; no se inventan obligaciones.
+
+## ADR-S2-ADEL-03 — Invariante de cupo compartida sin duplicar HU06
+
+- HU19/AD53: 004 agrega enrollments con contrato previo y UNIQUE curso/persona;
+  conteos activos reales en Training y dashboard scoped. Regla pura y puerto
+  assertAvailableSeat para el futuro servicio de inscripción de Franshesco.
+- Alternativas: ocupación paralela duplicaría datos; mantener ceros daría datos
+  incorrectos; implementar HU06 invadiría alcance. Se elige tabla compartida sin ruta.
+- BEGIN IMMEDIATE serializa escritores. Triggers protegen insertar/reactivar/mover
+  y reducir cupo; cancelación libera lugar. No sobrecupos ni lista de espera.
+- Límite: CP04 es SQL/servicio con carrera real de conexiones; falta integración
+  HTTP y validación del participante en HU06. No se declara HU19 Hecha.
+
+## ADR-S2-ADEL-04 — Catálogos comerciales mínimos y relaciones opcionales
+
+- HU20/AD55, HU21/AD57: 005 agrega marca(nombre, activo) y campaña(nombre, período).
+  Propuesta provisional de duplicidad: nombre NFC/espacios colapsados/minúsculas,
+  conserva acentos. Sin RUC/razón social porque no están acordados.
+- Alternativas: identificador legal requiere definición; FK única en Training
+  impondría cardinalidad0..1; relación obligatoria impediría capacitación interna.
+  Se usan tablas puente N:M opcionales sin modificar datos históricos.
+- Permitir superposición/múltiples campañas y marcas es decisión provisional que
+  requiere validación, registrada antes de introducir tablas. No equivale a aprobación.
+- Desactivar marca conserva vínculos. Auditoría y operación son atómicas; no se
+  reimplementa Observer ni se inventan eventos o destinatarios nuevos.
+
+## ADR-S2-ADEL-05 — Sesiones compatibles y preservación temporal
+
+- HU28/AD59: 006 agrega training_sessions con fecha/título/horas. POST date/title
+  anterior sigue válido y hereda horario padre; ambas horas explícitas son opcionales.
+- Conserva una sesión por fecha del contrato anterior y un instructor por Training.
+  Alternativa de múltiples encuentros diarios requiere decidir granularidad antes
+  de cambiar UNIQUE. No se generan sesiones históricas que no ocurrieron.
+- Sesión dentro del período y horario diario padre (horario es regla provisional).
+  Servicio y triggers rechazan intervalos inválidos; reprogramación que excluya
+  sesiones se rechaza sin borrar/mover historia. No hay borrado ni asistencia nueva.
+- El ID de sesión está disponible para FK de futura asistencia de Franshesco.
+  No se decide instructor por sesión ni se implementa el registro de asistencia.
+
+## ADR-S2-ADEL-06 — Migraciones aditivas y compatibilidad con esquemas anteriores
+
+- AD76: 004/005/006 no reconstruyen tablas previas; migrador existente registra
+  cada versión atómicamente. Ensayos en bases aisladas preservan roles/permisos,
+  usuarios, capacitaciones, auditoría y reapertura idempotente; no base de trabajo.
+- Regresión real: primer check falló1/131 porque el ensayo histórico de003 usa
+  seedDemo sobre001/002 y las lecturas nuevas suponían enrollments/training_sessions.
+- Corrección: comprobar existencia de esas tablas en repositorios y devolver
+  vacío/cero solo en esquema previo; no capturar errores SQL generales ni cambiar
+  las aserciones/pruebas de compañeros. En arranque normal se aplican todas.
+- Se preserva salida fallida y se repite regresión. La revisión técnica IA además
+  detectó detalle de instructor ausente y total panel constante, corregidos con tests.
+- Respaldo consistente y coordinación de versiones antes de aplicar a base compartida.
+  No se ofrece down automático que borre datos nuevos. Detalle/diccionario/diagramas:
+  docs/evidencias/sprint2/adel/ARQUITECTURA_Y_DATOS.md.
+
+## ADR-S2-DANIELA-01 — Validadores frontend puros y cobertura por capa
+
+Los formularios de instructores, capacitaciones, marcas, campañas y sesiones preparan datos para el contrato de Adel en módulos TypeScript independientes de React. Las pruebas usan `node:test` y el soporte de TypeScript de Node 24, sin transpilar la interfaz ni sumar dependencias. Los escenarios de Chrome cubren navegación, borradores, estados y permisos visibles. Las pruebas de API y PostgreSQL cubren autorización definitiva, persistencia e integridad.
+
+Reutilizar los validadores del servidor en el navegador introduciría dependencias de Zod y detalles de la API en el frontend. Se optó por mantener las comprobaciones de entrada local y contrastarlas con casos de borde del contrato. La [auditoría](AUDITORIA_FRONTEND_DANIELA_SPRINT2.md) registra las divergencias encontradas y los acuerdos pendientes, incluida la obligatoriedad de la especialidad.
+
+## AD-76 — Render y Supabase, 18/12/2026
+
+El usuario eligió Render para publicar la aplicación. Se prepara un Web Service
+Node que sirve Express y la interfaz compilada desde el mismo origen. PostgreSQL
+en Supabase es la decisión del 17/12 y reemplaza la elección histórica de MariaDB.
+
+Se consideró Cloudflare Workers, cuya integración requiere adaptar el arranque,
+el acceso a archivos y las migraciones al runtime. Render admite el proceso
+Node existente y permite conservar el contrato `/api`, cookies y CSRF.
+
+`render.yaml` define build, arranque, health check y variables, con DATABASE_URL
+solicitada como secreto. Se eligió `free` como supuesto para la demostración
+académica. El límite de suspensión por inactividad afecta la primera visita.
+Los scripts activos cargan `.env`; se retiran las entradas npm del helper local
+MariaDB, que queda como archivo histórico. `.env.example` documenta PostgreSQL
+y su conexión de pruebas separada.
+
+Las migraciones continúan ejecutándose al arrancar, antes de abrir HTTP, con
+transacción y bloqueo asesor. La semilla sigue siendo explícita y crea cuentas
+y capacitaciones ficticias. La publicación y la comprobación con Supabase real
+dependen del acceso a las cuentas y de la configuración privada del destino.
+Procedimiento en [DESPLIEGUE_RENDER.md](DESPLIEGUE_RENDER.md).
+
+## AD-76 — Auditoría integral de producción del 18/12/2026
+
+El usuario autorizó preparar el repositorio, comprobarlo y publicar los commits
+en origin/dev/franshesco. El servicio Render será creado por el usuario desde
+el Dashboard, con plan Free y el PostgreSQL Supabase existente.
+
+Se eligió DB_SSL_ROOT_CERT para cargar la CA de PostgreSQL de forma explícita
+y permanente. Conserva la verificación de identidad y evita depender del
+entorno de cada terminal. La alternativa NODE_EXTRA_CA_CERTS afecta el almacén
+general del proceso y requiere configuración antes de iniciarlo. El certificado
+público local se ignora por proyecto y Render lo recibe como Secret File de un
+Environment Group previo llamado paz-sur-supabase.
+
+Se corrigieron los checksums CRLF/LF conservando los registros anteriores y el
+rechazo de cambios SQL reales. Se fijó LF para SQL mediante .gitattributes.
+Se ajustaron fixtures e importador a PostgreSQL y se avanzan IDENTITY con ALTER
+SEQUENCE RESTART dentro de la transacción. Se conserva el nombre exportado del
+importador anterior como alias compatible para consumidores previos.
+
+Se configuraron HOST de producción, trust proxy limitado por TRUST_PROXY_HOPS,
+comprobación de dist/index.html, logs de arranque con códigos y 404 para assets
+ausentes. Las cookies, CSRF y contratos de API conservan sus mecanismos.
+Node se fija en 24.18.0 y CI utiliza PostgreSQL aislado y Chromium. El Blueprint
+espera checks aprobados antes de desplegar actualizaciones.
+
+Límites de ejecución real en [PRUEBAS.md](PRUEBAS.md). La topología de proxy y
+HTTPS públicos se comprueban al crear el servicio. El formulario existente
+permite rotar las claves de demostración y revoca sus sesiones. El propietario
+elige y cambia las claves compartidas antes de hacer público el servicio.
+
+## AD-73 · Integración de regresiones del Sprint 2 · 18/12/2026
+
+Se mantiene PostgreSQL 18.4 como motor de pruebas y de CI. SQLite y MariaDB corresponden a etapas anteriores. Para evitar escrituras en la base de trabajo o Supabase, [CI](../.github/workflows/ci.yml) crea un servicio efímero y [la fixture](../tests/database.js) genera esquemas independientes dentro de paz_sur_tests. El servidor de navegador usa esa misma estrategia y datos ficticios.
+
+Se descartó exigir Chrome del sistema en el runner. [Playwright](../playwright.config.ts) usa Chromium en CI o con PLAYWRIGHT_CHROMIUM=1 y Chrome local por defecto. Las capturas de regresión usan testInfo.outputPath para evitar colisiones. Se conserva el límite de 20 minutos y se ejecuta la compilación antes del navegador. Las simulaciones cubren comportamiento de interfaz y dejan pendiente la integración indicada en TRAZABILIDAD.md.
+## ADR-PG-2026-12-17 — PostgreSQL en Supabase y contrato de integración
+
+- Decisión explícita del usuario del17/12: sustituir MariaDB por PostgreSQL y
+  preparar Supabase. El equipo creará el correo Google y el proyecto; esta tarea
+  no crea cuentas externas ni inventa credenciales o un administrador de empresa.
+- Alternativas: mantener MariaDB (descartado por la nueva decisión), volver a
+  SQLite (no corresponde al objetivo), conectar React directamente a Data API
+  (exigiría cambiar autenticación y políticas), conservar Express y SQL PostgreSQL.
+- Se conserva el contrato frontend/API, auth con cookie HttpOnly y CSRF. El
+  backend usa pg8.23.1, async/await, un cliente por transacción y esquema privado.
+  DATABASE_URL tiene prioridad y las conexiones remotas exigen TLS verificado.
+- 001_schema/002_integrity de PostgreSQL reemplazan las migraciones activas.
+  DDL y checksum son transaccionales; bloqueo asesor evita migradores simultáneos.
+  Los triggers usan bloqueo del padre y READ COMMITTED; un escritor con snapshot
+  incompatible falla cerrado. Se preservan las reglas y responsabilidades de HU.
+- SQL permite identidad, FK, CHECK, índicesLOWER y RLS. El backend propietario
+  mantiene autorización por usuario; no se entregan credenciales al navegador.
+- db:admin crea solamente la primera cuenta administradora usando los campos de
+  src/Users.tsx. Reutiliza hashing, validación y auditoría; serializa inicializaciones
+  concurrentes. La cuenta del proveedor no otorga roles de la aplicación.
+- CI ahora prepara PostgreSQL efímero, pruebas/build y Playwright; no usa el
+  proyecto Supabase compartido ni sus secretos. Actions remoto no ejecutado aquí.
+- Pruebas locales reales:153 backend+build y14UI, salida0. Evidencia íntegra en
+  docs/evidencias/postgresql/. Revisión humana y conexión cloud pendientes.
+- SQLite solo puede ser fuente explícita de importación, con archivo intacto y
+  destino vacío. Las secuencias PostgreSQL se ajustan tras IDs importados. Los
+  archivos/evidencias de motores anteriores se conservan fechados como antecedentes.
+- Guías operativas y de documentación: SUPABASE_POSTGRESQL.md y
+  PRUEBAS_INTEGRACION_CONTINUA.md. No hay commits, push o merge nuevos.
+
+## 22/12/2026 · Integración de interfaz en dbe84ce (HU-06, 17, 20 y 21)
+
+Se conservan las vistas que ya utiliza App, sus permisos, validadores y filtros. Montar también PeoplePage para instructores o CommercialPage para catálogos duplicaría acciones y consultas. Sustituir las vistas completas perdería controles existentes, como la validación de especialidad y el bloqueo de asociaciones con capacitaciones cerradas.
+
+[Instructors](../src/Instructors.tsx) reutiliza Modal y añade búsqueda y errores accesibles. [Catalogs](../src/Catalogs.tsx) presenta errores por campo. [CatalogTrainings](../src/CatalogTrainings.tsx) separa selección y confirmación antes del PUT, tomando el flujo de Commercial. Esto añade un clic al flujo directo de asociación. La selección se descarta al buscar o paginar. Se mantienen los contratos de Express, las autorizaciones y el esquema PostgreSQL. La equivalencia de las etiquetas y el paso de confirmación quedan sujetos a revisión humana.
+
+## 22/12/2026 · AD-66, AD-68, AD-70, AD-72 y AD-74, integración de los menús
+
+Se conserva React → Express → PostgreSQL y el cliente request de misma procedencia. La opción de crear rutas de backend desde frontend queda fuera del alcance. Solicitar las rutas antiguas y esperar un 404 en cada navegación produciría errores evitables.
+
+- **Nómina.** [trainingDetail](../src/participationApi.ts) valida la capacitación, sus inscripciones y sus sesiones en una sola lectura. El detalle y los menús comparten alta, cambio de estado, control de la acción y lectura/escritura de marcas. Express sigue siendo responsable de cupos, autorización y transacciones. El permiso de escritura es trainings.manage. Consultar /participants requiere people.manage o users.manage. Un instructor solo registra en cursos propios.
+- **Asistencia.** [confirmedMarks](../src/participation.ts) coteja los cambios con la respuesta completa mediante enrollment_id y status. Los identificadores internos de asistencia no forman parte del JSON actual. El formato anterior con ID conserva las verificaciones de sesión, orden y continuidad. El límite de 64 KiB se aplica al envío. No se fabrican IDs.
+- **Privacidad.** La visibilidad de un curso no demuestra inscripción en cuentas con varios roles. [OwnPage](../src/ParticipationPages.tsx) utiliza el listado autorizado y comprueba participant_id contra la sesión en los detalles. No envía un ID para consultar a otra persona. [usePaged](../src/hooks.ts) admite una carga compuesta cancelable para conservar reintento y paginación. Esto cuesta una consulta de listado y hasta diez detalles por página. Los totales pertenecen a capacitaciones accesibles y puede haber páginas sin inscripciones propias. AD-69 permitiría una sola consulta paginada de inscripciones e historial completo. Se mantiene ownPath como contrato futuro probado, sin invocarlo desde la pantalla.
+- **AD-64.** No se habilita workers.manage artificialmente. La interfaz depende de AD-63. Los contratos y sus limitaciones están en [la auditoría](AUDITORIA_INTERFACES_SPRINT2.md). No hay dependencias nuevas, cambios de esquema ni servicios de negocio paralelos.
+
+
+## 22/12/2026 · Sprint 3 · AD-9, AD-10, AD-12, AD-18 y AD-46
+
+Se eligió la inscripción como referencia para evaluación y certificado. Un panel compartido de consulta bajo demanda mantiene la identidad seleccionada y evita pedir resultados para toda la página. Se descartaron dos módulos de documentos y un almacenamiento propio porque no existe API de archivos. El coste es una consulta adicional y la dependencia de un contrato agregado. La respuesta debe verificar inscripción, visibilidad por campo y autorización en servidor. En ausencia de API solo se muestra el error de consulta.
+
+Se reutiliza la agenda del servidor para Avisos. El límite de cinco actividades y la selección por fecha impiden garantizar cobertura completa o anticipación. Un temporizador en el navegador duplicaría la decisión del servidor y no garantizaría entrega. Se mantiene Observer y la bandeja. [Contratos por confirmar](CONTRATOS_API_BRENDA_SPRINT3.md).
+
+# Decisión del 22/12/2026 — Sprint 3 de Franshesco
+
+La solicitud actual autoriza completar backend de HU-09/10/12/18/26, sus
+dependencias necesarias y CI/CD en `dev/franshesco`. Se añaden las APIs de
+inscripción y asistencia que no existían en esta rama, y controles de interfaz
+para demostrar el flujo sin editar manualmente la base. Se conserva el trabajo
+previo y el documento no rastreado del Sprint 2.
+
+Se elige migración aditiva 004 sobre PostgreSQL, validación Zod, servicios
+transaccionales y SQL parametrizado. Alterar 001/002 impediría migrar bases
+existentes con checksums; duplicar rutas de compañeros o cambiar de motor no
+resuelve el incremento. Se conserva la política vigente de estados terminales.
+
+Se añade PDFKit 0.21.0 para componer documentos legibles con caracteres españoles
+y ajuste de líneas. Se descartan un escritor PDF propio y una dependencia de
+Python/Chrome para generar documentos en producción. El PDF se guarda junto al
+snapshot en PostgreSQL: Render tiene disco efímero; reconstruir con datos actuales
+alteraría emisiones históricas. Coste: almacenamiento de bytes por certificado;
+no incluye firma digital ni verificador público, no pedidos por el encargo.
+
+Se amplía el Observer/outbox existente con inscritos y recordatorios internos;
+ventana propuesta de 24 h en America/Lima. Una clave única por programación,
+bloqueo de capacitación y comprobación del estado antes de entregar evitan
+duplicados y avisos obsoletos. Los ciclos ejecutan al arrancar y cada minuto,
+sin solapamiento dentro de un proceso; los pendientes sobreviven al reinicio.
+Los errores no confirman avisos parciales. Se priorizan menos intentos para que
+un lote fallido no bloquee indefinidamente a todos los eventos nuevos.
+
+No se incorpora un proveedor de mensajería ni un nuevo servicio de pago.
+La bandeja y anticipación son supuestos a validar. Render Free suspende procesos
+inactivos; no se promete ejecución durante suspensión. Se conserva el CD de
+Render con `checksPass`, y CI usa base efímera sin secretos de Supabase.
+La [guía de entrega](franshesco/SPRINT_3_ENTREGA.md) explica la verificación por commit.
+
+## Integración con la rama del equipo · 22/12/2026
+
+En `dev/franshesco` se incorporó `f22b18e` después de guardar el avance local.
+La definición de asistencia del equipo conserva las reglas de integridad de
+003. Se descartó la segunda definición de la tabla después de reproducir
+el error 42P07. Se usan las mismas rutas para inscripción y asistencia en todos
+los menús. Al inscribir o reactivar, el evento de aviso se guarda dentro de
+la transacción y se despacha una vez confirmada.
+
+El panel de Brenda requiere un resultado por inscripción. Se conserva su
+contrato y se reserva la escritura de evaluaciones al instructor asignado.
+Gestión emite y quien participa solo accede a sus propios resultados.
+Como supuesto para revisión, certificado y constancia de aprobación tienen
+idénticos requisitos y son mutuamente excluyentes por inscripción. Así se
+evita usar una constancia para eludir la nota o la asistencia mínima.
+La vista paginada de resultados se conserva para consultar el historial.
+La integración se dirige a `integracion/pruebas-equipo` y mantiene el servicio de
+Render en `dev/franshesco`.
+
+# Decisión del 23/12/2026 — Sprint 3 final (HU-13, HU-14, HU-23, HU-25, HU-27 y PostgreSQL)
+
+1. **Soporte organizativo explícito (HU-22 requerido por HU-23 y HU-25).** Se añade `005_organization.sql` con `sites`, `areas` dependientes de sede (clave compuesta `(id, site_id)`), `workers` vinculado a `users`, historial `worker_assignments` y `training_sites`. *Alternativa descartada:* inferir la sede de un curso a partir de la ubicación actual de los participantes inscritos (rompería la consistencia cuando un trabajador es trasladado posteriormente y no distinguiría actividades virtuales sin sede ni multisede). *Limitación:* no hay eliminación física de sedes/áreas para preservar referencias históricas; la interfaz web completa de estos nuevos flujos queda fuera del alcance solicitado (backend).
+2. **Historial de capacitación (HU-13).** `GET /api/history` se consolida en `history-service.js` sobre una transacción `REPEATABLE READ READ ONLY`, reutilizando `listEnrollments` y consultando sesiones sin cargar `pdf` ni `snapshot`. Permite al titular (`learning.view`) consultar solo lo propio y a `history.view` consultar cualquier `users.id` histórico, aunque la cuenta esté inactiva o haya cambiado de rol. *Limitación:* no incluye actividades externas no registradas en `trainings`.
+3. **Reportes agregados y dashboard (HU-14).** Se adopta una única sentencia PostgreSQL con CTEs preagregados por entidad (`enrolled`, `academic_enrollments`, `attendance_counts`, `grade_counts`, `certificate_counts`) y `LEFT JOIN LATERAL` para el paginado, evitando productos cartesianos y garantizando el mismo snapshot entre `summary`, `by_status` y `trainings`. `GET /api/dashboard?include=reports` reutiliza `getReportsOverview` exigiendo `reports.view`, sin alterar el contrato histórico cuando no se solicita `include=reports`. La exportación CSV incluye todas las filas del filtro hasta `REPORT_EXPORT_LIMIT = 5000` (422 si excede), añade fila `TOTAL` y neutraliza fórmulas incluso con caracteres de ancho completo. *Alternativa descartada:* promediar porcentajes por curso o unir todas las tablas antes de contar.
+4. **Capacitaciones por sede (HU-25).** `training_sites` registra explícitamente cero, una o varias sedes de ejecución por capacitación; `GET /api/trainings?site_id=` usa `EXISTS` para no duplicar cursos multisede, respeta siempre `trainingScope(user)` y devuelve 404 si la sede no existe. Desactivar una sede impide nuevas asignaciones pero conserva vínculos históricos.
+5. **Reprogramación de capacitaciones pendientes (HU-27).** Se crea `006_rescheduling.sql` (`training_reschedulings`) y `PATCH /api/trainings/:id/reschedule` restringido a `trainings.manage` y estados `planificada`/`programada` (SUPUESTO de estados pendientes; también supone `start_date >= hoy` en `America/Lima`). No traslada sesiones automáticamente ni altera cupos, inscripciones o asistencia: si existen sesiones fuera del nuevo intervalo rechaza con 409. La edición general `PUT /api/trainings/:id` registra `origin='general_edit'` con `reason=null` solo si cambia el intervalo, evitando fabricar motivos. El motivo es visible solo para gestores e instructor asignado (`404` para terceros) y no se incluye en los avisos del outbox.
+6. **Trabajadores pendientes de capacitación (HU-23 — SUPUESTOS explícitos).** Como `BACKLOG.md` y `REQUISITOS.md` dejan pendientes las definiciones de obligatoriedad, equivalencia y vencimiento, se implementa `007_training_requirements.sql` con reglas explícitas configurables (`training_requirements`, `requirement_trainings`, `requirement_exemptions`) en lugar de hardcodear cursos obligatorios. **Supuestos documentados:** (a) la población elegible son trabajadores activos (`users.active=1` con ficha en `workers`) pertenecientes a la `site_id`/`area_id` del requisito; (b) `compliance` admite `inscripcion`, `asistencia` (curso `finalizada`, todas las sesiones marcadas y ≥ 80 %) o `aprobacion` (lo anterior más nota ≥ 14); (c) un curso equivalente en `requirement_trainings` no cancelado cumple el período si su intervalo se solapa inclusivamente con `[period_start, period_end]`, incluyendo el límite exacto de vencimiento; (d) sin requisito existente y activo no se calcula pendiente (`422`/`404`/`409`); (e) los permisos `workers.manage` y `requirements.manage` se asignan a `administrador` y `rrhh` (sin exponer datos personales a `gerencia` ni `coordinador`). Todos estos supuestos quedan sujetos a validación con Paz Sur.
+7. **Compatibilización final de frontend (Daniela sobre `701988d`).** Se conservan íntegras las migraciones compartidas `005_organization.sql`, `006_rescheduling.sql` y `007_training_requirements.sql` y el backend de Adel (`a030835`), adaptando `src/DanielaSprint3.tsx`, `src/TrainingForm.tsx`, `src/Trainings.tsx`, `src/App.tsx` y `src/types.ts` a los contratos reales (`/api/history`, `/api/reports` + `/api/reports/export.csv`, `/api/requirements` + `/api/pending-workers`, `/api/sites` + `/api/trainings/:id/sites` + `/api/trainings?site_id=`, `PATCH /api/trainings/:id/reschedule` + `/api/trainings/:id/reschedulings`).

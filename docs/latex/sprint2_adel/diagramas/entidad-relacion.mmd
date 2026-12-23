@@ -1,0 +1,13 @@
+erDiagram
+  users ||--o{ trainings : responsible_id
+  users |o--o{ trainings : instructor_id_opcional
+  users ||--o{ user_roles : tiene
+  roles ||--o{ user_roles : asigna
+  trainings ||--o{ enrollments : "contrato HU06"
+  users ||--o{ enrollments : participant_id
+  trainings ||--o{ training_sessions : contiene
+  brands ||--o{ training_brands : relaciona
+  trainings ||--o{ training_brands : admite
+  campaigns ||--o{ training_campaigns : relaciona
+  trainings ||--o{ training_campaigns : admite
+  users |o--o{ audit_log : registra

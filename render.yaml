@@ -1,0 +1,28 @@
+# AD-76 / Sprint 3. Express sirve dist/ y /api desde el mismo origen.
+# npm start aplica migraciones aditivas y procesa recordatorios internos.
+services:
+  - type: web
+    name: paz-sur-capacitaciones
+    runtime: node
+    branch: dev/franshesco
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - fromGroup: paz-sur-supabase
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_SCHEMA
+        value: paz_sur
+      - key: DB_SSL
+        value: verify-full
+      - key: DB_SSL_ROOT_CERT
+        value: /etc/secrets/supabase.crt

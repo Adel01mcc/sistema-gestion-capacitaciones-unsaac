@@ -1,5 +1,14 @@
 # API REST V1 — contrato ejecutable
 
+## API incorporada ? 19/12/2026
+
+Participantes, inscripciones, consulta por alcance y asistencia disponen de rutas ejecutables. Contrato y l?mites: [API_PARTICIPACION.md](API_PARTICIPACION.md). Las pantallas consumen estas rutas de misma procedencia; se conserva la protecci?n de sesi?n, CSRF y permisos. Diagn?stico de servidor sin escritura: `npm run db:verify`.
+
+Actualización17/12/2026: PostgreSQL preparado para Supabase conserva los campos,
+roles, cookies y CSRF del frontend. El administrador inicial se crea por el
+comando de servidor `npm run db:admin`, sin endpoint público de autorregistro.
+Luego se utiliza el login existente y Usuarios/Roles. [Guía](SUPABASE_POSTGRESQL.md).
+
 Base local: `http://127.0.0.1:3001/api`. Desarrollo web: proxy desde `127.0.0.1:5173/api`. Se conserva el idioma de campos y rutas de `IMPLEMENTATION_CONTRACT.md`; ese documento cubre también módulos futuros. Esta página describe **únicamente lo disponible**.
 
 ## Formato y seguridad
@@ -12,7 +21,7 @@ Login limita diez intentos por IP en una ventana de quince minutos, incluidos co
 
 | HTTP | Ruta | Autorización | Resultado |
 |---|---|---|---|
-| GET | `/health` | Pública | 200, conexión SQLite comprobada |
+| GET | `/health` | Pública | 200, conexión PostgreSQL comprobada; data.database="postgresql" |
 | POST | `/auth/login` | Pública; JSON | 200, usuario + CSRF + cookie |
 | GET | `/auth/me` | Sesión activa | 200, usuario + CSRF |
 | POST | `/auth/logout` | Sesión + CSRF | 200, cierra sesión y cookie |
@@ -113,3 +122,91 @@ Los avisos no se envían por correo/WhatsApp ni se entregan en tiempo real.
 Un fallo del consumidor conserva el evento para reintento y no convierte en
 error una capacitación ya confirmada. Política y límites en
 [documentación individual](franshesco/README.md).
+
+## Ampliación Sprint2 de Adel — 13/12/2026
+
+Contrato detallado y ejemplos: [CONTRATOS_API_ADEL_SPRINT2.md](CONTRATOS_API_ADEL_SPRINT2.md).
+Rutas nuevas: GET /instructors/:id, POST /instructors, PUT /instructors/:id;
+GET/POST /brands, PUT /brands/:id;GET/POST /campaigns;
+GET /brands|campaigns/:id/trainings y PUT /brands|campaigns/:id/trainings/:trainingId;
+GET/POST /trainings/:id/sessions. Todas con prefijo/api.
+Conteos enrolled_count/available_seats y dashboard son reales/scoped;
+detalle Training incluye sesiones persistidas. Se conservan rutas/campos anteriores.
+No existe todavía POST enrollments ni API de asistencia en este incremento.
+Las rutas comerciales dependen de decisiones provisionales documentadas.
+
+## API integrada del Sprint 3 · 22/12/2026
+
+Estado vigente adicional; conserva los antecedentes del documento. Todas estas
+rutas requieren sesión. Mutaciones: cookie HttpOnly y `X-CSRF-Token`.
+
+| Método y ruta (prefijo `/api`) | Entrada / respuesta | Autorización |
+|---|---|---|
+| POST `/trainings/:id/enrollments` | `{participant_id}` → 201 `{data:inscripción}` | `trainings.manage`, participante activo y cupo |
+| PATCH `/enrollments/:id` | `{status:inscrito/cancelado}` → `{data}` | `trainings.manage`, estado abierto |
+| GET `/trainings/:id/enrollments` | `page,pageSize` → `{data,meta}` | gestor académico, RR. HH. o instructor asignado |
+| GET `/enrollments` | `page,pageSize` → `{data,meta}` | datos propios del participante, asignados del instructor o alcance gestor |
+| GET `/enrollments/:id/results` | `{data:Result}` | mismo alcance |
+| GET `/history` | `page,pageSize,participant_id?` → `{data,meta}` | propio; ajeno solo `history.view` |
+| GET `/sessions/:id/attendance` | `{data:marcas[]}` | gestión, instructor asignado o solo marcas propias con inscripción activa |
+| PUT `/sessions/:id/attendance` | `{records:[{enrollment_id,status}]}` → `{data:marcas[]}` | gestión o instructor asignado y estado abierto |
+| PUT `/enrollments/:id/evaluation` | `{grade,observation?}` → `{data:Result}` | instructor asignado con `teaching.manage` e inscripción activa en curso abierto |
+| POST `/enrollments/:id/certificate` | `{type?}` → 201/200 `{data:Result}` | `certificates.manage`, elegibilidad o emisión existente |
+| GET `/certificates/:id/download` | `application/pdf`, `Content-Disposition: attachment` | titular con `learning.view` o `certificates.manage`; vigente |
+
+El listado paginado admite hasta 100 filas por página. Incluye el conteo de
+sesiones, marcas, porcentaje y datos disponibles de evaluación y emisión.
+El detalle de capacitación mantiene la nómina mínima de participación.
+Una cuenta de participante recibe solo su inscripción. El control de acceso
+se aplica en el servidor. El alta de una inscripción cancelada la reactiva.
+
+Las tres respuestas individuales usan el tipo `Result` de [results.ts](../src/results.ts).
+Ejemplo para una inscripción ficticia sin documento emitido.
+
+```json
+{"data":{"enrollment_id":7,"attendance":80,"evaluation":{"grade":"14","observation":"Aprobado"},"certificate":null}}
+```
+
+La nota se acepta como número o texto decimal de 0 a 20, se persiste como
+número y el panel la recibe como texto. La observación admite 2000 caracteres.
+Sin evaluación, `evaluation` es null. Sin marcas, `attendance` es null.
+Se admiten lotes de 1 a 500 marcas sin repetir inscripciones.
+
+El objeto de emisión incluye `id`, `type`, `issued_at` y `downloadable`.
+El tipo predeterminado es `certificado`. La opción `constancia` comparte
+los requisitos de aprobación y la restricción de un documento por inscripción.
+La primera emisión devuelve 201 y repetir la misma emisión vigente devuelve 200.
+Otro tipo o una emisión anulada producen 409. El servidor conserva el PDF
+original. Los cambios académicos en actividades cerradas se rechazan.
+La certificación está habilitada inicialmente y omitir `certification_enabled`
+en una edición mantiene el valor anterior.
+
+Health añade `version: "sprint3-working-increment"` y el identificador del commit si Render lo proporciona. El procesador de avisos
+genera recordatorios internos a 24 h y reintenta eventos al arrancar/cada minuto.
+Reglas, limitaciones y demostración: [entrega Sprint 3](franshesco/SPRINT_3_ENTREGA.md).
+
+## Ampliación Sprint 3 — HU-13, HU-14, HU-23, HU-25, HU-27 y soporte HU-22 · 23/12/2026
+
+Todas las rutas comparten prefijo `/api`, cookie HttpOnly `sgc_session`, validación Zod, SQL parametrizado en PostgreSQL y `X-CSRF-Token` con `Content-Type: application/json` en mutaciones (incluido `DELETE` con `{}`).
+
+| Método y ruta (prefijo `/api`) | Entrada / respuesta | Autorización |
+|---|---|---|
+| GET `/history` | `page,pageSize,participant_id?,from?,to?,status?` → `{data,meta}` | Propio (`learning.view`); ajeno e identidad histórica (`history.view`). Snapshot `REPEATABLE READ READ ONLY`. |
+| GET `/reports` | `from?,to?,status?,training_id?,instructor_id?,site_id?,page,pageSize` → `{data:{summary,by_status,trainings},meta}` | `reports.view`. Sin dividir entre cero en conjuntos vacíos. |
+| GET `/reports/export.csv` | Mismos filtros → `text/csv` con todas las filas coincidentes + fila `TOTAL` (límite 5000 cursos) | `reports.view`. Neutralización de fórmulas CSV (incluido ancho completo). |
+| GET `/dashboard` | `include=reports` opcional (+ mismos filtros de reporte) → agrega `reports:{summary,by_status}` | `reports.view` solo cuando se solicita `include=reports`; sin el parámetro conserva la respuesta histórica. |
+| GET `/sites`, GET `/sites/:id` | `search?,active?,page,pageSize` → `{data,meta}` / `{data:Site}` | Sesión activa. |
+| POST `/sites`, PUT `/sites/:id` | `{name,active?}` → 201/200 `{data:Site}` | `workers.manage` + CSRF. |
+| GET `/areas` | `site_id?,active?,page,pageSize` → `{data,meta}` | Sesión activa. |
+| POST `/areas`, PUT `/areas/:id` | `{site_id,name,active?}` / `{name,active?}` → 201/200 `{data:Area}` | `workers.manage` + CSRF. |
+| GET `/workers`, GET `/workers/:id`, GET `/workers/:id/assignments` | `search?,site_id?,area_id?,page,pageSize` → `{data,meta}` / `{data:Worker}` | `workers.manage` o `history.view`. |
+| POST `/workers`, PUT `/workers/:id` | `{user_id,site_id,area_id}` / `{site_id,area_id}` → 201/200 `{data:Worker}` | `workers.manage` + CSRF. Traslados agregan fila en `worker_assignments`. |
+| PUT `/trainings/:id/sites` | `{site_ids:number[]}` → 200 `{data:TrainingDetail}` | `trainings.manage` + CSRF. Vacío = sin sede (p. ej. virtual); múltiples = multisede. |
+| GET `/trainings` | Añade filtro `site_id?` sobre `training_sites` (404 si sede no existe) | Alcance de sesión conservado (`trainingScope`). Cada curso incluye `sites`. |
+| PATCH `/trainings/:id/reschedule` | `{start_date,end_date,start_time,end_time,reason}` → 200 `{data:{training,rescheduling}}` | `trainings.manage` + CSRF. Solo `planificada`/`programada`; rechaza sesiones fuera del nuevo rango (409). |
+| GET `/trainings/:id/reschedulings` | `page,pageSize` → `{data,meta}` | `trainings.manage` o instructor asignado con `teaching.manage` (404 para terceros). |
+| GET `/requirements`, GET `/requirements/:id` | `active?,site_id?,page,pageSize` → `{data,meta}` / `{data:Requirement}` | `requirements.manage` o `history.view`. |
+| POST `/requirements`, PUT `/requirements/:id` | `{name,description?,site_id?,area_id?,compliance,period_start,period_end,training_ids,active?}` | `requirements.manage` + CSRF. `compliance`: `inscripcion`, `asistencia` o `aprobacion`. |
+| PUT `/requirements/:id/exemptions/:workerId` | `{reason}` → 200 `{data:Exemption}` | `requirements.manage` + CSRF. |
+| DELETE `/requirements/:id/exemptions/:workerId` | `{}` → 200 `{data:{message}}` | `requirements.manage` + CSRF. |
+| GET `/pending-workers`, GET `/requirements/:id/pending-workers` | `requirement_id` (en ruta plana), `site_id?,area_id?,search?,status?` (`pendiente\|cumple\|exento\|todos`) → `{data,meta:{...,requirement,summary}}` | `history.view` o `requirements.manage`. |

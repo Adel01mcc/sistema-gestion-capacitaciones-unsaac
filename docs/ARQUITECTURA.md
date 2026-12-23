@@ -1,5 +1,28 @@
 # Arquitectura del Sistema de Gestión de Capacitaciones
 
+## Incremento del Sprint 2 ? 19/12/2026
+
+Las pantallas de personas y cat?logos reutilizan React/TypeScript y la API Express existente. Participaci?n a?ade servicios/repositorios parametrizados y migraci?n PostgreSQL `003_attendance.sql`; las versiones 001/002 se conservan. El servicio compartido de perfiles restringidos evita duplicar la protecci?n de cuentas de instructor/participante. No se a?aden dependencias. [Entrega](CIERRE_SPRINT_2.md), [API](API_PARTICIPACION.md).
+
+## Estado vigente — 17/12/2026: PostgreSQL preparado para Supabase
+
+React/TypeScript/Vite → Express `/api` → servicios/repositorios asíncronos →
+PostgreSQL con `pg`. Se conserva el monolito por capas, cookie HttpOnly, CSRF,
+permisos y alcance en servidor. La base alojable en Supabase usa un esquema
+privado `paz_sur`, RLS y permisos públicos revocados. La cuenta del proveedor
+y el usuario administrador de Paz Sur se gestionan por separado.
+
+`server/db.js` conserva una conexión por transacción mediante AsyncLocalStorage;
+DDL, versión y checksum son atómicos. Las fuentes SQL activas están en
+`server/migrations/postgresql/`; cupos y sesiones se protegen con bloqueos del
+padre y funciones PL/pgSQL. Las pruebas usan PostgreSQL real aislado.
+
+[Arquitectura actual editable](diagramas/arquitectura_postgresql.mmd),
+[configuración y límites](SUPABASE_POSTGRESQL.md) y
+[documentación de CI](PRUEBAS_INTEGRACION_CONTINUA.md).
+Los apartados fechados anteriores que siguen conservan las decisiones históricas
+de V1 y etapas previas; sus motores no describen la configuración operativa actual.
+
 Fecha de referencia: **2026-11-12, America/Lima**. Este documento distingue el incremento V1 de los módulos candidatos. No representa una aprobación del cliente ni una revisión humana ya realizada.
 
 ## 1. Punto de partida y alcance
@@ -186,3 +209,32 @@ La migración aditiva 003 crea `training_events` y `notifications`, con índices
 claves foráneas. El acceso a la bandeja exige propietario y alcance vigente de
 capacitación. La política de destinatarios es un supuesto pendiente de validación.
 Arquitectura, procedimiento y límites: [Franshesco](franshesco/README.md).
+
+## Incremento backend de Adel — Sprint2, 13/12/2026
+
+Se conserva el monolito React/Express/SQLite. Nuevas rutas y servicios específicos
+para instructores, capacidad, catálogos y sesiones reutilizan autenticación,
+validación, repositorios y transacciones existentes. Instructores usan users y
+user_roles; DIP se aplica en su servicio con puertos reales. No se rehace Observer.
+004 añade contrato enrollments y defensas de cupo;005 catálogos y relaciones
+opcionales;006 sesiones con horario y restricciones frente a reprogramación.
+No cambia esquema previo de Training ni se fabrican registros históricos.
+
+[Arquitectura y diccionario reales](evidencias/sprint2/adel/ARQUITECTURA_Y_DATOS.md),
+[seis diagramas editables](latex/sprint2_adel/diagramas/) y
+[contratos implementados](CONTRATOS_API_ADEL_SPRINT2.md).
+Las nuevas migraciones solo se verificaron en bases aisladas. Revisión humana,
+validación de supuestos y coordinación HU06/HU08 siguen pendientes.
+
+## Arquitectura y cierre del Sprint 3 — 23/12/2026
+
+Se conserva el monolito modular **React + TypeScript + Vite → Express `/api` → servicios → repositorios → PostgreSQL (`pg`)**, manteniendo el esquema privado, `AsyncLocalStorage` con una conexión por transacción, RLS y revocación de permisos para `PUBLIC`/`anon`/`authenticated`.
+
+- **Migraciones incrementales PostgreSQL (`server/migrations/postgresql/`):**
+  - `005_organization.sql`: función `valid_calendar_date`, catálogos `sites` y `areas` (clave compuesta `(id, site_id)` para integridad sin disparadores), `workers`, historial append-only `worker_assignments`, relación explícita `training_sites` (HU-25) y permiso `workers.manage`.
+  - `006_rescheduling.sql`: tabla `training_reschedulings` con `origin IN ('reschedule','general_edit')`, motivo obligatorio en reprogramación explícita y nulo permitido solo en edición general, y verificación de cambio real de horario.
+  - `007_training_requirements.sql`: reglas configurables `training_requirements`, equivalencias `requirement_trainings`, exenciones justificadas `requirement_exemptions` y permiso `requirements.manage`.
+- **Lecturas analíticas y consistencia:**
+  - `history-service.js` ejecuta `REPEATABLE READ READ ONLY` para consolidar actor, total, página, sesiones, marcas, evaluaciones y certificados sin bloqueos de escritura ni duplicar filas.
+  - `reports-repository.js` y `requirements-repository.js` usan sentencias únicas con CTE (`WITH ... AS MATERIALIZED`) y `LEFT JOIN LATERAL` para leer en un mismo snapshot el resumen global, los conteos por estado/cumplimiento y la página solicitada sin multiplicar relaciones ni dividir entre cero.
+- **Reprogramación y eventos:** `rescheduling-service.js` bloquea la capacitación padre (`FOR UPDATE`), revalida al actor (`server/authorization/actor.js`), exige estado `planificada`/`programada` y sesiones dentro del intervalo, registra historial + auditoría + evento outbox `training.updated` en la misma transacción (sin filtrar el motivo en el aviso) y despacha fuera de la transacción. La edición general `PUT /api/trainings/:id` registra `origin='general_edit'` cuando cambia el intervalo.

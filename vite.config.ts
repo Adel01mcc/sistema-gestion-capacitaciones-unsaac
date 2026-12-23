@@ -3,7 +3,8 @@ import { parseEnv } from 'node:util';
 import { defineConfig } from 'vite';
 
 export default defineConfig(() => {
-  // El backend sólo carga .env; ignorar los archivos por modo de Vite evita destinos distintos.
+  // Vite y la API toman HOST/PORT de .env y del entorno del proceso.
+  // Ignorar los archivos por modo de Vite evita destinos distintos.
   // Estas variables se usan en Node y no se inyectan al cliente.
   const env = existsSync('.env') ? parseEnv(readFileSync('.env', 'utf8')) : {};
   const port = Number((process.env.PORT ?? env.PORT) || 3001);
@@ -18,6 +19,7 @@ export default defineConfig(() => {
       host: '127.0.0.1',
       port: 5173,
       strictPort: true,
+      watch: { ignored: ['**/.verification', '**/.verification/**'] },
       proxy: { '/api': { target, changeOrigin: false } },
     },
     build: { outDir: 'dist' },

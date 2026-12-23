@@ -1,0 +1,105 @@
+﻿13/12/2026 America/Lima
+Archivos reales modificados/nuevos. Se omiten únicamente copias literales codigo/evidencias del informe (consultar FUENTES_SHA256.txt). Sin commits nuevos.
+ M README.md
+ M docs/API.md
+ M docs/ARQUITECTURA.md
+ M docs/DECISIONES_TECNICAS.md
+ M docs/PRUEBAS.md
+ M docs/TRAZABILIDAD.md
+ M docs/latex/bitacora.tex
+ M docs/latex/capitulos/09_refactorizacion_adel.tex
+ M server/app.js
+ M server/repositories/training-repository.js
+ M server/services/training-service.js
+ M server/validation/training-validation.js
+?? docs/CONTRATOS_API_ADEL_SPRINT2.md
+?? docs/evidencias/sprint2/adel/ARQUITECTURA_Y_DATOS.md
+?? docs/evidencias/sprint2/adel/CAMBIOS_FINALES.txt
+?? docs/evidencias/sprint2/adel/DIAGNOSTICO_INICIAL.md
+?? docs/evidencias/sprint2/adel/NOTAS_CATALOGOS.md
+?? docs/evidencias/sprint2/adel/NOTAS_INSTRUCTORES_CUPOS.md
+?? docs/evidencias/sprint2/adel/PROPUESTA_COMMITS_Y_PR.md
+?? docs/evidencias/sprint2/adel/RESULTADOS_FINALES.md
+?? docs/evidencias/sprint2/adel/REVISION_TECNICA_IA.md
+?? docs/evidencias/sprint2/adel/TRAZABILIDAD_SPRINT2.md
+?? docs/evidencias/sprint2/adel/capturas-final.json
+?? docs/evidencias/sprint2/adel/capturas-inicial.json
+?? docs/evidencias/sprint2/adel/catalogos-green.txt
+?? docs/evidencias/sprint2/adel/catalogos-red.txt
+?? docs/evidencias/sprint2/adel/dependencias-instaladas.txt
+?? docs/evidencias/sprint2/adel/entorno.txt
+?? docs/evidencias/sprint2/adel/final-check-estado.txt
+?? docs/evidencias/sprint2/adel/final-check.txt
+?? docs/evidencias/sprint2/adel/final-ui-estado.txt
+?? docs/evidencias/sprint2/adel/final-ui.txt
+?? docs/evidencias/sprint2/adel/git-inicial.txt
+?? docs/evidencias/sprint2/adel/herramientas-informe.txt
+?? docs/evidencias/sprint2/adel/imagenes/final-v1-escritorio.png
+?? docs/evidencias/sprint2/adel/imagenes/final-v1-movil.png
+?? docs/evidencias/sprint2/adel/imagenes/inicial-v1-escritorio.png
+?? docs/evidencias/sprint2/adel/imagenes/inicial-v1-movil.png
+?? docs/evidencias/sprint2/adel/inicial-build-estado.txt
+?? docs/evidencias/sprint2/adel/inicial-build.txt
+?? docs/evidencias/sprint2/adel/inicial-test-estado.txt
+?? docs/evidencias/sprint2/adel/inicial-test.txt
+?? docs/evidencias/sprint2/adel/inicial-ui-estado.txt
+?? docs/evidencias/sprint2/adel/inicial-ui-reintento-estado.txt
+?? docs/evidencias/sprint2/adel/inicial-ui-reintento.txt
+?? docs/evidencias/sprint2/adel/inicial-ui.txt
+?? docs/evidencias/sprint2/adel/instructores-cupos-revision.txt
+?? docs/evidencias/sprint2/adel/instructores-cupos-verificacion.txt
+?? docs/evidencias/sprint2/adel/lockfile-coherencia.txt
+?? docs/evidencias/sprint2/adel/paquete-overleaf-verificacion.txt
+?? docs/evidencias/sprint2/adel/regresion-primer-intento-estado.txt
+?? docs/evidencias/sprint2/adel/regresion-primer-intento.txt
+?? docs/evidencias/sprint2/adel/sesiones-estados-migraciones.txt
+?? docs/evidencias/sprint2/adel/tdd-instructor-green.txt
+?? docs/evidencias/sprint2/adel/tdd-instructor-red.txt
+?? docs/evidencias/sprint2/adel/tdd-sesiones-green.txt
+?? docs/evidencias/sprint2/adel/tdd-sesiones-red.txt
+?? docs/evidencias/sprint2/adel/verificacion-informe-fuentes.txt
+?? docs/latex/Sprint_2_Adel_Merma_Overleaf.zip
+?? docs/latex/sprint2_adel/DICCIONARIO_DATOS.md
+?? docs/latex/sprint2_adel/FUENTES_SHA256.txt
+?? docs/latex/sprint2_adel/GUION_EXPOSICION_ADEL.md
+?? docs/latex/sprint2_adel/PREGUNTAS_Y_RESPUESTAS.md
+?? docs/latex/sprint2_adel/README.md
+?? docs/latex/sprint2_adel/diagramas/arquitectura.mmd
+?? docs/latex/sprint2_adel/diagramas/componentes-backend.mmd
+?? docs/latex/sprint2_adel/diagramas/entidad-relacion.mmd
+?? docs/latex/sprint2_adel/diagramas/secuencia-asignar-instructor.mmd
+?? docs/latex/sprint2_adel/diagramas/secuencia-registrar-sesion.mmd
+?? docs/latex/sprint2_adel/diagramas/secuencia-validar-cupos.mmd
+?? docs/latex/sprint2_adel/imagenes/escudo-unsaac.png
+?? docs/latex/sprint2_adel/imagenes/final-v1-escritorio.png
+?? docs/latex/sprint2_adel/imagenes/final-v1-movil.png
+?? docs/latex/sprint2_adel/imagenes/inicial-v1-escritorio.png
+?? docs/latex/sprint2_adel/imagenes/inicial-v1-movil.png
+?? docs/latex/sprint2_adel/main.tex
+?? docs/latex/sprint2_adel/preparar-fuentes.mjs
+?? docs/latex/sprint2_adel/referencias.bib
+?? docs/latex/sprint2_adel/resultados.tex
+?? docs/latex/sprint2_adel/verificar-fuentes.mjs
+?? server/migrations/004_capacity.sql
+?? server/migrations/005_commercial_catalogs.sql
+?? server/migrations/006_training_sessions.sql
+?? server/repositories/capacity-repository.js
+?? server/repositories/commercial-repository.js
+?? server/repositories/session-repository.js
+?? server/routes/commercial.js
+?? server/routes/instructors.js
+?? server/routes/sessions.js
+?? server/services/capacity-service.js
+?? server/services/commercial-service.js
+?? server/services/instructor-service.js
+?? server/services/session-service.js
+?? server/validation/commercial-validation.js
+?? server/validation/instructor-validation.js
+?? server/validation/session-validation.js
+?? tests/commercial.test.js
+?? tests/sprint2-capacity.test.js
+?? tests/sprint2-instructors.test.js
+?? tests/sprint2-migrations.test.js
+?? tests/sprint2-session-rules.test.js
+?? tests/sprint2-sessions.test.js
+?? tests/sprint2-states.test.js

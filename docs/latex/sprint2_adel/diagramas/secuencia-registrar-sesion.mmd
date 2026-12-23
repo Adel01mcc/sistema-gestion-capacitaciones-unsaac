@@ -1,0 +1,22 @@
+sequenceDiagram
+  actor C as Coordinador
+  participant R as Ruta /trainings/:id/sessions
+  participant S as Servicio de sesiones
+  participant V as Validación
+  participant D as SQLite
+  C->>R: POST {date,title,start_time?,end_time?} + CSRF
+  R->>R: Sesión y trainings.manage
+  R->>S: Registrar en capacitación existente
+  S->>V: Validar calendario y horario
+  S->>D: BEGIN IMMEDIATE
+  S->>D: Consultar estado e intervalo de capacitación
+  alt Editable y dentro del intervalo
+    S->>D: INSERT training_sessions
+    S->>D: INSERT audit_log
+    S->>D: COMMIT
+    R-->>C: 201 {data:{id,training_id,date,title,start_time,end_time}}
+  else Inexistente, terminal, inválida o duplicada
+    S->>D: ROLLBACK
+    R-->>C: 404 / 409 / 422
+  end
+  Note over C,D: El id persistido permite futura referencia desde asistencia

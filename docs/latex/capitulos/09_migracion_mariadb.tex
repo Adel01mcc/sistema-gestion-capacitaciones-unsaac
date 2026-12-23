@@ -1,0 +1,95 @@
+\chapter{Migración del almacenamiento a MariaDB}
+
+\section{Decisión vigente y alcance del cambio}
+El 14 de diciembre de 2026 el usuario solicitó migrar el proyecto completo de SQLite a MariaDB. Esta instrucción sustituye la decisión anterior sobre el motor local. Se conserva el monolito modular con React y TypeScript, Express, servicios, validadores y repositorios; también los campos de la API, la sesión con cookie HttpOnly, CSRF y la autorización en servidor.
+
+La ampliación del Sprint 2 descrita el 13/12 corresponde a SQLite. Sus pruebas, capturas, copias y paquete Overleaf se conservan como evidencia de esa fecha y no se atribuyen retrospectivamente a MariaDB. El estado técnico posterior se explica en este capítulo y en \path{docs/MIGRACION_MARIADB.md}. La implementación y revisión técnica fueron asistidas por Codex; no constituyen revisión humana ni integración autorizada.
+
+Se verificó un servidor real \textbf{MariaDB 11.4.14}, separado de la instalación MySQL existente. La instancia local utiliza el puerto 3307, un directorio propio y usuarios distintos para aplicación y pruebas. El código comprueba \texttt{SELECT VERSION()} y rechaza conectar el backend a un servidor que no se identifique como MariaDB. No se cambiaron credenciales ni datos de MySQL para realizar esta transición.
+
+\section{Acceso asíncrono y una conexión por transacción}
+El acceso mediante \texttt{node:sqlite} era síncrono. MariaDB requiere comunicación de red y un conector asíncrono; se añadió la dependencia \texttt{mariadb} 3.5.5 y se propagó \texttt{async/await} por repositorios, servicios, composición y rutas. La fachada de ejecución mantiene los métodos concretos \texttt{prepare().get()}, \texttt{all()} y \texttt{run()}, ahora asíncronos. No interpreta SQL de SQLite ni sustituye las reglas de negocio por un traductor de dialectos.
+
+\path{server/db.js} crea el pool y configura la comprobación de números seguros y la conservación de fechas como cadenas. Una operación transaccional obtiene una conexión, establece \texttt{READ COMMITTED} y abre la transacción. \texttt{AsyncLocalStorage} mantiene esa conexión durante los \texttt{await} del caso de uso. Así, la escritura de capacitación, auditoría y evento no se dispersa entre conexiones diferentes del pool.
+
+Fragmento real de la función \texttt{transaction} en \path{server/db.js}:
+\begin{lstlisting}[language=JavaScript]
+const connection = await db.pool.getConnection();
+try {
+  await connection.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+  await connection.beginTransaction();
+  const result = await db.context.run(connection, operation);
+  await connection.commit();
+  return result;
+} catch (error) {
+  try { await connection.rollback(); } catch { /* Conservar el error original. */ }
+  throw error;
+} finally { await connection.release(); }
+\end{lstlisting}
+
+El helper rechaza transacciones anidadas. Un fallo de negocio revierte DML; los servicios de identidad vuelven a validar autorización después de las esperas de hashing y dentro del límite transaccional. Las rutas propagan los rechazos asíncronos mediante el mecanismo de errores existente. Observer permanece como mecanismo del equipo: se espera el registro del evento antes de confirmar y su despacho se realiza después del commit.
+
+La liberación de conexión también se espera antes de resolver la transacción. \path{tests/mariadb-core.test.js} contiene casos de dos transacciones paralelas con IDs de conexión diferentes, conexión estable entre sus \texttt{await}, rollback independiente y espera de \texttt{release}. Se separa la revisión del código de la evidencia ejecutada que acompaña a los controles finales.
+
+\section{Esquema InnoDB y equivalencia del contrato}
+\path{server/migrations/mariadb/001_schema.sql} crea las 16 tablas de aplicación mediante InnoDB. El ejecutor crea por separado \texttt{schema\_migrations}. Se reutilizan usuarios y roles para instructores, tablas intermedias comerciales, inscripciones y sesiones; no se introduce una entidad adicional ni se generan sesiones históricas.
+
+Se mantienen claves foráneas, pares únicos, capacidad entre 1 y 10000, estados y modalidades conocidos. Las fechas de negocio usan cadenas \texttt{YYYY-MM-DD}, con comprobación de mes, día y año bisiesto mediante aritmética. Las horas conservan \texttt{HH:mm} y el orden del intervalo. Esa representación evita que el conector transforme la fecha pública por una zona horaria y permite conservar los extremos de calendario admitidos anteriormente.
+
+La colación del correo y del código de capacitación es \texttt{utf8mb4\_uca1400\_nopad\_as\_ci}: ignora diferencias de mayúsculas, distingue acentos y conserva espacios finales. Los demás datos utilizan \texttt{utf8mb4\_nopad\_bin}. Se documenta que la comparación Unicode no es idéntica a \texttt{NOCASE} de SQLite, que plegaba únicamente ASCII. La importación debe rechazar colisiones; no se resuelven borrando registros.
+
+Los repositorios usan SQL de MariaDB: \texttt{CONCAT} para nombres, consultas a \texttt{information\_schema}, asociaciones con \texttt{ON DUPLICATE KEY UPDATE} y búsquedas con escape explícito. Por ejemplo, \path{server/repositories/training-repository.js} define \texttt{lockTraining} y consulta capacitación, inscritos reales y cupos disponibles con parámetros. No se acepta texto SQL del cliente para construir los filtros de alcance.
+
+\section{Cupos, sesiones y lecturas actuales}
+SQLite serializaba escritores mediante \texttt{BEGIN IMMEDIATE}. En InnoDB, los servicios bloquean la capacitación correspondiente con \texttt{SELECT ... FOR UPDATE} dentro de la misma transacción. La fila padre permite ordenar las decisiones sobre capacidad, estado e intervalo sin depender de una exclusión global de todos los escritores.
+
+\path{server/migrations/mariadb/002_integrity.sql} conserva seis triggers para inscripción activa, reactivación o movimiento, reducción de capacidad y coherencia de sesiones. El primer ensayo de dominio mostró el error 1442 al ejecutar un conteo con \texttt{FOR UPDATE} sobre la misma tabla que activa el trigger. Se corrigió ese conteo utilizando \texttt{LOCK IN SHARE MODE}, mientras el bloqueo exclusivo del padre se conserva. No se sustituyó por una lectura que pudiera reutilizar un snapshot antiguo.
+
+Fragmento real del trigger de inserción de \path{server/migrations/mariadb/002_integrity.sql}:
+\begin{lstlisting}[language={}]
+SELECT capacity,status INTO parent_capacity,parent_status
+  FROM trainings WHERE id=NEW.training_id FOR UPDATE;
+IF parent_status IN ('finalizada','cancelada') THEN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='training_closed';
+END IF;
+SELECT COUNT(*) INTO enrolled FROM enrollments
+  WHERE training_id=NEW.training_id AND status='inscrito'
+  LOCK IN SHARE MODE;
+IF enrolled>=parent_capacity THEN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='training_full';
+END IF;
+\end{lstlisting}
+
+\path{tests/training-migration.test.js} comprueba expresamente una conexión con \texttt{REPEATABLE READ}: su lectura ordinaria mantiene cero después de que otra conexión confirme una inscripción, pero el trigger observa el conteo actual y rechaza consumir otra vez el último cupo. El resultado persistido es una inscripción activa. Los casos CP-04 comprueban además la operación normal y una carrera entre conexiones independientes. Los servicios de inscripción y asistencia siguen dentro de la distribución del equipo; migrar el motor no autoriza duplicarlos.
+
+Las sesiones bloquean su capacitación antes de validar fecha, horario y estado. Una edición del padre no puede excluir una sesión ya registrada. Los interbloqueos pueden abortar una transacción; ese error exige revertir o reintentar el caso completo, no omitir una validación de capacidad o intervalo.
+
+\section{Migraciones, checksum y límites de DDL}
+El directorio activo es \path{server/migrations/mariadb/}. Los archivos SQLite 001--006 permanecen como antecedentes y como fuentes de las pruebas de transferencia. No se ejecutan al iniciar el backend MariaDB.
+
+El ejecutor interpreta \texttt{DELIMITER}, adquiere un bloqueo de migración con \texttt{GET\_LOCK}, calcula SHA-256 y registra la versión solo al completar su archivo. Una modificación de un archivo ya aplicado produce un rechazo explícito. \texttt{CREATE TABLE IF NOT EXISTS} y \texttt{CREATE OR REPLACE TRIGGER} permiten reintentar un conjunto interrumpido, pero no certifican la equivalencia de una tabla preexistente.
+
+El DDL de MariaDB puede confirmar implícitamente la transacción. Por ello no se atribuye a \texttt{CREATE TABLE} el rollback transaccional que se comprobaba en SQLite. Las pruebas nuevas ejecutan una migración que crea una tabla y falla después: la tabla permanece, la versión no queda registrada y los datos anteriores se conservan. Otro caso corrige la migración incompleta y comprueba que el reintento concluye una sola vez. La prueba de DML, en cambio, exige que la operación de negocio fallida no deje filas parciales.
+
+\section{Transferencia de datos y operación local}
+\path{server/import-sqlite.js} es una herramienta de transferencia de una sola vez. Abre la fuente SQLite en lectura, comprueba referencias y conserva IDs, perfiles, personalizaciones, estados e historia. Solo admite un destino sin datos de negocio y con el bootstrap original. Una incompatibilidad revierte la transacción InnoDB completa; la semilla no sustituye una importación de datos anteriores.
+
+El historial de migraciones del motor anterior no se copia como si correspondiera al nuevo. MariaDB conserva sus propias versiones y checksums en \texttt{schema\_migrations}; la herramienta transfiere las dieciséis tablas de aplicación, no las marcas de ejecución de los archivos SQLite.
+
+Para conservar relaciones de capacitaciones finalizadas o canceladas, la herramienta importa temporalmente su padre en un estado editable y restaura su estado original antes de confirmar, dentro de la misma transacción. No desactiva los triggers ni cambia la máquina de estados de la aplicación. La auditoría registra el acto de importación sin imprimir datos personales ni contraseñas.
+
+No se acredita aquí una transferencia de datos reales: la ruta predeterminada \path{data/paz-sur.sqlite} no se encontró en este entorno. La posible fuente configurada se comprueba por separado sin exponer su valor. Los dos ensayos de importación usan archivos ficticios y comparan además el hash de la fuente antes y después.
+
+\path{scripts/mariadb-local.mjs} prepara la instancia propia con \texttt{db:local:init}; las siguientes sesiones usan \texttt{db:local:start}. La configuración de aplicación se guarda en \path{.env.mariadb.local} y la de pruebas en \path{.env.test.local}, ambos ignorados por Git. No se reemplaza \path{.env}. Los comandos de migración, importación, semilla y arranque se detallan en \path{docs/MIGRACION_MARIADB.md}; no es necesario mostrar sus archivos privados durante una exposición.
+
+\section{Comprobaciones reales y pendientes}
+El grupo de migración y persistencia aprobó \textbf{11 pruebas}, cero fallos y salida cero en MariaDB 11.4.14. Incluye reapertura, semilla idempotente, personalizaciones, claves foráneas, InnoDB, fechas/horas inválidas en alta y edición SQL, extremos de calendario, DDL parcial, reintento, checksum alterado y el ensayo de snapshot anterior. Evidencia: \path{docs/evidencias/mariadb/migraciones-persistencia-verificacion.txt} y su archivo de estado.
+
+El comando focal CP-04 aprobó \textbf{dos casos seleccionados}; \path{docs/evidencias/mariadb/capacidad-shared-lock.txt} conserva su salida. La importación aprobó \textbf{dos pruebas ficticias}: preservación de todas las tablas con fuente intacta y rechazo con rollback completo. Su registro es \path{docs/evidencias/mariadb/import-tests-final.txt}. Estos grupos no se suman como una cifra global ni sustituyen las suites de regresión y navegador.
+
+La comparación de metadatos inicialmente produjo dos fallos de ordenación de nombres de triggers; se corrigió con \texttt{ORDER BY BINARY TRIGGER\_NAME}, manteniendo la aserción exacta. Los intentos anteriores y las correcciones se conservan en evidencia. Los resultados globales de backend, build y Playwright se registran al concluir la comprobación conjunta, sin reutilizar cifras del día anterior.
+
+No se generó un PDF nuevo ni se realizó una inspección visual de esta ampliación: no se dispone de compilador LaTeX en el entorno comprobado. Se conservan fuentes y referencias de código. La revisión humana, la validación de reglas comerciales, la integración autorizada y cualquier transferencia real continúan pendientes hasta contar con evidencia.
+
+\section{Referencias técnicas de esta ampliación}
+La autoridad sobre el esquema y los bloqueos son los archivos SQL y sus pruebas. Para la semántica del motor se consultó documentación oficial de MariaDB: colaciones, \url{https://mariadb.com/docs/server/reference/data-types/string-data-types/character-sets/supported-character-sets-and-collations}; lecturas con bloqueo, \url{https://mariadb.com/docs/server/reference/sql-statements/data-manipulation/selecting-data/for-update}; aislamiento, \url{https://mariadb.com/docs/server/reference/sql-statements/administrative-sql-statements/set-commands/set-transaction}; y confirmación implícita del DDL, \url{https://mariadb.com/docs/server/reference/sql-statements/transactions/sql-statements-that-cause-an-implicit-commit}. Los enlaces y las limitaciones están también junto a cada decisión en la documentación de migración.

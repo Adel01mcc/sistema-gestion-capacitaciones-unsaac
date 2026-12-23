@@ -19,9 +19,18 @@ su alcance y documenta la decisión.
 ## Arquitectura y cambios
 
 - Mantén React + TypeScript + Vite en `src/`, Express en `server/`, servicios de
-  negocio separados de rutas y acceso SQL parametrizado. SQLite con `node:sqlite`
-  es la base del incremento local. PostgreSQL/Supabase es una alternativa futura
-  que requiere una decisión y migración explícitas.
+  negocio separados de rutas y acceso SQL parametrizado.
+  La decisión del 17/12/2026 establece PostgreSQL con `pg` y esquema privado,
+  alojado en Supabase. La elección del 18/12/2026 prepara Render para Express
+  y la interfaz compilada.
+  Usa async/await y una sola conexión por transacción.
+  Las pruebas usan PostgreSQL aislado, nunca el proyecto compartido.
+  SQLite y MariaDB permanecen como antecedentes; SQLite solo puede ser fuente
+  de importación explícita.
+  Conserva la autorización de Express y el contrato del frontend.
+  La cuenta del proveedor y el administrador de Paz Sur son distintos.
+  Consulta `docs/SUPABASE_POSTGRESQL.md` y `docs/DESPLIEGUE_RENDER.md`
+  para configuración y estado de verificación.
 - Respeta el contrato de API de misma procedencia `/api`, su autorización en el
   servidor, sesiones con cookie HttpOnly y protección CSRF de las mutaciones.
 - Relaciona cada cambio con una HU o tarea técnica. Implementa el incremento
@@ -54,6 +63,7 @@ su alcance y documenta la decisión.
 
 No expongas contraseñas, tokens, claves, cookies, datos personales reales o `.env`.
 Mantén `.env.example` sin secretos; utiliza únicamente datos ficticios de prueba.
-No incluyas archivos SQLite, WAL/SHM, dependencias o artefactos locales en commits.
+No incluyas bases SQLite, WAL/SHM, datadir de MariaDB, volcados de datos,
+dependencias o credenciales y artefactos locales en commits.
 No cambies autorías ni identidades Git para atribuir trabajo a otra persona.
 Las decisiones de negocio no confirmadas deben identificarse como supuestos.

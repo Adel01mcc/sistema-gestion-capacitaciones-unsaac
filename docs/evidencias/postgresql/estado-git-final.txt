@@ -1,0 +1,41 @@
+﻿## feature/adel-refactor-backend...origin/feature/adel-refactor-backend
+ M .env.example
+ M .github/workflows/ci.yml
+ M AGENTS.md
+ M README.md
+ M docs/API.md
+ M docs/ARQUITECTURA.md
+ M docs/CONTRATOS_API_ADEL_SPRINT2.md
+ M docs/DECISIONES_TECNICAS.md
+ M docs/IMPLEMENTATION_CONTRACT.md
+ M docs/MIGRACION_MARIADB.md
+ M docs/PRUEBAS.md
+ M docs/REQUISITOS.md
+ M docs/SUPABASE_POSTGRESQL.md
+ M docs/TRAZABILIDAD.md
+ M docs/latex/bitacora.tex
+ M docs/latex/main.tex
+ M docs/latex/sprint2_adel/README.md
+ M package.json
+ M scripts/capture-franshesco.mjs
+ D scripts/mariadb-local.mjs
+ M server/db.js
+ M server/import-sqlite.js
+ M tests/api.test.js
+ M tests/database.js
+ D tests/mariadb-import.test.js
+ M tests/postgresql-core.test.js
+ M tests/sprint2-instructors.test.js
+ M tests/sprint2-sessions.test.js
+ M tests/trainings.test.js
+?? docs/PRUEBAS_INTEGRACION_CONTINUA.md
+?? docs/diagramas/arquitectura_postgresql.mmd
+?? docs/evidencias/postgresql/
+?? docs/historico/
+?? docs/latex/capitulos/09_postgresql_supabase.tex
+?? docs/latex/codigo/postgresql/
+?? scripts/postgresql-local.mjs
+?? server/bootstrap-admin.js
+?? tests/bootstrap-admin.test.js
+?? tests/postgresql-config.test.js
+?? tests/postgresql-import.test.js

@@ -1,0 +1,11 @@
+Fecha Lima: 2026-12-13
+Comando: node docs/latex/sprint2_adel/verificar-fuentes.mjs
+Referencias de archivo comprobadas: 19
+Entornos LaTeX cerrados y claves bibliográficas existentes
+Capítulos explícitos: 22 + Referencias generada = 23
+Diagramas Mermaid: 6
+Preguntas: 40
+Copias verificadas SHA-256: 106
+Código universitario: 231446, confirmado por usuario
+ExitCode: 0
+Límite: esta comprobación NO compila LaTeX ni inspecciona un PDF.
