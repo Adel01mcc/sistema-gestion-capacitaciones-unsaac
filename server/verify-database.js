@@ -12,9 +12,10 @@ export async function verifyDatabase(db) {
     const directory = new URL('./migrations/postgresql/', import.meta.url);
     const expected = readdirSync(directory).filter(name => name.endsWith('.sql')).sort();
     const migrations = expected.map(version => {
-      const checksum = createHash('sha256').update(readFileSync(new URL(version, directory), 'utf8')).digest('hex');
+      const canonical = readFileSync(new URL(version, directory), 'utf8').replace(/\r\n/g, '\n');
+      const candidates = [canonical, canonical.replace(/\n/g, '\r\n')].map(text => createHash('sha256').update(text).digest('hex'));
       const actual = applied.find(row => row.version === version);
-      return { version, applied: Boolean(actual), checksum_valid: actual?.checksum === checksum };
+      return { version, applied: Boolean(actual), checksum_valid: candidates.includes(actual?.checksum) };
     });
     const { total } = await db.prepare("SELECT COUNT(*) AS total FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE r.code='administrador' AND u.active=1").get();
     const unprotected = await db.prepare("SELECT c.relname AS table_name FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=? AND c.relkind='r' AND c.relname<>'schema_migrations' AND NOT c.relrowsecurity ORDER BY c.relname").all(db.config.schema);

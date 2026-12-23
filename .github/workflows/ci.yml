@@ -3,15 +3,16 @@ name: Integración continua de Paz Sur con PostgreSQL
 on:
   push:
   pull_request:
-
+  workflow_dispatch:
 permissions:
   contents: read
-
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:18.4
@@ -42,18 +43,18 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-
-      - run: npm ci --include=dev
-
-      - run: npm run check
-
-      - run: npx playwright install --with-deps chromium
-
-      - run: npm run test:ui
+      - name: Instalar dependencias fijadas
+        run: npm ci --include=dev
+      - name: Pruebas backend y compilación de producción
+        run: npm run check
+      - name: Preparar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Pruebas de interfaz con base aislada
+        run: npm run test:ui
         env:
           PLAYWRIGHT_CHROMIUM: '1'
-
-      - uses: actions/upload-artifact@v4
+      - name: Guardar evidencias de interfaz
+        uses: actions/upload-artifact@v4
         if: always()
         with:
           name: evidencias-pruebas-postgresql
@@ -63,3 +64,4 @@ jobs:
             docs/evidencias/v1-movil.png
             docs/evidencias/cierre-sprint2/*.png
           if-no-files-found: ignore
+          retention-days: 7

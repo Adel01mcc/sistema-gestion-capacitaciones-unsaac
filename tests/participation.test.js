@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, copyFileSync, rmSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
 import { fixture, login, trainingInput, userInput, demoPassword } from './helpers.js';
 import { createTestDatabase } from './database.js';
-import { seedDemo } from '../server/seed.js';
+import { createUser } from '../server/services/user-service.js';
 import { parseAttendanceInput } from '../server/validation/participation-validation.js';
 
 async function setup(t) {
@@ -264,7 +264,12 @@ test('HU-08 migración003: preserva usuarios, inscripciones, sesiones y permisos
   for (const version of ['001_schema.sql', '002_integrity.sql']) copyFileSync(new URL(`../server/migrations/postgresql/${version}`, import.meta.url), join(migrationsDirectory, version));
   let db = await createTestDatabase({ migrationsDirectory });
   t.after(async () => { try { await db.cleanup(); } finally { if (dirname(resolve(directory)) !== base) throw new Error('Directorio fuera de .verification.'); rmSync(directory, { recursive: true, force: true }); } });
-  await seedDemo(db, demoPassword);
+  // La base 002 todavía no conoce columnas ni consultas agregadas en Sprint 3.
+  for (const role of ['administrador', 'coordinador', 'instructor', 'participante']) {
+    await createUser(db, { first_name: 'Cuenta', last_name: 'Histórica', email: role + '@demo.test', password: demoPassword, roles: [role] }, null);
+  }
+  await db.prepare(`INSERT INTO trainings(code,title,start_date,end_date,start_time,end_time,modality,location,capacity,status,responsible_id,created_at,updated_at)
+    VALUES ('MIG-003','Curso histórico','2027-01-01','2027-01-01','09:00','11:00','presencial','Sala ficticia',20,'programada',1,'2026-12-19','2026-12-19')`).run();
   await db.prepare("INSERT INTO enrollments(training_id,participant_id,status,created_at,updated_at) VALUES (1,4,'inscrito','2026-12-19','2026-12-19')").run();
   const course = await db.prepare('SELECT * FROM trainings WHERE id=1').get();
   await db.prepare("INSERT INTO training_sessions(training_id,date,title,start_time,end_time,created_at) VALUES (1,?,'Histórico ficticio',?,?,'2026-12-19')").run(course.start_date, course.start_time, course.end_time);
@@ -277,5 +282,12 @@ test('HU-08 migración003: preserva usuarios, inscripciones, sesiones y permisos
   assert.deepEqual(await db.prepare('SELECT * FROM role_permissions ORDER BY role_id,permission_code').all(), permissions);
   assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM schema_migrations WHERE version='003_attendance.sql'").get()).n, 1);
   assert.equal((await db.prepare("SELECT c.relrowsecurity FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=? AND c.relname='attendance'").get(db.config.schema)).relrowsecurity, true);
+  await db.prepare("INSERT INTO attendance(enrollment_id,session_id,status,recorded_by,updated_at) VALUES (1,1,'presente',3,'2027-01-01')").run();
+  const before = await db.prepare('SELECT * FROM attendance').all();
+  copyFileSync(new URL('../server/migrations/postgresql/004_sprint3.sql', import.meta.url), join(migrationsDirectory, '004_sprint3.sql'));
+  db = await db.reopen(); db = await db.reopen();
+  assert.deepEqual(await db.prepare('SELECT * FROM attendance').all(), before);
+  assert.deepEqual(await db.prepare('SELECT * FROM enrollments').all(), enrollments);
+  assert.equal((await db.prepare('SELECT certification_enabled FROM trainings WHERE id=1').get()).certification_enabled, true);
   assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=? AND t.tgname IN ('attendance_validate','enrollments_preserve_attendance','sessions_preserve_attendance')").get(db.config.schema)).n, 3);
 });

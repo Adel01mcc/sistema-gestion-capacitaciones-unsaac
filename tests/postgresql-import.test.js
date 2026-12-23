@@ -52,7 +52,8 @@ test('AD76 PostgreSQL: importar SQLite conserva IDs, claves, estados cerrados, s
   assert.equal(counts.training_sessions, 1);
   for (const table of importTables) {
     const rows = await db.prepare(`SELECT * FROM "${table}" ${table === 'audit_log' ? "WHERE action<>'import_sqlite'" : ''} ORDER BY 1,2`).all();
-    assert.deepEqual(rows, source.rows[table], `Se conserva ${table}.`);
+    const expected = source.rows[table].map(row => table === 'trainings' ? { ...row, certification_enabled: true } : table === 'training_events' ? { ...row, dedupe_key: null } : row);
+    assert.deepEqual(rows, expected, `Se conserva ${table}, incluidos los valores predeterminados de la migración aditiva.`);
   }
   assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action='import_sqlite'").get()).n, 1);
   assert.equal(source.hash(), source.beforeHash);

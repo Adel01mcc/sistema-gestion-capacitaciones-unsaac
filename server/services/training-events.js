@@ -17,13 +17,14 @@ export function createTrainingEvents({ repository, observer, runInTransaction, c
     }
   }
   return {
-    async record(type, training) {
+    async record(type, training, { recipientId, dedupeKey } = {}) {
       const event = { id: newId(), type, training_id: training.id, occurred_at: clock(), payload: {
         title: training.title, code: training.code, start_date: training.start_date,
         end_date: training.end_date, start_time: training.start_time, end_time: training.end_time, status: training.status,
+        ...(recipientId ? { recipient_id: recipientId } : {}),
       } };
-      await repository.insert(event); // Dentro de la transacción de la capacitación.
-      return event.id;
+      event.dedupe_key = dedupeKey ?? null;
+      return await repository.insert(event); // Dentro de la transacción de la capacitación.
     },
     dispatch,
     async retryPending() {

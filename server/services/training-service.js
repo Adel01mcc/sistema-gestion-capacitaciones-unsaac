@@ -6,21 +6,11 @@ import { calculateAvailableSeats } from './capacity-service.js';
 import { parseTrainingInput, parseTrainingQuery } from '../validation/training-validation.js';
 import { findTraining, lockTraining, searchTrainings, isActiveInstructor, trainingCodeExists, insertTraining, saveTraining, readTrainingDashboard } from '../repositories/training-repository.js';
 import { hasSessionsOutside, listTrainingSessions } from '../repositories/session-repository.js';
+import { trainingScope, resultScope } from '../authorization/learning-policy.js';
 import { listTrainingEnrollments } from '../repositories/enrollment-repository.js';
 
-function accessFilter(user) {
-  if (user.permissions.includes('trainings.view_all') || user.permissions.includes('trainings.manage')) return { where: '1=1', args: [] };
-  const parts = [], args = [];
-  if (user.permissions.includes('teaching.manage')) { parts.push('t.instructor_id=?'); args.push(user.id); }
-  if (user.permissions.includes('learning.view')) {
-    parts.push("EXISTS(SELECT 1 FROM enrollments own WHERE own.training_id=t.id AND own.participant_id=? AND own.status='inscrito')");
-    args.push(user.id);
-  }
-  return { where: parts.length ? parts.map(part => `(${part})`).join(' OR ') : '0=1', args,
-    participantId: user.permissions.includes('learning.view') && !user.permissions.includes('teaching.manage') ? user.id : null };
-}
 export async function getTraining(db, id, user) {
-  const row = await findTraining(db, id, accessFilter(user));
+  const row = await findTraining(db, id, trainingScope(user));
   if (!row) throw new HttpError(404, 'La capacitación no existe o no está disponible para su cuenta.');
   const roster = user.permissions.includes('trainings.manage') || (user.permissions.includes('teaching.manage') && row.instructor_id === user.id);
   const enrollments = roster ? await listTrainingEnrollments(db, id)
@@ -29,7 +19,7 @@ export async function getTraining(db, id, user) {
 }
 export async function listTrainings(db, query, user) {
   const filters = parseTrainingQuery(query);
-  const { rows, total } = await searchTrainings(db, filters, accessFilter(user));
+  const { rows, total } = await searchTrainings(db, filters, trainingScope(user));
   return paginated(rows, total, filters.page, filters.pageSize);
 }
 async function checkInstructor(db, id) {
@@ -58,6 +48,7 @@ export async function updateTraining(db, id, input, user, { events } = {}) {
   const result = await transaction(db, async () => {
     await lockTraining(db, id);
     const current = await getTraining(db, id, user);
+    if (input.certification_enabled === undefined) value.certification_enabled = current.certification_enabled;
     if (['finalizada', 'cancelada'].includes(current.status)) throw new HttpError(409, 'Una capacitación finalizada o cancelada no admite cambios.');
     if (await hasSessionsOutside(db, id, value)) throw new HttpError(409, 'El nuevo intervalo excluye sesiones registradas. Revise las sesiones antes de reprogramar.');
     if (value.status !== current.status && !TRANSITIONS[current.status].includes(value.status)) throw new HttpError(409, 'El cambio de estado solicitado no está permitido.', { status: 'Revise las transiciones documentadas.' });
@@ -77,5 +68,5 @@ export async function updateTraining(db, id, input, user, { events } = {}) {
 }
 export async function dashboard(db, user) {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  return readTrainingDashboard(db, accessFilter(user), today, user.permissions.includes('users.manage'));
+  return readTrainingDashboard(db, trainingScope(user), today, user.permissions.includes('users.manage'), resultScope(user));
 }

@@ -487,3 +487,56 @@ Se conserva React → Express → PostgreSQL y el cliente request de misma proce
 Se eligió la inscripción como referencia para evaluación y certificado. Un panel compartido de consulta bajo demanda mantiene la identidad seleccionada y evita pedir resultados para toda la página. Se descartaron dos módulos de documentos y un almacenamiento propio porque no existe API de archivos. El coste es una consulta adicional y la dependencia de un contrato agregado. La respuesta debe verificar inscripción, visibilidad por campo y autorización en servidor. En ausencia de API solo se muestra el error de consulta.
 
 Se reutiliza la agenda del servidor para Avisos. El límite de cinco actividades y la selección por fecha impiden garantizar cobertura completa o anticipación. Un temporizador en el navegador duplicaría la decisión del servidor y no garantizaría entrega. Se mantiene Observer y la bandeja. [Contratos por confirmar](CONTRATOS_API_BRENDA_SPRINT3.md).
+
+# Decisión del 22/12/2026 — Sprint 3 de Franshesco
+
+La solicitud actual autoriza completar backend de HU-09/10/12/18/26, sus
+dependencias necesarias y CI/CD en `dev/franshesco`. Se añaden las APIs de
+inscripción y asistencia que no existían en esta rama, y controles de interfaz
+para demostrar el flujo sin editar manualmente la base. Se conserva el trabajo
+previo y el documento no rastreado del Sprint 2.
+
+Se elige migración aditiva 004 sobre PostgreSQL, validación Zod, servicios
+transaccionales y SQL parametrizado. Alterar 001/002 impediría migrar bases
+existentes con checksums; duplicar rutas de compañeros o cambiar de motor no
+resuelve el incremento. Se conserva la política vigente de estados terminales.
+
+Se añade PDFKit 0.21.0 para componer documentos legibles con caracteres españoles
+y ajuste de líneas. Se descartan un escritor PDF propio y una dependencia de
+Python/Chrome para generar documentos en producción. El PDF se guarda junto al
+snapshot en PostgreSQL: Render tiene disco efímero; reconstruir con datos actuales
+alteraría emisiones históricas. Coste: almacenamiento de bytes por certificado;
+no incluye firma digital ni verificador público, no pedidos por el encargo.
+
+Se amplía el Observer/outbox existente con inscritos y recordatorios internos;
+ventana propuesta de 24 h en America/Lima. Una clave única por programación,
+bloqueo de capacitación y comprobación del estado antes de entregar evitan
+duplicados y avisos obsoletos. Los ciclos ejecutan al arrancar y cada minuto,
+sin solapamiento dentro de un proceso; los pendientes sobreviven al reinicio.
+Los errores no confirman avisos parciales. Se priorizan menos intentos para que
+un lote fallido no bloquee indefinidamente a todos los eventos nuevos.
+
+No se incorpora un proveedor de mensajería ni un nuevo servicio de pago.
+La bandeja y anticipación son supuestos a validar. Render Free suspende procesos
+inactivos; no se promete ejecución durante suspensión. Se conserva el CD de
+Render con `checksPass`, y CI usa base efímera sin secretos de Supabase.
+La [guía de entrega](franshesco/SPRINT_3_ENTREGA.md) explica la verificación por commit.
+
+## Integración con la rama del equipo · 22/12/2026
+
+En `dev/franshesco` se incorporó `f22b18e` después de guardar el avance local.
+La definición de asistencia del equipo conserva las reglas de integridad de
+003. Se descartó la segunda definición de la tabla después de reproducir
+el error 42P07. Se usan las mismas rutas para inscripción y asistencia en todos
+los menús. Al inscribir o reactivar, el evento de aviso se guarda dentro de
+la transacción y se despacha una vez confirmada.
+
+El panel de Brenda requiere un resultado por inscripción. Se conserva su
+contrato y se reserva la escritura de evaluaciones al instructor asignado.
+Gestión emite y quien participa solo accede a sus propios resultados.
+Como supuesto para revisión, certificado y constancia de aprobación tienen
+idénticos requisitos y son mutuamente excluyentes por inscripción. Así se
+evita usar una constancia para eludir la nota o la asistencia mínima.
+La vista paginada de resultados se conserva para consultar el historial.
+La integración se dirige a `integracion/pruebas-equipo` y mantiene el servicio de
+Render en `dev/franshesco`.

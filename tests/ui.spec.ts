@@ -1,4 +1,6 @@
 import { resolve } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { openTraining } from './menuFixtures';
 import { expect, test, type Page } from '@playwright/test';
 import type { Training, User } from '../src/types';
 
@@ -12,6 +14,90 @@ async function login(page: Page, email = demoEmail) {
   await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Hola,/ })).toBeVisible();
 }
+
+test('Sprint3: inscripción, asistencia, evaluación y certificado desde la interfaz', async ({ page, browser }, testInfo) => {
+  await login(page, 'coordinacion@demo.test');
+  const nextYear = Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'America/Lima' }).format(new Date())) + 1;
+  const date = nextYear + '-01-01';
+  const input = { code: 'SPRINT3-E2E', title: 'Capacitación completa del Sprint 3', description: 'Datos ficticios E2E', start_date: date, end_date: date, start_time: '09:00', end_time: '11:00', modality: 'presencial', location: 'Sala ficticia', capacity: 10, status: 'programada', instructor_id: 3 };
+  const session = (await (await page.request.get('/api/auth/me')).json()).data;
+  const headers = { 'X-CSRF-Token': session.csrfToken };
+  const response = await page.request.post('/api/trainings', { headers, data: input });
+  expect(response.status()).toBe(201);
+  const training = (await response.json()).data;
+  const member = await browser.newPage();
+  const teacher = await browser.newPage();
+  try {
+    await login(member, 'participante@demo.test');
+    await member.getByRole('button', { name: 'Capacitaciones', exact: true }).click();
+    await searchTrainings(member, input.code);
+    await expect(member.getByText('No hay capacitaciones para mostrar')).toBeVisible();
+    await openTraining(page, input.code);
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Participante para inscribir').selectOption({ label: 'Participante Demostración' });
+    await dialog.getByRole('button', { name: 'Inscribir participante', exact: true }).click();
+    await expect(dialog.getByText('Inscripción registrada.', { exact: true })).toBeVisible();
+    await member.getByRole('button', { name: 'Vista general' }).click();
+    await expect(member.getByText(input.title, { exact: true })).toBeVisible();
+    await member.getByRole('button', { name: 'Capacitaciones', exact: true }).click();
+    await member.getByLabel('Desde', { exact: true }).fill(date);
+    await member.getByLabel('Hasta', { exact: true }).fill(date);
+    await expect(trainingRow(member, input.code)).toContainText('01 ene');
+    await expect(trainingRow(member, input.code)).toContainText(String(nextYear));
+    await member.screenshot({ path: testInfo.outputPath('participante-enero.png'), fullPage: true });
+    await dialog.getByRole('button', { name: 'Nueva sesión' }).click();
+    await dialog.getByLabel('Título de la sesión').fill('Sesión de prueba');
+    await dialog.getByRole('button', { name: 'Registrar sesión', exact: true }).click();
+    await expect(dialog.getByText('Sesión registrada.', { exact: true })).toBeVisible();
+    await dialog.getByLabel('Sesión para consultar asistencia').selectOption({ index: 1 });
+    await dialog.getByLabel('Asistencia de Participante Demostración').selectOption('presente');
+    await dialog.getByRole('button', { name: 'Guardar asistencia' }).click();
+    await expect(dialog.getByText('Asistencia guardada.', { exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cerrar detalle' }).click();
+    await login(teacher, 'instructor@demo.test');
+    await openTraining(teacher, input.code);
+    const grading = teacher.getByRole('dialog');
+    await grading.getByLabel('Participante inscrito', { exact: true }).selectOption({ index: 1 });
+    await grading.getByText('Consultar resultados', { exact: true }).click();
+    await expect(grading.getByText(/Nota: Pendiente/)).toContainText('100.00 %');
+    await grading.getByLabel('Nota', { exact: true }).fill('14');
+    await grading.getByLabel('Observación', { exact: true }).fill('Aprobó con práctica y evaluación.');
+    await grading.getByRole('button', { name: 'Guardar evaluación' }).click();
+    await expect(grading.getByText('Evaluación registrada.')).toBeVisible();
+    await expect(grading.getByText(/Nota: 14/)).toBeVisible();
+    for (const status of ['en_curso','finalizada']) {
+      expect((await page.request.put('/api/trainings/' + training.id, { headers, data: { ...input, status } })).status()).toBe(200);
+    }
+    await page.getByRole('button', { name: 'Resultados y certificados', exact: true }).click();
+    const row = page.getByRole('row').filter({ hasText: input.title });
+    await expect(row).toContainText('100.00 %');
+    await expect(row).toContainText('14/20');
+    await row.getByRole('button', { name: 'Emitir certificado', exact: true }).click();
+    const downloadPromise = page.waitForEvent('download');
+    await row.getByRole('link', { name: 'Descargar certificado', exact: true }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^PS-.*\.pdf$/);
+    const target = testInfo.outputPath('certificado-ficticio.pdf');
+    await download.saveAs(target);
+    await member.getByRole('button', { name: 'Mis inscripciones' }).click();
+    const own = member.getByRole('row').filter({ hasText: input.title });
+    await own.getByText('Consultar resultados').click();
+    await expect(own).toContainText('Nota: 14');
+    const ownDownload = member.waitForEvent('download');
+    await own.getByText('Descargar PDF').click();
+    const pdf = await readFile(await (await ownDownload).path());
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdf.equals(await readFile(target))).toBe(true);
+  } finally { await teacher.close(); await member.close(); }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.locator('.sidebar').evaluate(sidebar => sidebar.getBoundingClientRect().right)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(await page.locator('.page-heading h1').evaluate(element => {
+    const bounds = element.getBoundingClientRect();
+    return element.scrollWidth <= element.clientWidth && bounds.left >= 0 && bounds.right <= window.innerWidth;
+  })).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('sprint3-resultados-movil.png'), fullPage: true });
+});
 
 test('rechaza credenciales incorrectas y permite entrar y cerrar la sesión', async ({ page, context }) => {
   await page.goto('/');

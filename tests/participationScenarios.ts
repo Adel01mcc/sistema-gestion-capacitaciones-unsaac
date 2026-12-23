@@ -136,12 +136,12 @@ export function participationScenarios(login: (page: Page, email?: string) => Pr
     await login(page, 'participante@demo.test');
     const me = await (await page.request.get('/api/auth/me')).json();
     const participant = me.data.user.id;
-    let failed = false;
+    // Un montaje puede cancelar la primera petición. Mantener el 503 hasta el reintento explícito.
+    let unavailable = true;
     await page.route('**/api/trainings?*', route => {
       const query = new URL(route.request().url()).searchParams;
       expect(query.has('participant_id')).toBe(false);
-      if (!failed) {
-        failed = true;
+      if (unavailable) {
         return route.fulfill({ status: 503, json: { error: { message: 'Fallo temporal de consulta' } } });
       }
       const current = Number(query.get('page'));
@@ -157,6 +157,7 @@ export function participationScenarios(login: (page: Page, email?: string) => Pr
     });
     await button(page, 'Mis inscripciones').click();
     await expect(page.getByRole('alert')).toHaveText('Fallo temporal de consulta');
+    unavailable = false;
     await button(page, 'Reintentar').click();
     await expect(page.getByText('Sin inscripciones en esta página')).toBeVisible();
     await expect(button(page, 'Ver detalle')).toHaveCount(0);

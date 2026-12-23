@@ -25,6 +25,7 @@ export function initialTrainingValues(training: Training | null) {
     capacity: String(training?.capacity ?? 20),
     status: training?.status ?? 'planificada',
     instructor_id: String(training?.instructor_id ?? ''),
+    certification_enabled: training?.certification_enabled ?? true,
   };
 }
 

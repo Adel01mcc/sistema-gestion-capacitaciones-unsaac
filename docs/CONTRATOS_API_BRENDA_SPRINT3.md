@@ -1,5 +1,7 @@
 # Sprint 3 · Contratos para revisión con Franshesco
 
+> **Actualización en dev/franshesco.** El contrato individual de este documento está conectado a la API del Sprint 3. [API integrada y autorización](API.md). Las observaciones siguientes corresponden al estado anterior.
+
 Auditoría del 22/12/2026 en 8515c0d. Las cuatro rutas de la primera tabla son propuestas. No hay aceptación registrada ni migraciones para notas o documentos. El cliente solicita datos al pulsar Consultar resultados. Si la API responde 404, informa que el servicio o el registro no está disponible y mantiene ocultas las mutaciones. Sin datos inventados en producción.
 
 ## Propuesta de recursos individuales
@@ -28,3 +30,24 @@ Prefijo /api de misma procedencia. Sesión HttpOnly y X-CSRF-Token en PUT y POST
 GET /trainings?page=N&pageSize=… y GET /trainings/:id aportan cursos e inscripciones. Se conserva la paginación del catálogo y el detalle aporta la lista de inscritos. Mis inscripciones filtra por participant_id de sesión antes de ofrecer la consulta. La interfaz no sustituye el control de propiedad en servidor.
 
 HU-26 / AD-46 usa GET /dashboard → {data:{upcoming: Training[], …}}. La [consulta](../server/repositories/training-repository.js) limita a cinco actividades desde hoy, planificadas o programadas, según ámbito. Avisos muestra solo programadas con título, fecha y hora. No hay filtro horario intradía ni garantía de cubrir todas las programadas. GET /notifications?page=N&pageSize=10 conserva {data,meta}, PATCH /notifications/:id/read conserva lectura y POST /notifications/retry sigue restringido a trainings.manage. La bandeja conserva el historial. Acordar ventana, destinatarios, zona horaria, reprogramación e idempotencia de recordatorios con Franshesco. No se agregó otro emisor.
+
+
+## Actualización posterior a la integración
+
+Validación local del 22/12/2026 sobre el commit ab49eb8.
+
+- HU-09: evaluación real con escala de 0 a 20.
+- HU-10: emisión persistente y elegibilidad verificada.
+- HU-12: consulta de resultados con autorización.
+- HU-18: descarga autenticada de PDF.
+- HU-26: avisos internos y recordatorios de 24 horas.
+- PostgreSQL: migración 004 integrada.
+- Node: 267 pruebas aprobadas.
+- Playwright: 47 pruebas aprobadas.
+- Total: 314 pruebas aprobadas, cero fallos.
+- TypeScript y Vite: compilación satisfactoria.
+
+Las observaciones anteriores corresponden a la etapa
+histórica del desarrollo frontend y TDD.
+Las reglas de negocio requieren aprobación del equipo.
+La revisión humana, CI remoto y despliegue siguen pendientes.

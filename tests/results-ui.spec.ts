@@ -59,7 +59,14 @@ test('AD-9 simulada en curso real asignado, validación, rechazo y consulta', as
 });
 
 test('AD-10 simulada sin archivo y sin permiso de evaluación', async ({ page }) => {
-  await prepareMenu(page, 'S3-DOC', true);
+  const { id } = await prepareMenu(page, 'S3-DOC', true);
+  const headers = { 'X-CSRF-Token': (await (await page.request.get('/api/auth/me')).json()).data.csrfToken };
+  const path = '/api/trainings/' + id;
+  const { code, title, start_date, end_date, start_time, end_time, modality, location, capacity, instructor_id } = (await (await page.request.get(path)).json()).data;
+  for (const status of ['en_curso', 'finalizada']) {
+    const data = { code, title, start_date, end_date, start_time, end_time, modality, location, capacity, instructor_id, status };
+    expect((await page.request.put(path, { headers, data })).status()).toBe(200);
+  }
   await mockResults(page);
   await selectMember(page, 'S3-DOC');
   await expect(page.getByText('Guardar evaluación')).toHaveCount(0);
@@ -81,12 +88,9 @@ test('AD-12 y AD-18 simuladas, consulta propia, reintento y descarga', async ({ 
     await member.setViewportSize({ width: 360, height: 800 });
     const response = member.waitForResponse(/\/api\/enrollments\/\d+\/results$/);
     await row.getByText('Consultar resultados').click();
-    const status = (await response).status();
-    if (status === 404) {
-      await expect(row.getByText(/Servicio o registro no disponible/)).toBeVisible();
-      await expect(row.getByText('Descargar PDF')).toHaveCount(0);
-      await capture(member, 'movil');
-    } else expect(status).toBe(200);
+    expect((await response).status()).toBe(200);
+    await expect(row.getByText(/Nota: Pendiente/)).toBeVisible();
+    await capture(member, 'movil');
     expect(await member.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await member.setViewportSize({ width: 1440, height: 900 });
     const data = await mockResults(member);

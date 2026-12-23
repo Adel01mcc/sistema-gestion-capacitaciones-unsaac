@@ -12,12 +12,15 @@ import { createCommercialRouter } from './routes/commercial.js';
 import { createSessionRouter } from './routes/sessions.js';
 import { createParticipationRouter } from './routes/participation.js';
 
+import { createLearningRouter } from './routes/learning.js';
+
 import { createNotificationModule } from './notifications/composition.js';
 import { createNotificationRouter } from './routes/notifications.js';
 
 export function createApp({ db, secureCookies = false, trustProxy = false, rateLimitEnabled = true, notificationOptions, staticDirectory = fileURLToPath(new URL('../dist/', import.meta.url)) }) {
   const app = express();
   const notifications = createNotificationModule(db, notificationOptions);
+  app.locals.notifications = notifications;
   app.disable('x-powered-by');
   app.set('trust proxy', trustProxy);
   app.use((_req, res, next) => {
@@ -26,10 +29,17 @@ export function createApp({ db, secureCookies = false, trustProxy = false, rateL
   });
   app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.use('/api', express.json({ limit: '64kb' }), sessionMiddleware(db), csrfMiddleware);
-  app.get('/api/health', async (_req, res) => { await db.prepare('SELECT 1').get(); res.json({ data: { status: 'ok', database: 'postgresql', version: 'v1-working-increment' } }); });
+  const commit = /^[a-f0-9]{40}$/.test(process.env.RENDER_GIT_COMMIT ?? '') ? process.env.RENDER_GIT_COMMIT : undefined;
+  app.get('/api/health', async (_req, res) => {
+    await db.prepare('SELECT 1').get();
+    res.json({ data: { status: 'ok', database: 'postgresql', version: 'sprint3-working-increment', commit } });
+  });
   app.use('/api', createAuthRouter(db, { secureCookies, rateLimitEnabled }));
   app.get('/api/config', requireAuth, (_req, res) => res.json({ data: { trainingStatuses: TRAINING_STATUSES, modalities: MODALITIES, attendanceStatuses: ATTENDANCE_STATUSES, gradeMin: GRADE_MIN, gradeMax: GRADE_MAX, passingGrade: PASSING_GRADE, minAttendance: MIN_ATTENDANCE } }));
-  app.use('/api', createTrainingRouter(db, { events: notifications.events }), createUserRouter(db), createInstructorRouter(db), createCommercialRouter(db), createSessionRouter(db), createParticipationRouter(db), createNotificationRouter(notifications));
+  app.use('/api',
+    createTrainingRouter(db, { events: notifications.events }),
+    createUserRouter(db), createInstructorRouter(db), createCommercialRouter(db), createSessionRouter(db),
+    createParticipationRouter(db, notifications.events), createLearningRouter(db), createNotificationRouter(notifications));
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'La ruta solicitada no existe en este incremento.')));
   if (existsSync(staticDirectory)) {
     app.use(express.static(staticDirectory, { index: false }));

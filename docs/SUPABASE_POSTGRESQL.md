@@ -111,3 +111,12 @@ La cuenta/proyecto cloud, su conexión real y los datos del administrador de emp
 Se añade `003_attendance.sql`: el esquema vigente contiene 17 tablas de aplicación, más `schema_migrations`. Las pantallas y rutas de participación ya funcionan contra PostgreSQL local; ver [CIERRE_SPRINT_2.md](CIERRE_SPRINT_2.md). Verificación ejecutada: 167 backend/build y 21 navegador, cero fallos, salida cero. Las cifras del 17/12 anteriores permanecen como evidencia histórica.
 
 Después de configurar el proyecto real, migrar y crear la primera cuenta, ejecutar `npm.cmd run db:verify`. Es un diagnóstico de sólo lectura que verifica versión, checksums, RLS y administrador activo sin mostrar datos privados. Retorna 1 ante requisitos incompletos; no aplica migraciones ni crea cuentas. Su prueba automatizada usa un esquema ficticio; no acredita conexión cloud.
+
+## Sprint 3 integrado el 22/12/2026
+
+La secuencia de PostgreSQL es `001_schema.sql`, `002_integrity.sql`,
+`003_attendance.sql` y `004_sprint3.sql`. Se mantienen 19 tablas de aplicación
+y el registro de migraciones. El despliegue utiliza el ejecutor del servidor.
+La migración 004 añade evaluaciones y documentos con RLS, el indicador de
+certificación y la deduplicación de recordatorios. Se puede verificar el
+esquema con `npm run db:verify` sin ejecutar semillas ni migraciones manuales.

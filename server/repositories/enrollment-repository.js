@@ -22,6 +22,6 @@ export async function listTrainingEnrollments(db, trainingId, participantId = nu
   return rows.map(row => {
     const marks = attendance.filter(mark => mark.enrollment_id === row.id).map(({ id, session_id, status }) => ({ id, session_id, status }));
     const attended = marks.filter(mark => ['presente', 'tardanza'].includes(mark.status)).length;
-    return { ...row, attendance: marks, attendance_percentage: totalSessions ? Math.round(attended * 10000 / totalSessions) / 100 : 0, evaluation: null, certificate: null };
+    return { ...row, attendance: marks, attendance_percentage: marks.length && totalSessions ? Math.round(attended * 10000 / totalSessions) / 100 : null };
   });
 }

@@ -3,6 +3,10 @@
 
 Proyecto académico de Ingeniería de Software I — UNSAAC.
 
+## Sprint 3 integrado en dev/franshesco · 22/12/2026
+
+La gestión de participantes, inscripciones, sesiones y asistencia se conecta con evaluaciones, certificados PDF, resultados y alertas para los inscritos. Consulta la [guía de validación y despliegue](docs/franshesco/SPRINT_3_ENTREGA.md) antes de iniciar la aplicación con una base compartida.
+
 ## Estado del proyecto — 19/12/2026
 
 Ampliación del Sprint 2 del Sistema de Gestión de Capacitaciones para Importadora Paz Sur.

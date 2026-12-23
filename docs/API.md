@@ -134,3 +134,53 @@ Conteos enrolled_count/available_seats y dashboard son reales/scoped;
 detalle Training incluye sesiones persistidas. Se conservan rutas/campos anteriores.
 No existe todavía POST enrollments ni API de asistencia en este incremento.
 Las rutas comerciales dependen de decisiones provisionales documentadas.
+
+## API integrada del Sprint 3 · 22/12/2026
+
+Estado vigente adicional; conserva los antecedentes del documento. Todas estas
+rutas requieren sesión. Mutaciones: cookie HttpOnly y `X-CSRF-Token`.
+
+| Método y ruta (prefijo `/api`) | Entrada / respuesta | Autorización |
+|---|---|---|
+| POST `/trainings/:id/enrollments` | `{participant_id}` → 201 `{data:inscripción}` | `trainings.manage`, participante activo y cupo |
+| PATCH `/enrollments/:id` | `{status:inscrito/cancelado}` → `{data}` | `trainings.manage`, estado abierto |
+| GET `/trainings/:id/enrollments` | `page,pageSize` → `{data,meta}` | gestor académico, RR. HH. o instructor asignado |
+| GET `/enrollments` | `page,pageSize` → `{data,meta}` | datos propios del participante, asignados del instructor o alcance gestor |
+| GET `/enrollments/:id/results` | `{data:Result}` | mismo alcance |
+| GET `/history` | `page,pageSize,participant_id?` → `{data,meta}` | propio; ajeno solo `history.view` |
+| GET `/sessions/:id/attendance` | `{data:marcas[]}` | gestión, instructor asignado o solo marcas propias con inscripción activa |
+| PUT `/sessions/:id/attendance` | `{records:[{enrollment_id,status}]}` → `{data:marcas[]}` | gestión o instructor asignado y estado abierto |
+| PUT `/enrollments/:id/evaluation` | `{grade,observation?}` → `{data:Result}` | instructor asignado con `teaching.manage` e inscripción activa en curso abierto |
+| POST `/enrollments/:id/certificate` | `{type?}` → 201/200 `{data:Result}` | `certificates.manage`, elegibilidad o emisión existente |
+| GET `/certificates/:id/download` | `application/pdf`, `Content-Disposition: attachment` | titular con `learning.view` o `certificates.manage`; vigente |
+
+El listado paginado admite hasta 100 filas por página. Incluye el conteo de
+sesiones, marcas, porcentaje y datos disponibles de evaluación y emisión.
+El detalle de capacitación mantiene la nómina mínima de participación.
+Una cuenta de participante recibe solo su inscripción. El control de acceso
+se aplica en el servidor. El alta de una inscripción cancelada la reactiva.
+
+Las tres respuestas individuales usan el tipo `Result` de [results.ts](../src/results.ts).
+Ejemplo para una inscripción ficticia sin documento emitido.
+
+```json
+{"data":{"enrollment_id":7,"attendance":80,"evaluation":{"grade":"14","observation":"Aprobado"},"certificate":null}}
+```
+
+La nota se acepta como número o texto decimal de 0 a 20, se persiste como
+número y el panel la recibe como texto. La observación admite 2000 caracteres.
+Sin evaluación, `evaluation` es null. Sin marcas, `attendance` es null.
+Se admiten lotes de 1 a 500 marcas sin repetir inscripciones.
+
+El objeto de emisión incluye `id`, `type`, `issued_at` y `downloadable`.
+El tipo predeterminado es `certificado`. La opción `constancia` comparte
+los requisitos de aprobación y la restricción de un documento por inscripción.
+La primera emisión devuelve 201 y repetir la misma emisión vigente devuelve 200.
+Otro tipo o una emisión anulada producen 409. El servidor conserva el PDF
+original. Los cambios académicos en actividades cerradas se rechazan.
+La certificación está habilitada inicialmente y omitir `certification_enabled`
+en una edición mantiene el valor anterior.
+
+Health añade `version: "sprint3-working-increment"` y el identificador del commit si Render lo proporciona. El procesador de avisos
+genera recordatorios internos a 24 h y reintenta eventos al arrancar/cada minuto.
+Reglas, limitaciones y demostración: [entrega Sprint 3](franshesco/SPRINT_3_ENTREGA.md).

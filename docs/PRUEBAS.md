@@ -713,3 +713,129 @@ Base local exclusiva paz_sur_tests en 127.0.0.1 puerto 55489, clúster temporal 
 Se conservaron los 249 casos Node y 42 de navegador anteriores. Las repeticiones focales no se suman al total. Las ocho capturas históricas regeneradas por las pruebas se devolvieron a su estado inicial. Registros locales ignorados en .verification/s3 (check.log, ui.log, finalui.log, alerts.log y sprint3.log). [Capturas](evidencias/sprint3/brenda) · [Matriz TDD](MATRIZ_UNITARIAS_SPRINT3_BRENDA.md).
 
 La sesión, la inscripción y la agenda usan Express y PostgreSQL reales de prueba. Los éxitos de evaluación, emisión y descarga, el 403 nuevo y la cancelación de agenda se simulan en Playwright. La descarga verifica evento y nombre con bytes de prueba, sin acreditar legibilidad, autorización ni persistencia del documento. Pendientes contratos con Franshesco, CI remota y revisión humana.
+
+## Sprint 3 de Franshesco — 22/12/2026
+
+Rama real `dev/franshesco`. Node 24.18.0, npm 11.16.0, PostgreSQL 18.4
+local de pruebas. Instancia desechable en `.verification/sprint3-postgresql`,
+escuchando exclusivamente en `127.0.0.1:55433`, base `paz_sur_tests`.
+Los comandos usaron `PG_TEST_PORT=55433` y su credencial ficticia local en el
+entorno. Cada fixture crea y limpia un esquema aleatorio aislado. No se modificó
+`.env`, la base de trabajo ni Supabase.
+
+| Comando o comprobación ejecutada | Resultado observado |
+|---|---|
+| `npm.cmd run check` | **164 pruebas backend aprobadas**, 0 fallidas/omitidas; TypeScript y build aprobados; exit 0. Log `.verification/sprint3-check-final.txt`. |
+| `node --test --test-concurrency=1 tests/sprint3-learning.test.js` | **10 casos Sprint 3 aprobados**: permisos, pendientes/ceros, validaciones, cupos, asistencia atómica, FK cruzadas, elegibilidad, concurrencia, rollback, PDF y alertas. |
+| `PLAYWRIGHT_CHROMIUM=1 npm.cmd run test:ui` (variable establecida en PowerShell) | **15 casos de interfaz aprobados**, 27,0 s. Incluye inscripción, sesión, asistencia, evaluación, emisión y descarga PDF por la UI. Log `.verification/sprint3-ui-final.txt`. |
+| `npx.cmd playwright test --grep Sprint3` | Repetición acotada aprobada del flujo y captura móvil, esperando la transición del menú; sin desbordamiento de documento ni recorte del título. |
+| `node .verification/sprint3/render-pdf.mjs` | Una página; extracción correcta de María/Ángeles/Muñoz/Ñúñez, nota y asistencia. PNG revisado visualmente con nombres de hasta 80 caracteres por campo y título de hasta 160, sin solapamientos ni recortes. |
+| `node .verification/sprint3/smoke-production.mjs` | Proceso real `server/index.js`, `NODE_ENV=production`, esquema ficticio y puerto 3103: migración, arranque, recordatorio al iniciar sin navegador, health, HTML y JS correctos. Exit 0; log `.verification/sprint3-production-smoke.txt`. |
+| Coherencia manifiesto/lockfile y `git diff --check` | Dependencias coherentes; sin errores de espacios del diff final. |
+| `npm.cmd run verify:deployment` contra el Render facilitado | Health responde, pero se rechaza la versión anterior: «Render todavía no está ejecutando el incremento del Sprint 3». Resultado esperado antes de publicar cambios; **no acredita un despliegue nuevo**. |
+| Disponibilidad de `latexmk` / `pdflatex` | No encontrados en PATH. Fuentes actualizadas; no se afirma PDF del informe compilado. |
+
+Los logs, datos y herramientas auxiliares permanecen ignorados en `.verification`.
+PDF.js y canvas se instalaron temporalmente allí para inspeccionar el PDF; no
+son dependencias de producción. PDFKit 0.21.0 sí figura en el manifiesto y lockfile.
+
+### Fallos iniciales y correcciones
+
+La primera suite detectó dos incompatibilidades en fixtures históricos: semilla
+vigente contra esquema 001 y comparación de una importación sin columnas
+aditivas. Se construyó el fixture con el esquema de su época, comprobando
+001→002 antes de añadir 003. Se conservó la comparación exacta de datos
+importados incluyendo los valores predeterminados nuevos. Los 13 casos de
+eventos/importación repitieron aprobados y la suite final de 164 pasó completa.
+
+Chrome no respondió inicialmente. Chromium disponible era revisión 1248 y
+Playwright requería 1254. Se instaló la requerida y ejecutó fuera del sandbox
+con datos ficticios. La primera ejecución efectiva aprobó los 14 casos previos
+y detectó un localizador del nuevo test: el texto de etiqueta exacto del select
+incluía sus opciones. Se usó rol combobox y nombre accesible; los 15 casos
+pasaron. La captura móvil se repitió esperando la transición de la barra lateral
+y verificando que el título cabía completo. No se añadieron retries automáticos.
+
+El build conserva un aviso de tamaño del chunk principal (aproximadamente
+529 kB minificado), sin impedir la compilación. PowerShell registra como
+NativeCommandError algunos avisos enviados a stderr pese al exit 0; aquí se
+distinguen avisos de fallos reales.
+
+La comprobación remota inicial de versión terminó con una excepción y un error
+de cierre de handles de Node en Windows. El verificador ahora captura errores,
+informa el mensaje y devuelve código distinto de cero; su ruta satisfactoria
+se comprobó en el ensayo aislado de producción.
+
+### Límites y continuidad
+
+No se hicieron commit, push, cambios en Render ni ensayos con datos productivos.
+Se consultó health de la publicación anterior, informada por el usuario; no se
+acreditan Actions ni publicación remota de este incremento. Revisión humana,
+validación de reglas, respaldo antes de migrar Supabase y comprobación del nuevo
+commit desplegado siguen `docs/franshesco/SPRINT_3_ENTREGA.md`. Las alertas son
+internas, con ventana propuesta de 24 h; no se procesan durante suspensión de
+Render Free. Se conserva intacta la guía no rastreada del Sprint 2.
+
+Para compilar el informe con LaTeX: desde `docs/latex`, ejecutar
+`latexmk -pdf -interaction=nonstopmode main.tex` o `franshesco.tex`. Revisar las
+advertencias y el PDF antes de entregar; esta sesión dejó las fuentes y la
+inclusión del capítulo nuevo, sin afirmar una compilación.
+
+## 22/12/2026 · Revisión de ramas y visibilidad del 01/01/2027
+
+Se usaron copias del código extraídas con `git archive` en directorios separados
+de `.verification/ramas-equipo/`, con las dependencias instaladas en el proyecto.
+El [informe por rama](franshesco/REVISION_RAMAS_2026-12-22.md) documenta el
+alcance de HU-11 y los riesgos de integración antes del despliegue.
+
+| Control ejecutado | Evidencia |
+|---|---|
+| `git fetch --no-tags origin`, `git ls-remote --symref origin HEAD 'refs/heads/*'`, `git for-each-ref`, `git rev-list` y `git diff` | Se verificaron nueve ramas locales y nueve referencias de seguimiento. Una referencia antigua ya no se publica. |
+| `npm.cmd run build` en las cinco referencias remotas con PostgreSQL | Compilaron Franshesco, Adel, Daniela, Brenda e integración. |
+| `npm.cmd run check` en `f22b18e` | Pasaron las 255 pruebas, sin omisiones. TypeScript y Vite compilaron. |
+| `npm.cmd run test:ui -- tests/ui.spec.ts tests/sprint2-ui.spec.ts tests/participation-ui.spec.ts tests/results-ui.spec.ts` en `f22b18e` | Las 46 pruebas de Chromium pasaron. Los casos de resultados y certificados incluyen respuestas simuladas. |
+| `npm.cmd run test:ui -- tests/enero-local.spec.ts tests/participation-ui.spec.ts` en la copia de integración | Pasaron el caso adicional de enero y cuatro casos ya contados en la suite. Se guardaron cinco capturas con datos ficticios. |
+| Scripts locales `visibilidad.mjs` e `historicas.mjs` | Se contrastaron listado, agenda y autorización con las versiones de PostgreSQL y las cinco referencias SQLite. El 01/01/2027 aparece al inscribir y desaparece al cancelar en Adel, Brenda, integración y Sprint 3 local. |
+| Script local `compatibilidad.mjs` | Se reprodujo la colisión SQL `42P07` incluso renombrando el segundo archivo. El cliente de resultados rechazó una respuesta 200 del backend local y su nota en texto produjo 422. |
+
+Las pruebas de PostgreSQL usaron esquemas temporales en `paz_sur_tests` de
+localhost, puerto 55433. Las versiones históricas usaron SQLite en memoria.
+La instancia de prueba se detuvo al finalizar. Los scripts auxiliares, la prueba
+de enero y los registros solo están en la carpeta local de verificación. En Render
+se consultaron únicamente health, HTML y JavaScript públicos. Los resultados de
+`f22b18e` corresponden al equipo antes de integrar el trabajo local del Sprint 3.
+
+## Verificación del Sprint 3 integrado · 22/12/2026
+
+Se probó `8601775` en `dev/franshesco`, con `f22b18e` como segundo padre.
+Las pruebas usaron PostgreSQL 18.4 local en el puerto 55433, con esquemas
+temporales y cuentas ficticias.
+
+| Ejecución | Resultado final |
+|---|---|
+| `npm.cmd run check` | Pasaron 267 pruebas de Node, sin omisiones, y la compilación TypeScript/Vite. |
+| `npm.cmd run test:ui` con Chromium | Pasaron los 47 casos, incluido el recorrido de tres roles sin interceptar la API. |
+| Copia de los archivos de aplicación de `8601775` con `npm.cmd ci --include=dev --no-audit --no-fund`, `npm.cmd run build` y `npm.cmd run test:ui` | Instalación limpia, compilación y segunda pasada de los mismos 47 casos completadas. |
+| Arranque aislado de `server/index.js` en modo producción | Se generó un aviso de recordatorio sin navegador y se comprobó la versión, identificador de prueba, HTML y JS mediante `scripts/verify-deployment.mjs`. |
+
+En el primer intento de migración HU-08, la semilla vigente intentó usar una
+columna de 004 en la base histórica 002. Se prepararon los datos con el esquema
+histórico, se instaló 003, se registró asistencia y se validó que la marca y la
+inscripción sobrevivieran a 004 y a la reapertura. En la prueba simulada AD-70
+la primera petición podía cancelarse y consumir la respuesta 503. Ahora el
+servicio simulado conserva el error hasta que el usuario reintenta. Se repitieron
+las dos suites completas después de los ajustes.
+
+La caché offline de npm estaba incompleta. La instalación limpia se repitió
+con acceso al registro. El entorno de desarrollo mostró un aviso por el tamaño
+del paquete de JavaScript. En la copia limpia se generaron 337,12 kB sin ese aviso.
+El recorrido de enero comprobó que el curso del 01/01/2027 aparece tras inscribir,
+que el instructor asignado guarda la nota y que coordinación y participante
+descargan copias idénticas del PDF. Se verificó la consulta de resultados en
+la interfaz de participación. Los otros casos simulados se conservan para
+errores de red, validación y reintentos.
+
+La consulta previa de metadatos en modo de solo lectura encontró 001 y 002
+con las sumas esperadas. Las migraciones 003 y 004 estaban pendientes.
+La publicación y las ejecuciones remotas se verifican por SHA en GitHub y Render.
+No se compiló el informe porque no se dispone de `latexmk`.

@@ -19,7 +19,9 @@ export function TrainingResults({ training, user }: { training: TrainingDetail; 
         <option value={0}>Selecciona una inscripción</option>
         {members.map(row => <option key={row.id} value={row.id}>{row.participant_name} · #{row.id}</option>)}
       </select></Field>
-      {member && <Results key={id} id={id} {...rights} />}
+      {member && <Results key={id} id={id}
+        grade={rights.grade && !['cancelada', 'finalizada'].includes(training.status)}
+        issue={rights.issue && training.status === 'finalizada' && training.certification_enabled} />}
     </>}
   </section>;
 }
@@ -56,11 +58,11 @@ export function Results({ id, grade = false, issue = false }: { id: number; grad
     {busy && <Loading />}
     <Notice message={error} /><Notice message={message} kind="success" />
     {data && <>
-      <p>Nota: {data.evaluation?.grade ?? 'Pendiente'} · Asistencia: {data.attendance ?? 'Pendiente'}</p>
+      <p>Nota: {data.evaluation?.grade ?? 'Pendiente'} · Asistencia: {data.attendance === null ? 'Pendiente' : data.attendance.toFixed(2) + ' %'}</p>
       {data.evaluation?.observation && <p>{data.evaluation.observation}</p>}
       {grade && <>
-        <Field label="Nota"><input required value={score} onChange={e => setScore(e.target.value)} /></Field>
-        <Field label="Observación"><input value={observation} onChange={e => setObservation(e.target.value)} /></Field>
+        <Field label="Nota"><input required inputMode="decimal" placeholder="0 a 20" value={score} onChange={e => setScore(e.target.value)} /></Field>
+        <Field label="Observación"><input maxLength={2000} value={observation} onChange={e => setObservation(e.target.value)} /></Field>
         <button className="button primary small" disabled={busy}
           onClick={() => run(() => saveEvaluation(id, score, observation), 'Evaluación registrada.')}>Guardar evaluación</button>
       </>}
@@ -71,6 +73,7 @@ export function Results({ id, grade = false, issue = false }: { id: number; grad
       </> : <>
         <p>Sin certificado ni constancia.</p>
         {issue && <>
+          <p>Se puede emitir un solo documento de aprobación por inscripción.</p>
           <Field label="Tipo de documento"><select required value={type} onChange={e => setType(e.target.value)}>
             <option value="">Selecciona el documento</option>
             <option value="certificado">Certificado</option><option value="constancia">Constancia</option>

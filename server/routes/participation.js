@@ -9,7 +9,7 @@ import { createParticipantService } from '../services/participant-service.js';
 import { createEnrollment, updateEnrollment } from '../services/enrollment-service.js';
 import { getAttendance, recordAttendance } from '../services/attendance-service.js';
 
-export function createParticipationRouter(db) {
+export function createParticipationRouter(db, events) {
   const participants = createParticipantService({
     users: createUserRepository(db), roles: createRoleRepository(db), sessions: createAuthRepository(db),
     runInTransaction: operation => transaction(db, operation), passwordHasher: hashPassword,
@@ -21,8 +21,8 @@ export function createParticipationRouter(db) {
   router.get('/participants/:id', requirePermission('users.manage', 'people.manage'), async (req, res) => res.json({ data: await participants.get(idParam(req.params.id), req.user.id) }));
   router.post('/participants', requirePermission('users.manage', 'people.manage'), async (req, res) => res.status(201).json({ data: await participants.create(req.body, req.user.id) }));
   router.put('/participants/:id', requirePermission('users.manage', 'people.manage'), async (req, res) => res.json({ data: await participants.update(idParam(req.params.id), req.body, req.user.id) }));
-  router.post('/trainings/:id/enrollments', requirePermission('trainings.manage'), async (req, res) => res.status(201).json({ data: await createEnrollment(db, idParam(req.params.id), req.body, req.user) }));
-  router.patch('/enrollments/:id', requirePermission('trainings.manage'), async (req, res) => res.json({ data: await updateEnrollment(db, idParam(req.params.id), req.body, req.user) }));
+  router.post('/trainings/:id/enrollments', requirePermission('trainings.manage'), async (req, res) => res.status(201).json({ data: await createEnrollment(db, idParam(req.params.id), req.body, req.user, events) }));
+  router.patch('/enrollments/:id', requirePermission('trainings.manage'), async (req, res) => res.json({ data: await updateEnrollment(db, idParam(req.params.id), req.body, req.user, events) }));
   router.get('/sessions/:id/attendance', async (req, res) => res.json({ data: await getAttendance(db, idParam(req.params.id), req.user) }));
   router.put('/sessions/:id/attendance', requirePermission('trainings.manage', 'teaching.manage'), async (req, res) => res.json({ data: await recordAttendance(db, idParam(req.params.id), req.body, req.user) }));
   return router;

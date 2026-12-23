@@ -36,20 +36,20 @@ export async function trainingCodeExists(db, code, excludingId = 0) {
 }
 
 export async function insertTraining(db, value, responsibleId, timestamp) {
-  const result = await db.prepare('INSERT INTO trainings (code,title,description,start_date,end_date,start_time,end_time,modality,location,capacity,status,instructor_id,responsible_id,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(value.code, value.title, value.description, value.start_date, value.end_date, value.start_time, value.end_time, value.modality, value.location, value.capacity, value.status, value.instructor_id, responsibleId, timestamp, timestamp);
+  const result = await db.prepare('INSERT INTO trainings (code,title,description,start_date,end_date,start_time,end_time,modality,location,capacity,status,instructor_id,responsible_id,created_at,updated_at,certification_enabled) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(value.code, value.title, value.description, value.start_date, value.end_date, value.start_time, value.end_time, value.modality, value.location, value.capacity, value.status, value.instructor_id, responsibleId, timestamp, timestamp, value.certification_enabled ?? true);
   return Number(result.lastInsertRowid);
 }
 
 export async function saveTraining(db, id, value, timestamp) {
-  await db.prepare('UPDATE trainings SET code=?,title=?,description=?,start_date=?,end_date=?,start_time=?,end_time=?,modality=?,location=?,capacity=?,status=?,instructor_id=?,updated_at=? WHERE id=?').run(value.code, value.title, value.description, value.start_date, value.end_date, value.start_time, value.end_time, value.modality, value.location, value.capacity, value.status, value.instructor_id, timestamp, id);
+  await db.prepare('UPDATE trainings SET code=?,title=?,description=?,start_date=?,end_date=?,start_time=?,end_time=?,modality=?,location=?,capacity=?,status=?,instructor_id=?,updated_at=?,certification_enabled=? WHERE id=?').run(value.code, value.title, value.description, value.start_date, value.end_date, value.start_time, value.end_time, value.modality, value.location, value.capacity, value.status, value.instructor_id, timestamp, value.certification_enabled, id);
 }
 
-export async function readTrainingDashboard(db, scope, today, includeAccounts) {
+export async function readTrainingDashboard(db, scope, today, includeAccounts, learningScope = scope) {
   const trainings = (await db.prepare(`SELECT COUNT(*) AS total FROM trainings t WHERE ${scope.where}`).get(...scope.args)).total;
   const upcoming = await db.prepare(`${select} WHERE (${scope.where}) AND t.status IN ('planificada','programada') AND t.start_date>=? ORDER BY t.start_date,t.start_time,t.id LIMIT 5`).all(...scope.args, today);
-  const enrollments = (await db.prepare(`SELECT COUNT(*) AS total FROM enrollments e JOIN trainings t ON t.id=e.training_id WHERE e.status='inscrito' AND (${scope.where})${scope.participantId ? ' AND e.participant_id=?' : ''}`)
-    .get(...scope.args, ...(scope.participantId ? [scope.participantId] : []))).total;
+  const enrollments = (await db.prepare(`SELECT COUNT(*) AS total FROM enrollments e JOIN trainings t ON t.id=e.training_id WHERE e.status='inscrito' AND (${learningScope.where})`).get(...learningScope.args)).total;
   const users = includeAccounts ? (await db.prepare('SELECT COUNT(*) AS total FROM users').get()).total : null;
   const roles = includeAccounts ? (await db.prepare('SELECT COUNT(*) AS total FROM roles').get()).total : null;
-  return { trainings, users, roles, enrollments, certificates: 0, upcoming };
+  const certificates = (await db.prepare(`SELECT COUNT(*) AS total FROM certificates c JOIN enrollments e ON e.id=c.enrollment_id JOIN trainings t ON t.id=e.training_id WHERE c.status='vigente' AND (${learningScope.where})`).get(...learningScope.args)).total;
+  return { trainings, users, roles, enrollments, certificates, upcoming };
 }
