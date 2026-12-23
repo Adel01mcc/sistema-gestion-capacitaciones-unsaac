@@ -81,7 +81,26 @@ test('Sprint3: inscripción, asistencia, evaluación y certificado desde la inte
     await download.saveAs(target);
     await member.getByRole('button', { name: 'Mis inscripciones' }).click();
     const own = member.getByRole('row').filter({ hasText: input.title });
-    await own.getByText('Consultar resultados').click();
+    await expect(member.locator('.pagination')).toBeVisible();
+
+    const nextPage = member.getByRole('button', {
+      name: 'Siguiente',
+      exact: true
+    });
+
+    while (!(await own.isVisible()) && await nextPage.isEnabled()) {
+      const pageNumber = member.locator('.page-number');
+      const previousPage = await pageNumber.innerText();
+
+      await nextPage.click();
+      await expect(pageNumber).not.toHaveText(previousPage);
+    }
+
+    await expect(own).toBeVisible();
+    await own.getByRole('button', {
+      name: 'Consultar resultados',
+      exact: true
+    }).click();
     await expect(own).toContainText('Nota: 14');
     const ownDownload = member.waitForEvent('download');
     await own.getByText('Descargar PDF').click();
