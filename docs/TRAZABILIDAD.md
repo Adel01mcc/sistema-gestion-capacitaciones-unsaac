@@ -318,3 +318,14 @@ anteriores conservan su fecha. Integrado en `dev/franshesco` con el trabajo del 
 | CI/CD | `.github/workflows/ci.yml`, `render.yaml`, `scripts/verify-deployment.mjs` | pruebas y compilación en PostgreSQL aislado, verificaciones remotas por commit |
 
 Contrato detallado y comprobaciones manuales: [entrega Sprint 3](franshesco/SPRINT_3_ENTREGA.md).
+
+# Cierre backend del Sprint 3 (HU-13, HU-14, HU-23, HU-25 y HU-27) — 23/12/2026
+
+| HU / tarea | Código vigente | Verificación | Estado |
+| --- | --- | --- | --- |
+| HU-13 Historial | `history-service.js`, `history-repository.js`, `history-validation.js`, `GET /api/history` | `tests/sprint3-history.test.js` (CP-13-V/I/L: consolidado, permisos/aislamiento, fecha límite, cuenta inactiva) | Verificado en API/PostgreSQL; revisión humana pendiente |
+| HU-14 Reportes y dashboard | `reports.js`, `reports-service.js`, `reports-repository.js`, `reports-validation.js`, `training-service.js::dashboard` | `tests/sprint3-reports.test.js` (CP-14-V/I/L: CTE sin multiplicar, cinco estados, `/dashboard?include=reports`, CSV con neutralización y límite 5000) | Verificado en API/PostgreSQL; UI/revisión pendientes |
+| HU-23 Trabajadores pendientes | `requirements.js`, `requirements-service.js`, `requirements-repository.js`, `requirements-validation.js`, `007_training_requirements.sql` | `tests/sprint3-pending.test.js` (CP-23-V/I/L: cumplidor/pendiente/exento, permisos, vencimiento exacto, equivalencias y umbrales) | Verificado bajo supuestos documentados en `DECISIONES_TECNICAS.md`; validación Paz Sur pendiente |
+| HU-25 Capacitaciones por sede | `organization.js`, `organization-service.js`, `organization-repository.js`, `training-repository.js`, `training-service.js::setTrainingSites`, `005_organization.sql` | `tests/sprint3-sites.test.js` (CP-25-V/I/L: sedes/áreas/traslados, alcance por rol, virtual sin sede, multisede y traslado posterior) | Verificado en API/PostgreSQL; revisión humana pendiente |
+| HU-27 Reprogramación | `rescheduling-service.js`, `rescheduling-repository.js`, `rescheduling-validation.js`, `routes/trainings.js`, `006_rescheduling.sql` | `tests/sprint3-rescheduling.test.js` (CP-27-V/I/L: motivo, estados pendientes, sesiones fuera de rango, `general_edit`, avisos sin exponer motivo y rollback) | Verificado en API/PostgreSQL; revisión humana pendiente |
+| Migraciones y consistencia PostgreSQL | `005_organization.sql`, `006_rescheduling.sql`, `007_training_requirements.sql`, `server/db.js`, `server/constants.js`, `server/app.js` | `tests/sprint3-migrations.test.js`, `tests/persistence.test.js`, `tests/franshesco-events.test.js`, `npm.cmd run check` (285 pruebas + build) | Verificado en PostgreSQL aislado; despliegue cloud pendiente |

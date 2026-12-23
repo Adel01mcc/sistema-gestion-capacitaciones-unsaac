@@ -1,0 +1,88 @@
+\chapter{Sprint 3 de Adel: historial, reportes, sedes, pendientes y reprogramación}
+\label{cap:sprint3adel}
+
+\section{Alcance autorizado y arquitectura backend}
+El 23 de diciembre de 2026 se completó el backend del Sprint 3 para las
+historias HU-13 (historial de capacitación), HU-14 (reportes consolidados y
+aprovechamiento del panel), HU-23 (trabajadores pendientes de capacitación),
+HU-25 (capacitaciones por sede) y HU-27 (reprogramación de capacitaciones
+pendientes), además de la consistencia técnica en PostgreSQL y la arquitectura
+del servidor.
+
+Se mantiene el monolito modular \texttt{Express 5 $\rightarrow$ validación Zod
+$\rightarrow$ servicios transaccionales $\rightarrow$ repositorios SQL
+parametrizados $\rightarrow$ PostgreSQL} mediante \texttt{pg}, conservando
+\texttt{AsyncLocalStorage} con una conexión única por transacción, sesiones con
+cookie \texttt{HttpOnly}, protección CSRF en mutaciones y Row Level Security
+habilitada en todas las tablas del esquema privado.
+
+\section{Evolución incremental en PostgreSQL}
+Para sostener el incremento sin alterar migraciones ya selladas (\texttt{001} a
+\texttt{004}), se incorporaron tres migraciones aditivas en
+\path{server/migrations/postgresql/}:
+\begin{itemize}
+  \item \path{005_organization.sql}: define la función
+  \texttt{valid\_calendar\_date(TEXT)}, los catálogos \texttt{sites} y
+  \texttt{areas} con clave compuesta \texttt{(id, site\_id)}, el perfil
+  laboral \texttt{workers}, el historial incremental
+  \texttt{worker\_assignments}, la relación explícita \texttt{training\_sites}
+  para HU-25 y el permiso \texttt{workers.manage}.
+  \item \path{006_rescheduling.sql}: crea \texttt{training\_reschedulings} con
+  origen explícito (\texttt{reschedule} o \texttt{general\_edit}), motivo
+  obligatorio en reprogramación explícita y restricciones de calendario, horario
+  y cambio real de intervalo.
+  \item \path{007_training_requirements.sql}: modela los supuestos técnicos de
+  HU-23 mediante \texttt{training\_requirements}, capacitaciones equivalentes en
+  \texttt{requirement\_trainings}, exenciones justificadas en
+  \texttt{requirement\_exemptions} y el permiso \texttt{requirements.manage}.
+\end{itemize}
+
+\section{Historial, reportes consolidados y panel (HU-13 y HU-14)}
+El servicio \path{server/services/history-service.js} ejecuta \texttt{GET /api/history}
+dentro de una transacción \texttt{REPEATABLE READ READ ONLY} para asegurar un
+mismo snapshot entre permisos del actor, paginación, sesiones, marcas de
+asistencia, evaluaciones y estado de certificados, sin cargar archivos PDF ni
+snapshots privados y conservando historiales aunque la cuenta esté inactiva.
+
+En HU-14, \path{server/repositories/reports-repository.js} agrupa las relaciones
+en CTEs materializados independientes antes de combinarlas y usa \texttt{LEFT
+JOIN LATERAL} para leer resumen global, conteos de los cinco estados y página
+solicitada en una única sentencia, evitando productos cartesianos y divisiones
+entre cero. \path{server/routes/reports.js} aplica \texttt{reports.view} por
+ruta para no interferir con otros routers montados bajo \texttt{/api}. La
+exportación CSV (\path{/api/reports/export.csv}) incluye todas las filas
+coincidentes hasta el límite explícito de 5000 registros, añade fila
+\texttt{TOTAL} y neutraliza prefijos de fórmula incluso con variantes de ancho
+completo. \path{GET /api/dashboard?include=reports} reutiliza exactamente
+\texttt{getReportsOverview} manteniendo intacta la respuesta histórica cuando el
+parámetro no se solicita.
+
+\lstinputlisting[language=JavaScript,firstline=1,lastline=15,
+caption={Rutas de reportes protegidas por permiso en HU-14}]{../../server/routes/reports.js}
+
+\section{Sedes, reprogramación y trabajadores pendientes (HU-25, HU-27 y HU-23)}
+Para HU-25, \path{PUT /api/trainings/:id/sites} fija explícitamente las sedes de
+ejecución (vacío para actividades virtuales o sin sede física, múltiple para
+actividades multisede). \path{GET /api/trainings?site_id=} filtra con
+\texttt{EXISTS} sobre \texttt{training\_sites} respetando el alcance de sesión y
+sin deducir la sede de traslados posteriores de los participantes.
+
+Para HU-27, \path{server/services/rescheduling-service.js} bloquea la
+capacitación padre con \texttt{FOR UPDATE}, revalida al actor con
+\path{server/authorization/actor.js}, restringe la operación a
+\texttt{planificada} o \texttt{programada}, rechaza con 409 si alguna sesión
+registrada queda fuera del nuevo intervalo y confirma en la misma transacción
+el nuevo horario, el registro en \texttt{training\_reschedulings}, la auditoría
+y el evento \texttt{training.updated} sin exponer el motivo en los avisos. La
+edición general \texttt{PUT /api/trainings/:id} conserva su contrato y registra
+\texttt{origin='general\_edit'} con motivo nulo solo cuando cambia el intervalo.
+
+Para HU-23, ante las definiciones de negocio pendientes de validación con Paz
+Sur, se adoptan reglas configurables en \path{server/services/requirements-service.js}
+y \path{server/repositories/requirements-repository.js}: población activa en
+\texttt{workers} filtrada por sede/área del requisito, cumplimiento por
+\texttt{inscripcion}, \texttt{asistencia} ($\ge 80\,\%$) o \texttt{aprobacion}
+(nota $\ge 14$), coincidencia inclusiva con el período \texttt{[period\_start,
+period\_end]} (incluido el límite exacto de vencimiento), capacitaciones
+equivalentes y exenciones auditables. Las consultas de pendientes quedan
+restringidas a cuentas con \texttt{history.view} o \texttt{requirements.manage}.

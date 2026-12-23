@@ -184,3 +184,29 @@ en una edición mantiene el valor anterior.
 Health añade `version: "sprint3-working-increment"` y el identificador del commit si Render lo proporciona. El procesador de avisos
 genera recordatorios internos a 24 h y reintenta eventos al arrancar/cada minuto.
 Reglas, limitaciones y demostración: [entrega Sprint 3](franshesco/SPRINT_3_ENTREGA.md).
+
+## Ampliación Sprint 3 — HU-13, HU-14, HU-23, HU-25, HU-27 y soporte HU-22 · 23/12/2026
+
+Todas las rutas comparten prefijo `/api`, cookie HttpOnly `sgc_session`, validación Zod, SQL parametrizado en PostgreSQL y `X-CSRF-Token` con `Content-Type: application/json` en mutaciones (incluido `DELETE` con `{}`).
+
+| Método y ruta (prefijo `/api`) | Entrada / respuesta | Autorización |
+|---|---|---|
+| GET `/history` | `page,pageSize,participant_id?,from?,to?,status?` → `{data,meta}` | Propio (`learning.view`); ajeno e identidad histórica (`history.view`). Snapshot `REPEATABLE READ READ ONLY`. |
+| GET `/reports` | `from?,to?,status?,training_id?,instructor_id?,site_id?,page,pageSize` → `{data:{summary,by_status,trainings},meta}` | `reports.view`. Sin dividir entre cero en conjuntos vacíos. |
+| GET `/reports/export.csv` | Mismos filtros → `text/csv` con todas las filas coincidentes + fila `TOTAL` (límite 5000 cursos) | `reports.view`. Neutralización de fórmulas CSV (incluido ancho completo). |
+| GET `/dashboard` | `include=reports` opcional (+ mismos filtros de reporte) → agrega `reports:{summary,by_status}` | `reports.view` solo cuando se solicita `include=reports`; sin el parámetro conserva la respuesta histórica. |
+| GET `/sites`, GET `/sites/:id` | `search?,active?,page,pageSize` → `{data,meta}` / `{data:Site}` | Sesión activa. |
+| POST `/sites`, PUT `/sites/:id` | `{name,active?}` → 201/200 `{data:Site}` | `workers.manage` + CSRF. |
+| GET `/areas` | `site_id?,active?,page,pageSize` → `{data,meta}` | Sesión activa. |
+| POST `/areas`, PUT `/areas/:id` | `{site_id,name,active?}` / `{name,active?}` → 201/200 `{data:Area}` | `workers.manage` + CSRF. |
+| GET `/workers`, GET `/workers/:id`, GET `/workers/:id/assignments` | `search?,site_id?,area_id?,page,pageSize` → `{data,meta}` / `{data:Worker}` | `workers.manage` o `history.view`. |
+| POST `/workers`, PUT `/workers/:id` | `{user_id,site_id,area_id}` / `{site_id,area_id}` → 201/200 `{data:Worker}` | `workers.manage` + CSRF. Traslados agregan fila en `worker_assignments`. |
+| PUT `/trainings/:id/sites` | `{site_ids:number[]}` → 200 `{data:TrainingDetail}` | `trainings.manage` + CSRF. Vacío = sin sede (p. ej. virtual); múltiples = multisede. |
+| GET `/trainings` | Añade filtro `site_id?` sobre `training_sites` (404 si sede no existe) | Alcance de sesión conservado (`trainingScope`). Cada curso incluye `sites`. |
+| PATCH `/trainings/:id/reschedule` | `{start_date,end_date,start_time,end_time,reason}` → 200 `{data:{training,rescheduling}}` | `trainings.manage` + CSRF. Solo `planificada`/`programada`; rechaza sesiones fuera del nuevo rango (409). |
+| GET `/trainings/:id/reschedulings` | `page,pageSize` → `{data,meta}` | `trainings.manage` o instructor asignado con `teaching.manage` (404 para terceros). |
+| GET `/requirements`, GET `/requirements/:id` | `active?,site_id?,page,pageSize` → `{data,meta}` / `{data:Requirement}` | `requirements.manage` o `history.view`. |
+| POST `/requirements`, PUT `/requirements/:id` | `{name,description?,site_id?,area_id?,compliance,period_start,period_end,training_ids,active?}` | `requirements.manage` + CSRF. `compliance`: `inscripcion`, `asistencia` o `aprobacion`. |
+| PUT `/requirements/:id/exemptions/:workerId` | `{reason}` → 200 `{data:Exemption}` | `requirements.manage` + CSRF. |
+| DELETE `/requirements/:id/exemptions/:workerId` | `{}` → 200 `{data:{message}}` | `requirements.manage` + CSRF. |
+| GET `/pending-workers`, GET `/requirements/:id/pending-workers` | `requirement_id` (en ruta plana), `site_id?,area_id?,search?,status?` (`pendiente\|cumple\|exento\|todos`) → `{data,meta:{...,requirement,summary}}` | `history.view` o `requirements.manage`. |

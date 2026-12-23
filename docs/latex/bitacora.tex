@@ -236,3 +236,18 @@ Pasaron 267 pruebas de Node y 47 de Chromium. Se repitió la interfaz en una
 instalación limpia. Los ajustes de migración y del reintento de consulta se
 documentan en \path{docs/PRUEBAS.md}. La rama de destino del PR es
 \path{integracion/pruebas-equipo}.
+
+\section*{23 de diciembre de 2026 --- Cierre backend Sprint 3 (HU-13, HU-14, HU-23, HU-25 y HU-27)}
+Se implementaron y verificaron en PostgreSQL las migraciones incrementales
+\path{005_organization.sql}, \path{006_rescheduling.sql} y
+\path{007_training_requirements.sql}, junto con los módulos de historial
+(\path{history-service.js}), reportes y panel (\path{reports-service.js},
+\path{GET /api/dashboard?include=reports}), organización y filtro por sede
+(\path{organization-service.js}, \path{PUT /api/trainings/:id/sites},
+\path{GET /api/trainings?site_id=}), reprogramación con motivo
+(\path{rescheduling-service.js}) y trabajadores pendientes bajo supuestos
+documentados (\path{requirements-service.js}).
+La ejecución de \texttt{npm.cmd run check} aprobó 285 pruebas automatizadas y
+compiló TypeScript/Vite sin errores en esquemas temporales de PostgreSQL 17.12.
+Quedan pendientes la revisión humana, la validación de negocio por Paz Sur y la
+verificación en despliegue remoto.

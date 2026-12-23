@@ -34,9 +34,35 @@ const querySchema = z.object({
   status: optionalFilter(z.enum(TRAINING_STATUSES)),
   from: optionalFilter(dateSchema),
   to: optionalFilter(dateSchema),
+  // HU-25: sede explícita de ejecución (training_sites).
+  site_id: optionalFilter(z.union([z.number(), z.string().regex(/^[1-9]\d*$/, 'Use un identificador entero positivo.')]).pipe(z.coerce.number().int().positive().safe())),
 }).refine(value => !value.from || !value.to || value.from <= value.to, {
   path: ['to'], message: 'El rango de fechas está invertido.',
 });
 
 export const parseTrainingInput = input => validate(trainingSchema, input);
 export const parseTrainingQuery = query => validate(querySchema, query);
+// HU-14: include=reports aprovecha el dashboard con los mismos filtros de /reports.
+const refId = optionalFilter(z.union([z.number(), z.string().regex(/^[1-9]\d*$/, 'Use un identificador entero positivo.')]).pipe(z.coerce.number().int().positive().safe()));
+export const parseDashboardQuery = query => validate(z.object({
+  include: optionalFilter(z.enum(['reports'])),
+  from: optionalFilter(dateSchema),
+  to: optionalFilter(dateSchema),
+  status: optionalFilter(z.enum(TRAINING_STATUSES)),
+  training_id: refId,
+  instructor_id: refId,
+  site_id: refId,
+}).strict().superRefine((value, context) => {
+  if (value.from && value.to && value.from > value.to) {
+    context.addIssue({ code: 'custom', path: ['to'], message: 'El rango de fechas está invertido.' });
+  }
+  const hasFilters = ['from', 'to', 'status', 'training_id', 'instructor_id', 'site_id'].some(k => value[k] !== undefined);
+  if (hasFilters && value.include !== 'reports') {
+    context.addIssue({ code: 'custom', path: ['include'], message: 'Indique include=reports para aplicar filtros de reporte en el panel.' });
+  }
+}), query);
+// HU-25: reemplazo completo de sedes; vacío = sin sede física, varias = multisede.
+export const parseTrainingSitesInput = input => validate(z.object({
+  site_ids: z.array(z.number().int().positive().safe()).max(50, 'Seleccione hasta 50 sedes.')
+    .refine(ids => new Set(ids).size === ids.length, 'No repita sedes.'),
+}).strict(), input);
