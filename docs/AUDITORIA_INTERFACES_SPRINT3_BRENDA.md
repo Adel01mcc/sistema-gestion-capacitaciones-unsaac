@@ -21,3 +21,24 @@ AD-63 sigue sin directorio de trabajadores, sedes, áreas ni permisos específic
 ## Reproducción
 
 Con la configuración local del README, abrir Capacitaciones como instructor asignado o coordinador, Mis inscripciones como participante y Avisos para la agenda. Las acciones de escritura dependen de una consulta válida. Para ver los contratos simulados usar npm run build y npm run test:ui -- tests/results-ui.spec.ts con PostgreSQL exclusivo para pruebas. [Contratos](CONTRATOS_API_BRENDA_SPRINT3.md) · [Matriz](MATRIZ_UNITARIAS_SPRINT3_BRENDA.md) · [Ejecución](PRUEBAS.md). Revisión técnica por IA, pendiente validación humana y CI.
+
+
+## Actualización posterior a la integración
+
+Validación local del 22/12/2026 sobre el commit ab49eb8.
+
+- HU-09: evaluación real con escala de 0 a 20.
+- HU-10: emisión persistente y elegibilidad verificada.
+- HU-12: consulta de resultados con autorización.
+- HU-18: descarga autenticada de PDF.
+- HU-26: avisos internos y recordatorios de 24 horas.
+- PostgreSQL: migración 004 integrada.
+- Node: 267 pruebas aprobadas.
+- Playwright: 47 pruebas aprobadas.
+- Total: 314 pruebas aprobadas, cero fallos.
+- TypeScript y Vite: compilación satisfactoria.
+
+Las observaciones anteriores corresponden a la etapa
+histórica del desarrollo frontend y TDD.
+Las reglas de negocio requieren aprobación del equipo.
+La revisión humana, CI remoto y despliegue siguen pendientes.

@@ -17,3 +17,42 @@
 3. Para repetir el estado final ejecutar node --test tests/results.test.js y, tras compilar, npm run test:ui -- tests/results-ui.spec.ts. Los registros locales ignorados son .verification/s3/{red,green,red2,green2,refactor}.log. No se afirma RED individual de cada pantalla.
 
 RNF-01/02/04 se vinculan al alcance de sesión y CSRF. RNF-03 depende de transacciones y restricciones pendientes. RNF-05 cubre etiquetas, avisos y carga. RNF-06/07/08 vinculan separación de responsabilidades, entorno de prueba y evidencia. Ver [pruebas](PRUEBAS.md).
+
+
+## Validación posterior a la integración del Sprint 3
+
+Fecha: 22/12/2026.
+Commit integrado: ab49eb8.
+Entorno: PostgreSQL local aislado y Chromium.
+
+| HU / Jira | Validación integrada | Estado técnico local |
+|---|---|---|
+| HU-09 / AD-9 | Escala de 0 a 20, instructor asignado e integridad ante rechazo. | Aprobado |
+| HU-10 / AD-10 | Elegibilidad, persistencia, unicidad y concurrencia de certificados. | Aprobado |
+| HU-12 / AD-12 | Consulta real, privacidad, resultados pendientes y nota cero. | Aprobado |
+| HU-18 / AD-18 | Descarga autenticada, titularidad y generación real de PDF. | Aprobado |
+| HU-26 / AD-46 | Recordatorios internos de 24 horas, cancelación e idempotencia. | Aprobado |
+
+### Resultados de regresión
+
+| Verificación | Aprobadas | Fallidas |
+|---|---:|---:|
+| Node.js | 267 | 0 |
+| Playwright | 47 | 0 |
+| Total | 314 | 0 |
+
+La compilación TypeScript y Vite finalizó correctamente.
+
+Evidencias:
+- tests/results.test.js
+- tests/results-ui.spec.ts
+- tests/sprint3-learning.test.js
+- tests/ui.spec.ts
+- docs/PRUEBAS.md
+
+Se conserva la matriz inicial como evidencia histórica
+del aporte individual y los ciclos RED-GREEN-REFACTOR.
+
+La aprobación técnica local no sustituye la aceptación
+formal de los criterios, la revisión humana ni la
+verificación remota mediante GitHub Actions.

@@ -69,7 +69,12 @@ El Sprint 3 aborda una pregunta práctica. ¿Qué puede comprobar un participant
 El 22 de diciembre de 2026, la integración \texttt{8515c0d} ofrecía permisos, inscripciones, asistencia por sesión, agenda y avisos. La inspección de las rutas de Express y las migraciones PostgreSQL 001 a 003 mostró que faltaban los recursos de evaluación, emisión y descarga. El PR 8 se tomó como referencia comunicada de 249 pruebas Node y 42 de navegador.
 
 \section{Mis responsabilidades}
-El alcance individual comprende interfaces React y TypeScript, validación de entradas y respuestas, pruebas y documentación. Franshesco tiene a cargo el backend. Los contratos aquí descritos requieren su revisión. No se modificó la lógica de negocio de Express.
+
+Mi aporte comprende las interfaces React y TypeScript,
+validaciones, pruebas unitarias, TDD y documentación.
+El backend de Franshesco fue integrado posteriormente
+y comprobado mediante pruebas de regresión.
+
 
 \section{Gestión de requisitos}
 Se trazaron las cinco historias hasta los criterios del repositorio. El instructor asignado requiere una inscripción para registrar la evaluación. Coordinación necesita conservar una emisión única. El participante requiere consultar sus datos, descargar documentos autorizados y distinguir los próximos eventos de los avisos históricos.
@@ -78,7 +83,7 @@ Los RNF-01, 02 y 04 exigen permisos, sesión y privacidad. El RNF-03 requiere in
 
 \section{Desarrollo de las cinco historias}
 \tema{HU-09 / AD-9. Registrar evaluaciones}
-En Capacitaciones, el detalle permite seleccionar una inscripción activa. Una consulta correcta habilita nota y observación para el instructor asignado. El caso de prueba reproduce un rechazo 422 y conserva la posibilidad de corregir. La escala requiere acuerdo.
+En Capacitaciones, el detalle permite seleccionar una inscripción activa. Una consulta correcta habilita nota y observación para el instructor asignado. El caso de prueba reproduce un rechazo 422 y conserva la posibilidad de corregir. La escala implementada comprende notas de 0 a 20.
 
 \tema{HU-10 / AD-10. Registrar certificados}
 El mismo panel ofrece certificado o constancia con permiso de gestión. La emisión se vincula al identificador de inscripción. Cuando existe un documento se muestran tipo y fecha y se retira el control de alta. La unicidad concurrente y el historial persistente quedan a cargo del servidor.
@@ -97,10 +102,10 @@ Avisos consulta la agenda del usuario y conserva las actividades programadas. La
 \toprule
 Operación & Recurso bajo \texttt{/api} y respuesta\\\midrule
 GET real & \path{/dashboard} entrega la agenda en \texttt{data.upcoming}.\\
-GET propuesto & \path{/enrollments/:id/results} devuelve nota, asistencia y documento, cada uno anulable.\\
-PUT propuesto & \path{/enrollments/:id/evaluation} recibe \texttt{grade} y \texttt{observation}.\\
-POST propuesto & \path{/enrollments/:id/certificate} recibe \texttt{type}.\\
-GET propuesto & \path{/certificates/:id/download} entrega un PDF autorizado.\\
+GET integrado & \path{/enrollments/:id/results} devuelve nota, asistencia y documento, cada uno anulable.\\
+PUT integrado & \path{/enrollments/:id/evaluation} recibe \texttt{grade} y \texttt{observation}.\\
+POST integrado & \path{/enrollments/:id/certificate} recibe \texttt{type}.\\
+GET integrado & \path{/certificates/:id/download} entrega un PDF autorizado.\\
 \bottomrule
 \end{tabularx}
 
@@ -124,37 +129,84 @@ Una inscripción devuelta con identificador distinto debe producir una excepció
 El primer RED se produjo al importar el módulo inexistente. Tras el primer GREEN pasaron cinco casos. Una sexta prueba reprodujo el fallo del identificador cero con \texttt{Missing expected exception}. La validación de entero seguro positivo llevó la ejecución a seis aciertos. Tras extraer \texttt{validDocument} y \texttt{validEvaluation} se mantuvieron los seis.
 
 \section{Pruebas de regresión}
-Se usaron PostgreSQL local aislado, datos ficticios y Chromium. Las pruebas crean cursos e inscripciones por HTTP real. Los casos de evaluación, emisión y descarga interceptan las respuestas que aún faltan. La prueba móvil también consulta la ruta real y muestra el error 404 del incremento actual.
+
+Las pruebas iniciales utilizaron respuestas simuladas.
+Tras integrar el backend se verificó el recorrido real
+de inscripción, asistencia, evaluación, emisión y
+descarga de certificados con PostgreSQL y Chromium.
+Se conservaron las pruebas simuladas de errores y reintentos.
+
 
 \section{Integración continua mediante GitHub Actions}
-El flujo existente en \archivo{.github/workflows/ci.yml} ejecuta instalación, verificación y pruebas de interfaz. Los archivos nuevos siguen los sufijos de descubrimiento de Node y Playwright. La ejecución registrada es local. Falta una ejecución remota del cambio.
+El flujo existente en \archivo{.github/workflows/ci.yml} ejecuta instalación, verificación y pruebas de interfaz. Los archivos nuevos siguen los sufijos de descubrimiento de Node y Playwright. La ejecución integrada local aprobó 314 pruebas. La ejecución remota sigue pendiente.
 
 \section{Gestión de configuración}
-Con el árbol limpio se actualizó la rama \archivo{feature/brenda-mayhuire} de \texttt{918821d} a \texttt{8515c0d} por avance rápido. Se conservaron cinco stashes. El incremento queda en el árbol de trabajo para revisión.
+
+El aporte individual se registró en el commit
+\texttt{4b75869}. La integración con Franshesco
+se realizó mediante avance rápido hasta
+\texttt{ab49eb8}, conservando una rama de respaldo.
+
 
 \section{Matriz de trazabilidad}
 \begin{tabularx}{\linewidth}{llY}
 \toprule
 HU / Jira & Criterios & Evidencia y límite\\\midrule
-09 / AD-9 & CA-09-1 a 3 & Nota y observación simuladas. Falta validar extremos.\\
-10 / AD-10 & CA-10-1 a 3 & Constancia sin archivo. Falta elegibilidad real.\\
-12 / AD-12 & CA-12-1 a 3 & Pendiente, cero y reintento. Falta aislamiento del recurso.\\
-18 / AD-18 & CA-18-1 a 3 & Rechazo y evento de descarga simulados. Falta legibilidad.\\
-26 / AD-46 & CA-26-1 a 3 & Agenda real, cancelación simulada. Falta entrega temporizada.\\
+09 / AD-9 & CA-09-1 a 3 & Nota y observación simuladas. Extremos validados en integración.\\
+10 / AD-10 & CA-10-1 a 3 & Constancia sin archivo. Elegibilidad validada en servidor.\\
+12 / AD-12 & CA-12-1 a 3 & Pendiente, cero y reintento. Privacidad validada en integración.\\
+18 / AD-18 & CA-18-1 a 3 & Rechazo y evento de descarga simulados. Descarga real de PDF validada.\\
+26 / AD-46 & CA-26-1 a 3 & Agenda real, cancelación simulada. Recordatorios internos validados.\\
 \bottomrule
 \end{tabularx}
 
 \section{Impacto de PostgreSQL}
-La base de pruebas local \archivo{paz_sur_tests} permitió verificar la relación existente entre usuarios, cursos e inscripciones. No se añadieron tablas ni se accedió a Supabase. Los contratos nuevos requieren comprobar transacciones, auditoría y unicidad antes del cierre.
+
+La migración 004 incorpora evaluaciones, documentos,
+certificación y deduplicación de avisos.
+Se verificaron persistencia, privacidad, auditoría
+y unicidad de certificados mediante una base local
+aislada en el puerto 55432, sin modificar Supabase.
+
 
 \section{Resultados reales}
-\texttt{npm ci} instaló las dependencias con advertencia de versión para Node 24.12.0. \texttt{npm run check} registró 255 pruebas aprobadas y compilación satisfactoria. \texttt{npm run test:ui} registró 46 casos aprobados. La primera ejecución requirió cerrar el servidor auxiliar tras el último caso. La repetición con Node 24.16.0 finalizó automáticamente con 46 aciertos. El detalle está en \archivo{docs/PRUEBAS.md}.
+
+El 22 de diciembre de 2026 se validó localmente
+la revisión integrada del Sprint 3.
+
+\begin{tabularx}{\linewidth}{lY}
+\toprule
+Verificación & Resultado\\\midrule
+Node.js & 267 de 267 pruebas aprobadas\\
+Playwright & 47 de 47 pruebas aprobadas\\
+TypeScript y Vite & Compilación satisfactoria\\
+Total & 314 pruebas aprobadas, cero fallos\\
+\bottomrule
+\end{tabularx}
+
+Las 255 pruebas Node y 46 pruebas de interfaz
+anteriores corresponden a la etapa previa
+a la integración del backend.
+
 
 \section{Dependencias pendientes}
-Franshesco debe confirmar la escala, política de resultados, elegibilidad, acceso al PDF, ventana y destinatarios de alertas. En Sprint 2, AD-64 depende del directorio y permisos de AD-63. AD-70 depende del historial completo de AD-69.
+
+La integración técnica fue validada localmente.
+Las reglas implementadas consideran notas de 0 a 20,
+aprobación desde 14, asistencia mínima del 80\,\%
+y recordatorios internos de 24 horas.
+Queda pendiente la aprobación de negocio,
+la revisión humana, CI/CD remoto y el despliegue.
+
 
 \section{Conclusiones}
-El resultado más importante para el usuario es poder distinguir la ausencia de una nota de la indisponibilidad del servicio. La evidencia local respalda esa distinción. Ninguna de las cinco historias cuenta aún con validación integral y revisión humana documentadas.
+
+Se completó el desarrollo frontend de las cinco
+historias asignadas mediante validaciones y TDD.
+La integración permitió verificar el flujo académico.
+Las 314 pruebas aprobadas respaldan la revisión local.
+El cierre formal requiere revisión humana y CI remoto.
+
 
 \section{Referencias y evidencias}
 \referencia{\archivo{docs/CONTRATOS_API_BRENDA_SPRINT3.md}}
@@ -164,7 +216,7 @@ El resultado más importante para el usuario es poder distinguir la ausencia de 
 
 \clearpage
 \section{Capturas de interfaz}
-Capturas de Chromium con datos ficticios. Las confirmaciones de evaluación y emisión corresponden a respuestas simuladas.
+Evidencias históricas de Chromium con datos ficticios, anteriores a la integración final. Las confirmaciones de evaluación y emisión corresponden a respuestas simuladas.
 \captura{9}{0.93}{Evaluación del instructor asignado.}
 \captura{10}{0.93}{Constancia sin archivo disponible.}
 \clearpage
@@ -176,4 +228,32 @@ Capturas de Chromium con datos ficticios. Las confirmaciones de evaluación y em
 \includegraphics[width=.43\linewidth]{docs/evidencias/sprint3/brenda/movil.png}
 \end{center}
 A 360 píxeles de ancho, la tabla tiene desplazamiento horizontal interno. La captura muestra la columna de acciones tras la respuesta real 404 y el control para reintentar.
+
+\clearpage
+\section{Evidencias de integración final}
+
+Las siguientes capturas corresponden a la ejecución
+integrada del Sprint 3 con PostgreSQL local,
+Chromium y datos ficticios de prueba.
+
+\begin{center}
+\includegraphics[width=0.95\linewidth]
+{docs/evidencias/sprint3/brenda/participante-enero.png}
+
+\small Evidencia de la interfaz del participante
+durante la prueba integrada.
+\end{center}
+
+\clearpage
+\subsection{Validación de interfaz móvil}
+
+\begin{center}
+\includegraphics[width=0.43\linewidth]
+{docs/evidencias/sprint3/brenda/sprint3-resultados-movil.png}
+
+\small Resultados del Sprint 3 en interfaz móvil.
+\end{center}
+
+La ejecución local registró 267 pruebas Node
+y 47 pruebas Playwright aprobadas, sin fallos.
 \end{document}
