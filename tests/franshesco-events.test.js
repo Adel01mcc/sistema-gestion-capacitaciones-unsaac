@@ -203,7 +203,7 @@ test('Fran/migración PostgreSQL: 002 conserva datos y permisos; evento pendient
     assert.deepEqual(await db.prepare('SELECT * FROM roles ORDER BY id').all(), rolesBefore);
     assert.deepEqual(await db.prepare('SELECT * FROM trainings ORDER BY id').all(), trainingsBefore);
     assert.deepEqual(await db.prepare('SELECT * FROM role_permissions ORDER BY role_id,permission_code').all(), permissionsBefore);
-    for (const file of ['003_attendance.sql', '004_sprint3.sql']) {
+    for (const file of ['003_attendance.sql', '004_sprint3.sql', '005_organization.sql', '006_rescheduling.sql', '007_training_requirements.sql']) {
       copyFileSync(new URL(`../server/migrations/postgresql/${file}`, import.meta.url), join(migrations, file));
     }
     db = await db.reopen();

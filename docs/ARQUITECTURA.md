@@ -225,3 +225,16 @@ No cambia esquema previo de Training ni se fabrican registros históricos.
 [contratos implementados](CONTRATOS_API_ADEL_SPRINT2.md).
 Las nuevas migraciones solo se verificaron en bases aisladas. Revisión humana,
 validación de supuestos y coordinación HU06/HU08 siguen pendientes.
+
+## Arquitectura y cierre del Sprint 3 — 23/12/2026
+
+Se conserva el monolito modular **React + TypeScript + Vite → Express `/api` → servicios → repositorios → PostgreSQL (`pg`)**, manteniendo el esquema privado, `AsyncLocalStorage` con una conexión por transacción, RLS y revocación de permisos para `PUBLIC`/`anon`/`authenticated`.
+
+- **Migraciones incrementales PostgreSQL (`server/migrations/postgresql/`):**
+  - `005_organization.sql`: función `valid_calendar_date`, catálogos `sites` y `areas` (clave compuesta `(id, site_id)` para integridad sin disparadores), `workers`, historial append-only `worker_assignments`, relación explícita `training_sites` (HU-25) y permiso `workers.manage`.
+  - `006_rescheduling.sql`: tabla `training_reschedulings` con `origin IN ('reschedule','general_edit')`, motivo obligatorio en reprogramación explícita y nulo permitido solo en edición general, y verificación de cambio real de horario.
+  - `007_training_requirements.sql`: reglas configurables `training_requirements`, equivalencias `requirement_trainings`, exenciones justificadas `requirement_exemptions` y permiso `requirements.manage`.
+- **Lecturas analíticas y consistencia:**
+  - `history-service.js` ejecuta `REPEATABLE READ READ ONLY` para consolidar actor, total, página, sesiones, marcas, evaluaciones y certificados sin bloqueos de escritura ni duplicar filas.
+  - `reports-repository.js` y `requirements-repository.js` usan sentencias únicas con CTE (`WITH ... AS MATERIALIZED`) y `LEFT JOIN LATERAL` para leer en un mismo snapshot el resumen global, los conteos por estado/cumplimiento y la página solicitada sin multiplicar relaciones ni dividir entre cero.
+- **Reprogramación y eventos:** `rescheduling-service.js` bloquea la capacitación padre (`FOR UPDATE`), revalida al actor (`server/authorization/actor.js`), exige estado `planificada`/`programada` y sesiones dentro del intervalo, registra historial + auditoría + evento outbox `training.updated` en la misma transacción (sin filtrar el motivo en el aviso) y despacha fuera de la transacción. La edición general `PUT /api/trainings/:id` registra `origin='general_edit'` cuando cambia el intervalo.

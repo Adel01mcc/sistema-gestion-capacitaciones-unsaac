@@ -16,3 +16,9 @@ export async function hasSessionsOutside(db, trainingId, value) {
   return Boolean(await db.prepare('SELECT 1 FROM training_sessions WHERE training_id=? AND (date<? OR date>? OR start_time<? OR end_time>?) LIMIT 1')
     .get(trainingId, value.start_date, value.end_date, value.start_time, value.end_time));
 }
+
+// HU-27: detalle de las sesiones que impiden un intervalo; no se trasladan solas.
+export async function listSessionsOutside(db, trainingId, value) {
+  return db.prepare('SELECT id,date,title,start_time,end_time FROM training_sessions WHERE training_id=? AND (date<? OR date>? OR start_time<? OR end_time>?) ORDER BY date,start_time,id')
+    .all(trainingId, value.start_date, value.end_date, value.start_time, value.end_time);
+}

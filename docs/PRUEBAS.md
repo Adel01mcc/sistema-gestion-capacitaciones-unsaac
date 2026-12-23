@@ -839,3 +839,18 @@ La consulta previa de metadatos en modo de solo lectura encontró 001 y 002
 con las sumas esperadas. Las migraciones 003 y 004 estaban pendientes.
 La publicación y las ejecuciones remotas se verifican por SHA en GitHub y Render.
 No se compiló el informe porque no se dispone de `latexmk`.
+
+## Verificación final del Sprint 3 (HU-13, HU-14, HU-23, HU-25 y HU-27) · 23/12/2026
+
+Ejecución contra PostgreSQL 17.12 local (`127.0.0.1:55432`, base `paz_sur_tests`,
+esquemas temporales por prueba y datos ficticios).
+
+| Comando ejecutado | Resultado observado | Cobertura y limitaciones |
+| --- | --- | --- |
+| `npm.cmd run check` | **285 pruebas aprobadas**, 0 fallos, 0 omitidas (duración 270,4 s) + `tsc --noEmit` y `vite build` correctos (337,12 kB). | Cubre Sprint 1, Sprint 2, HU-09/10/12/18/26, HU-13 (`sprint3-history.test.js`), HU-14 (`sprint3-reports.test.js`), HU-23 (`sprint3-pending.test.js`), HU-25 (`sprint3-sites.test.js`), HU-27 (`sprint3-rescheduling.test.js`) y migraciones `005`–`007` (`sprint3-migrations.test.js`). |
+| `npm.cmd run test:ui` | **47 pruebas de interfaz aprobadas** en Chromium/Chrome sin fallos (duración 2,0 min). | Comprueba no regresión de flujos reales y escenarios simulados del Sprint 1, Sprint 2 y Sprint 3 tras los cambios del backend y de `/api/trainings`. |
+
+Observaciones técnicas resueltas durante la verificación:
+- `createReportsRouter` aplicaba `requirePermission('reports.view')` con `router.use(...)` sin prefijo, bloqueando con 403 rutas posteriores bajo `/api` (como `/api/notifications`). Se movió el permiso a cada ruta de `/reports` y se comprobó con toda la suite de notificaciones y reportes.
+- Se actualizó `tests/persistence.test.js` para usar `Object.keys(PERMISSIONS).length` y `tests/franshesco-events.test.js` para aplicar `005`–`007` al abrir `createApp` con el esquema vigente.
+- No acredita revisión humana, aceptación de supuestos de HU-23/HU-27 por Paz Sur ni despliegue remoto.

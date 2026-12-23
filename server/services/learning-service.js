@@ -9,7 +9,8 @@ import { assertPermission } from '../authorization/user-policy.js';
 import { lockTraining } from '../repositories/training-repository.js';
 import * as repo from '../repositories/learning-repository.js';
 import { createCertificatePdf } from './certificate-pdf.js';
-import { parseLearningQuery, parseHistoryQuery, parseEvaluation, parseDocument } from '../validation/learning-validation.js';
+import { parseLearningQuery, parseEvaluation, parseDocument } from '../validation/learning-validation.js';
+import { listHistory } from './history-service.js';
 
 const missing = () => new HttpError(404, 'El registro no existe o no está disponible para su cuenta.');
 async function training(db, id) {
@@ -55,12 +56,7 @@ export function createLearningService(db) {
       return pageResponse(await repo.listEnrollments(db, resultScope(user), filters, { trainingId }), filters);
     },
     result: async (id, user) => resultView(await enrollment(db, id, user), user),
-    async history(query, user) {
-      const { participant_id, ...filters } = parseHistoryQuery(query);
-      const participantId = participant_id ?? user.id;
-      if (participantId !== user.id && !user.permissions.includes('history.view')) throw new HttpError(403, 'Solo puede consultar sus propios resultados.');
-      return pageResponse(await repo.listEnrollments(db, resultScope(user), filters, { participantId }), filters);
-    },
+    history: (query, user) => listHistory(db, query, user),
     async evaluate(id, input, user) {
       const value = parseEvaluation(input);
       return transaction(db, async () => {

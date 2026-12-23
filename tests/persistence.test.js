@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { PERMISSIONS } from '../server/constants.js';
 import { transaction } from '../server/db.js';
 import { seedDemo } from '../server/seed.js';
 import { createTraining } from '../server/services/training-service.js';
@@ -57,7 +58,7 @@ test('Migraciones PostgreSQL incrementales: una segunda migración conserva role
     db = await db.reopen({ migrationsDirectory });
     assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get()).n, 2);
     assert.equal((await db.prepare("SELECT name FROM roles WHERE code='coordinador'").get()).name, 'Coordinación personalizada');
-    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM permissions').get()).n, 10);
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM permissions').get()).n, Object.keys(PERMISSIONS).length);
     assert.deepEqual(await db.prepare('SELECT * FROM role_permissions ORDER BY role_id,permission_code').all(), before);
   } finally {
     try { await db?.cleanup(); }

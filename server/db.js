@@ -1,4 +1,4 @@
-﻿import pg from 'pg';
+import pg from 'pg';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -16,7 +16,8 @@ export const now = () => new Date().toISOString();
 export const defaultMigrationsDirectory = fileURLToPath(new URL('./migrations/postgresql/', import.meta.url));
 const validIdentifier = value => /^[a-zA-Z_][a-zA-Z0-9_]{0,62}$/.test(value);
 const validSchema = value => validIdentifier(value) && value === value.toLowerCase();
-const idTables = new Set(['users','roles','trainings','audit_log','notifications','enrollments','brands','campaigns','training_sessions']);
+const idTables = new Set(['users','roles','trainings','audit_log','notifications','enrollments','brands','campaigns','training_sessions',
+  'sites','areas','workers','worker_assignments','training_reschedulings','training_requirements']);
 
 export function databaseConfig(env = process.env) {
   let uri;
