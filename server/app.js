@@ -13,6 +13,7 @@ import { createSessionRouter } from './routes/sessions.js';
 import { createParticipationRouter } from './routes/participation.js';
 
 import { createLearningRouter } from './routes/learning.js';
+import { createSiteRouter } from './routes/sites.js';
 
 import { createNotificationModule } from './notifications/composition.js';
 import { createNotificationRouter } from './routes/notifications.js';
@@ -39,7 +40,7 @@ export function createApp({ db, secureCookies = false, trustProxy = false, rateL
   app.use('/api',
     createTrainingRouter(db, { events: notifications.events }),
     createUserRouter(db), createInstructorRouter(db), createCommercialRouter(db), createSessionRouter(db),
-    createParticipationRouter(db, notifications.events), createLearningRouter(db), createNotificationRouter(notifications));
+    createParticipationRouter(db, notifications.events), createLearningRouter(db), createSiteRouter(db), createNotificationRouter(notifications));
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'La ruta solicitada no existe en este incremento.')));
   if (existsSync(staticDirectory)) {
     app.use(express.static(staticDirectory, { index: false }));

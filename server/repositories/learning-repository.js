@@ -15,10 +15,12 @@ const select = `SELECT e.*,TRIM(CONCAT(u.first_name,' ',u.last_name)) AS partici
 export function findEnrollment(db, id, scope = { where: '1=1', args: [] }) {
   return db.prepare(`${select} WHERE e.id=? AND (${scope.where})`).get(id, ...scope.args);
 }
-export async function listEnrollments(db, scope, { page, pageSize }, { trainingId, participantId } = {}) {
+export async function listEnrollments(db, scope, { page, pageSize, from, to }, { trainingId, participantId } = {}) {
   const clauses = [`(${scope.where})`], args = [...scope.args];
   if (trainingId !== undefined) { clauses.push('e.training_id=?'); args.push(trainingId); }
   if (participantId !== undefined) { clauses.push('e.participant_id=?'); args.push(participantId); }
+  if (from) { clauses.push('t.start_date>=?'); args.push(from); }
+  if (to) { clauses.push('t.start_date<=?'); args.push(to); }
   const where = clauses.join(' AND ');
   const total = (await db.prepare(`SELECT COUNT(*) AS total FROM enrollments e JOIN trainings t ON t.id=e.training_id WHERE ${where}`).get(...args)).total;
   const rows = await db.prepare(`${select} WHERE ${where} ORDER BY e.id DESC LIMIT ? OFFSET ?`).all(...args, pageSize, (page - 1) * pageSize);

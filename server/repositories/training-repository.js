@@ -1,11 +1,15 @@
 import { searchPattern } from '../errors.js';
 import { activeEnrollmentCountSql } from './capacity-repository.js';
+import { attachSitesToTrainings } from './site-repository.js';
 
 const select = `SELECT t.*, CASE WHEN i.id IS NULL THEN NULL ELSE TRIM(CONCAT(i.first_name, ' ', i.last_name)) END AS instructor_name, ${activeEnrollmentCountSql} AS enrolled_count, t.capacity-${activeEnrollmentCountSql} AS available_seats FROM trainings t LEFT JOIN users i ON i.id=t.instructor_id`;
 
 // scope.where sólo recibe fragmentos definidos por el servicio, nunca texto del cliente.
 export async function findTraining(db, id, scope) {
-  return db.prepare(`${select} WHERE t.id=? AND (${scope.where})`).get(id, ...scope.args);
+  const row = await db.prepare(`${select} WHERE t.id=? AND (${scope.where})`).get(id, ...scope.args);
+  if (!row) return row;
+  const [hydrated] = await attachSitesToTrainings(db, [row]);
+  return hydrated;
 }
 
 // Invocar dentro de transaction(): serializa reglas sobre cupos, sesiones y estado.
@@ -22,7 +26,7 @@ export async function searchTrainings(db, filters, scope) {
   if (to) { where += ' AND t.start_date<=?'; args.push(to); }
   const total = (await db.prepare(`SELECT COUNT(*) AS total FROM trainings t WHERE ${where}`).get(...args)).total;
   const rows = await db.prepare(`${select} WHERE ${where} ORDER BY t.start_date DESC,t.id DESC LIMIT ? OFFSET ?`).all(...args, pageSize, (page - 1) * pageSize);
-  return { rows, total };
+  return { rows: await attachSitesToTrainings(db, rows), total };
 }
 
 export async function isActiveInstructor(db, id) {

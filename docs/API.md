@@ -184,3 +184,34 @@ en una edición mantiene el valor anterior.
 Health añade `version: "sprint3-working-increment"` y el identificador del commit si Render lo proporciona. El procesador de avisos
 genera recordatorios internos a 24 h y reintenta eventos al arrancar/cada minuto.
 Reglas, limitaciones y demostración: [entrega Sprint 3](franshesco/SPRINT_3_ENTREGA.md).
+
+## Ampliación Sprint 3 — Daniela (Fase 1 · 23/12/2026)
+
+Contratos reales disponibles en la rama `feature/daniela-refactor-capacitaciones`. Todas las rutas requieren sesión activa; la mutación requiere cookie HttpOnly, `Content-Type: application/json` y `X-CSRF-Token`.
+
+| Método y ruta (prefijo `/api`) | Entrada / respuesta | Autorización | Estado |
+|---|---|---|---|
+| GET `/history` | `page,pageSize,participant_id?,from?,to?` → `{data,meta}` (fechas inclusivas por `t.start_date`; rechaza `from > to` y claves desconocidas con 422) | Propio (`learning.view` o titular); ajeno solo con `history.view` (403 en caso contrario) | **Real** (HU-13) |
+| GET `/reports` | `page,pageSize,from?,to?` → `{data:[{status,trainings,enrollments,evaluated,certificates}],meta}` (paginación SQL real sobre estados `ORDER BY t.status`; rechaza `from > to` y claves desconocidas con 422) | `reports.view` (401 sin sesión, 403 sin permiso) | **Real** (HU-14) |
+| POST `/trainings/:id/reschedule` | `{start_date,end_date,expected_start_date,expected_end_date,reason}` (`reason` obligatorio, 1–500 caracteres tras `trim`; límite provisional) → `{data:TrainingDetail}` (una sola transacción `READ COMMITTED` con `FOR UPDATE`, inserta en `training_reschedules` y emite `training.updated` solo si cambian fechas; conserva ID, estado, inscripciones, sesiones, evaluaciones y certificados) | `trainings.manage` (solo estados `planificada` o `programada`; 422 ante motivo/fechas inválidos; 409 ante estado no permitido, conflicto optimista o sesiones fuera del nuevo rango) | **Real** (HU-27 · Fase 2) |
+| GET `/trainings/:id/reschedules` | Sin cuerpo → `{data:[{id,training_id,previous_start_date,previous_end_date,new_start_date,new_end_date,reason,rescheduled_by,rescheduled_by_name,created_at}]}` ordenado por `created_at DESC, id DESC`; sin correo, documento ni hashes | Sesión activa + `trainingScope` (401 sin sesión; 404 fuera de alcance o inexistente; 200 para gestor, lector global, instructor asignado o participante inscrito) | **Real** (HU-27 · Fase 2) |
+| GET `/sites` | `page,pageSize,search?,active?` → `{data:[{id,name,active}],meta}` ordenado por `normalized_name ASC, id ASC` | `trainings.manage`, `trainings.view_all` o `reports.view` (401 sin sesión, 403 sin permiso) | **Real en local** (HU-25 · Fase 3) |
+| GET `/reports/trainings-by-site` | `site_id` (obligatorio > 0), `page,pageSize,status?,from?,to?` → `{data:Array<Training & {site_id,site_name,sites}>,meta}` paginado en PostgreSQL | `trainings.view_all` o `reports.view` + `trainingScope(req.user)`; 404 si la sede no existe; 422 si `from > to` o parámetros inválidos | **Real en local** (HU-25 · Fase 3; alcance por rol, sin aislamiento por sede de usuario) |
+| GET `/reports/pending-workers` | `training_id` (obligatorio > 0), `from`, `to` (YYYY-MM-DD obligatorios, `from <= to`), `page,pageSize` → `{data:[{id,training_id,first_name,last_name,site_name,area_name,reason}],meta}` sin datos sensibles | `history.view` (401 sin sesión, 403 sin permiso, 404 si la capacitación no existe) | **Real en local (reglas provisionales)** (HU-23 · Fase 4) |
+
+**Extensión de `/trainings` para HU-25 (Fase 3 · 23/12/2026):**
+- `POST /api/trainings` y `PUT /api/trainings/:id` aceptan `site_ids?: number[]` (opcional de forma provisional hasta que el PO apruebe obligatoriedad por modalidad). Rechaza duplicados e IDs inexistentes/inactivos nuevos con `422`; permite conservar sedes ya asociadas que luego se desactivaron; si `PUT` omite `site_ids`, conserva las asociaciones previas.
+- `GET /api/trainings`, `GET /api/trainings/:id`, `POST /api/trainings`, `PUT /api/trainings/:id` y `POST /api/trainings/:id/reschedule` devuelven `sites: [{id, name, active}]` mediante `training_sites` (N:M). Si la tabla `training_sites` no existe aún (p. ej. pruebas históricas sobre `001..004`), devuelve `sites: []`.
+
+**Detalle de métricas reales en `GET /reports` (HU-14):**
+- `trainings`: `COUNT(DISTINCT t.id)` filtrado por `t.start_date` inclusivo.
+- `enrollments`: `COUNT(DISTINCT e.id)` únicamente de inscripciones activas (`e.status='inscrito'`).
+- `evaluated`: `COUNT(DISTINCT v.enrollment_id)` evaluaciones sobre inscripciones activas.
+- `certificates`: `COUNT(DISTINCT c.id)` certificados vigentes (`c.status='vigente'`).
+- No se incluyen porcentajes de asistencia ni cobertura por falta de definición aprobada del PO.
+- La exportación CSV se genera en el cliente (`src/danielaReportCsv.ts`) en UTF-8 con BOM, separador `;`, reutilizando exactamente los filtros aplicados y conteos devueltos por el servidor.
+
+**Contratos propuestos NO implementados en el backend (no disponibles aún):**
+- `POST /api/sites`, `PUT /api/sites/:id`, `/api/areas`, `/api/workers`, permiso `workers.manage` (HU-22).
+
+Ver detalle en [CONTRATOS_FRONTEND.md](evidencias/sprint3/daniela/CONTRATOS_FRONTEND.md).

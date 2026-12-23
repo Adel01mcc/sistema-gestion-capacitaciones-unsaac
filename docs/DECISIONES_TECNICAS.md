@@ -540,3 +540,54 @@ evita usar una constancia para eludir la nota o la asistencia mínima.
 La vista paginada de resultados se conserva para consultar el historial.
 La integración se dirige a `integracion/pruebas-equipo` y mantiene el servicio de
 Render en `dev/franshesco`.
+
+## 23/12/2026 · AD-77 · Fase 1 Sprint 3 de Daniela — capas, SOLID, transacciones y paginación PostgreSQL
+
+- **Contexto:** el incremento inicial de Daniela concentraba validación Zod y SQL en `server/services/daniela-reports.js` (con paginación mediante `.slice()` en memoria) y lógica de reprogramación junto a una lectura previa fuera de transacción en `server/routes/trainings.js`. Además, `src/DanielaSprint3.tsx` presentaba inconsistencias visuales frente al resto de vistas.
+- **Decisiones tomadas (Fase 1 autorizada):**
+  1. **Arquitectura por capas y SRP (HU-14):** se separa validación (`server/validation/report-validation.js`), acceso SQL parametrizado (`server/repositories/report-repository.js`), servicio (`server/services/report-service.js`) y enrutamiento HTTP (`server/routes/trainings.js`). `server/services/daniela-reports.js` queda como reexportación compatible de `consolidatedReports` sin lógica ni SQL duplicado.
+  2. **Paginación real en PostgreSQL (HU-14):** `findConsolidatedReport` ejecuta `COUNT(DISTINCT t.status)` y la consulta agrupada con `LIMIT ? OFFSET ?` en PostgreSQL, garantizando `meta.total` y `meta.totalPages` exactos incluso en páginas fuera de rango y evitando recorte en memoria.
+  3. **Transacción única y reutilización (HU-27):** se extrae `parseRescheduleInput` en `training-validation.js` y `rescheduleTraining` en `training-service.js` dentro de una única transacción `READ COMMITTED`, reutilizando `lockTraining`, `getTraining`, `hasSessionsOutside`, `saveTraining`, `audit` y `events.record`/`events.dispatch`. Se retira `rescheduleExpected` de `updateTraining` para mantener limpia su responsabilidad. No se emite `training.updated` cuando las fechas no cambian.
+  4. **Consistencia visual sin rediseño global:** `src/DanielaSprint3.tsx` reutiliza `Field`, `Notice`, `StatusBadge`, `Modal`, `Pagination`, `Loading` y `EmptyState`, sin editar `src/styles.css` ni archivos compartidos de compañeros (`src/ParticipationControls.tsx`). Para HU-23 y HU-25 se muestran avisos informativos honestos ante la ausencia de backend (`404`), conservando el reporte de errores reales para cualquier otro código HTTP y sin simular datos.
+- **Alternativas descartadas:**
+  - *Mantener SQL/Zod en la ruta o en un servicio monolítico:* dificultaba pruebas aisladas y rompía la convención del equipo.
+  - *Mantener `.slice()` en memoria:* innecesario cuando PostgreSQL resuelve conteo y ventana de página de forma nativa y consistente con `searchTrainings` y `listEnrollments`.
+  - *Crear tablas `sites` o `training_reschedules` sin coordinación previa:* habría generado riesgo de colisión de migraciones (Render auto-migra `dev/franshesco` al arrancar) y duplicidad con HU-22.
+- **Limitaciones e impacto:**
+  - Persistencia del motivo de reprogramación (HU-27) diferida hasta aprobar la migración aditiva `training_reschedules`.
+  - `Picker` en `src/ParticipationControls.tsx` conserva su etiqueta sin `<span>` para evitar alterar capturas de Brenda; se documenta como mejora menor compartida.
+  - HU-23 y HU-25 permanecen pendientes de definición funcional del PO y coordinación con HU-22.
+- **Verificación real:** `npm.cmd run typecheck` y `npm.cmd run build` (exit 0), `277/277` pruebas Node.js (incluye 4 nuevas de integración PostgreSQL aislada en `tests/daniela-reports-integration.test.js`), `53/53` pruebas Playwright (incluye `tests/daniela-fase1-responsive.spec.ts` en escritorio `1440×900` y móvil `390×844`) y `git diff --check` sin errores.
+
+## 23/12/2026 · AD-78 · Fase 2 HU-27 — persistencia de motivo e historial `training_reschedules`
+
+- **Contexto:** CA-27-1 exige registrar el motivo acordado al reprogramar sin perder identificador, inscripciones, sesiones, evaluaciones ni certificados. Tras confirmar con `git fetch origin` que ninguna rama remota tiene migraciones posteriores a `004_sprint3.sql`, se autorizó implementar `005_training_reschedules.sql` solo en entornos locales aislados.
+- **Decisiones:**
+  1. **Tabla separada `training_reschedules`:** conserva `audit_log` intacto (`action='update'`) para no alterar contratos de otros integrantes y modela el historial de dominio con `previous_*`, `new_*`, `reason`, `rescheduled_by` y `created_at`.
+  2. **Motivo obligatorio de 1–500 caracteres tras `trim()`:** decisión técnica **provisional** sujeta a aprobación del equipo; rechaza cadena vacía, solo espacios y longitudes superiores tanto en Zod (`RESCHEDULE_REASON_MAX`) como en `CHECK` SQL.
+  3. **Integridad temporal y ausencia de duplicados:** 4 restricciones `CHECK` validan calendario real y años bisiestos; `ck_training_reschedules_changed` prohíbe registros sin cambio efectivo de fechas. Si el servicio recibe fechas idénticas, retorna `200` sin ejecutar `UPDATE`, `INSERT` ni evento duplicado.
+  4. **Seguridad y capas:** RLS habilitado sin políticas públicas, `REVOKE ALL` para `PUBLIC`, `anon` y `authenticated`; `training-reschedule-repository.js` usa `RETURNING id` explícito (sin tocar `server/db.js`). `GET /api/trainings/:id/reschedules` reutiliza `trainingScope` y devuelve solo `rescheduled_by_name` (sin correo, documento ni hashes).
+  5. **UI accesible y adaptable:** `ReschedulePage` añade `<textarea>` obligatorio con contador y `RescheduleHistoryModal` usa tarjetas reutilizando `.participation-form` y `.detail-grid` (sin CSS nuevo ni estilos inline, compatible con `style-src 'self'`).
+- **Alternativas descartadas:** añadir columna `reason` en `audit_log` (mezclaría auditoría genérica con historial de fechas); modificar `001..004` (rompería checksums en bases existentes).
+- **Limitaciones:** migración aplicada únicamente en `paz_sur_daniela_dev` y `paz_sur_tests` (PostgreSQL 19.0 local); **no** aplicada en Supabase ni desplegada en Render. HU-23 y HU-25 siguen sin implementar por dependencias pendientes.
+- **Verificación real:** `db:migrate` + `db:verify` (`5/5` migraciones con `checksum_valid: true`, `tables_without_rls: []`), `281/281` Node.js, `54/54` Playwright, `typecheck`, `build` y `git diff --check` sin errores. Evidencias en `docs/evidencias/sprint3/daniela/fase2-hu27/`.
+
+## 23/12/2026 · AD-79 · Fase 3 HU-25 — catálogo compartido `sites` y relación N:M `training_sites`
+
+- **Contexto:** CA-25-3 exige soportar capacitaciones multisede sin duplicar capacitaciones, inscripciones, evaluaciones, sesiones ni certificados, ni deducir la sede a partir de trabajadores trasladados.
+- **Decisiones:**
+  1. **Modelo N:M (`sites` + `training_sites` en `006_sites_and_training_sites.sql`):** `sites` sigue el patrón de normalización `normalized_name COLLATE "C" UNIQUE` (`siteNameKey`) compatible con la futura HU-22 (`areas`, `workers`); `training_sites` usa clave primaria compuesta `(training_id, site_id)` e índice `idx_training_sites_site`, con RLS habilitado y revocación de `PUBLIC`, `anon` y `authenticated`.
+  2. **Compatibilidad provisional de `site_ids`:** mientras el PO no apruebe la obligatoriedad por modalidad (`presencial`/`hibrida`), `site_ids?: number[]` permanece opcional en `POST/PUT /api/trainings`. Si `PUT` omite `site_ids`, conserva las asociaciones previas; si se envía, sincroniza dentro de la misma transacción `READ COMMITTED` tras `lockTraining`, permitiendo mantener sedes ya asignadas que se desactivaron luego y rechazando nuevas asignaciones a sedes inactivas o inexistentes (`422`).
+  3. **Compatibilidad con esquemas históricos (`001..004`):** `attachSitesToTrainings` verifica `to_regclass('training_sites')` para hidratar `sites: []` cuando la tabla aún no existe, preservando intactas las pruebas de migración incremental de otros integrantes (`tests/franshesco-events.test.js`).
+  4. **Permisos existentes sin aislamiento por sede:** `GET /api/sites` (`trainings.manage`, `trainings.view_all`, `reports.view`) y `GET /api/reports/trainings-by-site` (`trainings.view_all`, `reports.view` + `trainingScope`). Se documenta expresamente como limitación que existe alcance por rol (`trainingScope`), pero no aislamiento por sede de usuario mientras no exista `workers` (HU-22).
+  5. **Sin CRUD administrativo de sedes ni datos ficticios en migración:** `006_sites_and_training_sites.sql` no inserta sedes; `seedDemo` en `server/seed.js` prepara dos sedes ficticias de demostración únicamente para pruebas aisladas/demos locales.
+- **Verificación real (contra `paz_sur_tests`):** `typecheck`, `build`, `285/285` Node.js (4 pruebas nuevas en `tests/daniela-hu25-sites.test.js`), `55/55` Playwright (incluye `tests/daniela-fase3-hu25-ui.spec.ts` y reemplazo de HU-25 simulada por prueba real en `tests/daniela-sprint3-ui.spec.ts`) y `git diff --check` sin errores. Evidencias en `docs/evidencias/sprint3/daniela/fase3-hu25/`. Pendiente confirmación del equipo para aplicar `006_sites_and_training_sites.sql` en `paz_sur_daniela_dev` / Supabase.
+
+## 23/12/2026 · AD-80 · Fase 4 HU-23 — trabajadores pendientes con reglas provisionales
+
+- **Contexto:** se autorizó implementar HU-23 localmente con reglas **provisionales** sin inventar equivalencias, exenciones ni vencimientos, manteniendo compatibilidad con la futura HU-22.
+- **Decisiones:**
+  1. **Migración aditiva `007_areas_workers_and_mandatory.sql`:** define `areas` (con `UNIQUE (id, site_id)`), `workers` (con FK compuesta `(area_id, site_id)`) y `training_mandatory_targets(training_id, site_id, area_id)` con RLS privada y revocación a `PUBLIC`/`anon`/`authenticated`.
+  2. **Reglas provisionales aisladas en `findPendingWorkers`:** población elegible = trabajadores activos (`workers.active=1` y `users.active=1`) en sede/área activas asignadas como obligatorias; período evaluado por `t.end_date` (excluyendo `cancelada`); aprobación = inscripción activa + asistencia completa >= `MIN_ATTENDANCE` (80 %) + evaluación >= `PASSING_GRADE` (14), sin exigir certificado.
+  3. **Privacidad y paginación SQL:** `GET /api/reports/pending-workers` exige `history.view`, pagina en PostgreSQL (`LIMIT ? OFFSET ?`) y omite `email`, `document` y `password_hash`.
+- **Verificación real (`paz_sur_tests`):** `typecheck`, `build`, `287/287` Node.js (`tests/daniela-hu23-pending.test.js`), `55/55` Playwright (prueba real sin `page.route` en `tests/daniela-sprint3-ui.spec.ts`). Evidencias en `docs/evidencias/sprint3/daniela/fase4-hu23/`. Pendiente aprobación oficial del PO y coordinación con el equipo antes de migrar `006`/`007` en desarrollo o Supabase.

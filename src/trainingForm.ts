@@ -26,6 +26,7 @@ export function initialTrainingValues(training: Training | null) {
     status: training?.status ?? 'planificada',
     instructor_id: String(training?.instructor_id ?? ''),
     certification_enabled: training?.certification_enabled ?? true,
+    site_ids: training?.sites?.map((site) => site.id) ?? [],
   };
 }
 
@@ -64,6 +65,7 @@ export function toTrainingPayload(values: TrainingFormValues) {
     ...values,
     capacity: Number(values.capacity),
     instructor_id: values.instructor_id ? Number(values.instructor_id) : null,
+    site_ids: values.site_ids,
   };
 }
 

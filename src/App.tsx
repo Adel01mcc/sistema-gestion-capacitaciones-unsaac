@@ -1,3 +1,4 @@
+import { HistoryPage, ReportsPage, ReschedulePage, PendingPage, SiteTrainingPage } from './DanielaSprint3';
 import { WorkersPage } from './WorkersPage';
 import { ParticipationPage, OwnPage } from './ParticipationPages';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -12,7 +13,7 @@ import { InstructorsPage } from './Instructors';
 import { ParticipantsPage } from './Participants';
 import { CatalogPage } from './Catalogs';
 
-type View = 'results' | 'workers' | 'members' | 'own' | 'attendance' | 'dashboard' | 'trainings' | 'users' | 'roles' | 'notifications' | 'instructors' | 'participants' | 'brands' | 'campaigns';
+type View = 'pending-training' | 'site-training' | 'history' | 'reports' | 'reschedule' | 'results' | 'workers' | 'members' | 'own' | 'attendance' | 'dashboard' | 'trainings' | 'users' | 'roles' | 'notifications' | 'instructors' | 'participants' | 'brands' | 'campaigns';
 type AuthResponse = { data: { user: User; csrfToken: string } };
 
 function Login({ onLogin, initialError }: { onLogin: (result: AuthResponse) => void; initialError: string }) {
@@ -90,6 +91,11 @@ export default function App() {
     { id: 'participants', label: 'Participantes', icon: 'users', visible: can('users.manage') || can('people.manage') },
     { id: 'roles', label: 'Roles y permisos', icon: 'shield', visible: can('roles.manage') },
     { id: 'notifications', label: 'Avisos', icon: 'book', visible: true },
+    { id: 'pending-training', label: 'Trabajadores pendientes', icon: 'users', visible: can('history.view') },
+    { id: 'site-training', label: 'Capacitaciones por sede', icon: 'calendar', visible: can('trainings.view_all') },
+    { id: 'history', label: 'Historial de capacitación', icon: 'book', visible: can('history.view') || can('learning.view') },
+    { id: 'reports', label: 'Reportes consolidados', icon: 'grid', visible: can('reports.view') },
+    { id: 'reschedule', label: 'Reprogramar capacitaciones', icon: 'calendar', visible: can('trainings.manage') },
     { id: 'results', label: 'Resultados y certificados', icon: 'check', visible: ['learning.view','teaching.manage','trainings.manage','history.view','certificates.manage'].some(can) },
   ];
   const activeView = nav.find((item) => item.id === view && item.visible)?.id ?? 'dashboard';
@@ -116,6 +122,11 @@ export default function App() {
         {activeView === 'participants' && <ParticipantsPage user={user} />}
         {activeView === 'roles' && <RolesPage onSessionRefresh={refreshSession} />}
         {activeView === 'notifications' && <NotificationsPage user={user} />}
+        {activeView === 'pending-training' && <PendingPage />}
+        {activeView === 'site-training' && <SiteTrainingPage />}
+        {activeView === 'history' && <HistoryPage user={user} />}
+        {activeView === 'reports' && <ReportsPage />}
+        {activeView === 'reschedule' && <ReschedulePage />}
         {activeView === 'results' && <ResultsPage user={user} />}
       </main><footer className="workspace-footer"><span>Paz Sur · Gestión de capacitaciones</span><span>Demostración académica con datos ficticios</span></footer>
     </div>

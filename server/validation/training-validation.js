@@ -21,6 +21,12 @@ const trainingSchema = z.object({
   status: z.enum(TRAINING_STATUSES).default('planificada'),
   instructor_id: z.number().int().positive().nullable().default(null),
   certification_enabled: z.boolean().default(true),
+  // Decisión provisional: site_ids opcional por compatibilidad hasta definir obligatoriedad por modalidad con el PO.
+  site_ids: z.array(z.number().int().positive().safe()).max(100).superRefine((ids, context) => {
+    if (new Set(ids).size !== ids.length) {
+      context.addIssue({ code: 'custom', message: 'No repita sedes en la misma capacitación.' });
+    }
+  }).optional(),
   // Se acepta por compatibilidad: el alta usa al actor y la edición conserva al responsable.
   responsible_id: z.number().int().positive().optional(),
 }).strict().superRefine((value, context) => {
@@ -38,5 +44,27 @@ const querySchema = z.object({
   path: ['to'], message: 'El rango de fechas está invertido.',
 });
 
+// Decisión técnica provisional: longitud máxima de motivo sujeta a aprobación del equipo.
+export const RESCHEDULE_REASON_MAX = 500;
+
+const rescheduleSchema = z.object({
+  start_date: dateSchema,
+  end_date: dateSchema,
+  expected_start_date: dateSchema,
+  expected_end_date: dateSchema,
+  reason: z.string()
+    .trim()
+    .min(1, 'Ingrese el motivo de reprogramación.')
+    .max(RESCHEDULE_REASON_MAX, `El motivo no puede superar los ${RESCHEDULE_REASON_MAX} caracteres.`),
+}).strict().superRefine((value, context) => {
+  if (value.end_date < value.start_date) {
+    context.addIssue({ code: 'custom', path: ['end_date'], message: 'La fecha final debe ser igual o posterior al inicio.' });
+  }
+  if (value.expected_end_date < value.expected_start_date) {
+    context.addIssue({ code: 'custom', path: ['expected_end_date'], message: 'Las fechas esperadas están invertidas.' });
+  }
+});
+
 export const parseTrainingInput = input => validate(trainingSchema, input);
 export const parseTrainingQuery = query => validate(querySchema, query);
+export const parseRescheduleInput = input => validate(rescheduleSchema, input);
