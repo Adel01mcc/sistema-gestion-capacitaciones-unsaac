@@ -35,7 +35,7 @@ export function TrainingDetails({ id, onClose, inline = false, canManage = false
   const content = <><Notice message={error} />{error && <button className="button secondary" onClick={() => setRetry(retry + 1)}>Reintentar</button>}{!training && !error && <Loading />}{training && <>
       <div className="detail-top"><span className="code-label">{training.code}</span><StatusBadge status={training.status} /></div>
       <p className="detail-description">{training.description || 'Sin descripción adicional.'}</p>
-      <dl className="detail-grid"><div><dt>Inicio</dt><dd>{formatDate(training.start_date)} · {training.start_time}</dd></div><div><dt>Fin</dt><dd>{formatDate(training.end_date)} · {training.end_time}</dd></div><div><dt>Modalidad</dt><dd>{modalityLabels[training.modality]}</dd></div><div><dt>Lugar o enlace</dt><dd className="break-word">{training.location || 'Por definir'}</dd></div><div><dt>Instructor</dt><dd>{training.instructor_name || 'Sin asignar'}</dd></div><div><dt>Capacidad total</dt><dd>{training.capacity} personas<TrainingAvailability {...training} /></dd></div></dl>
+      <dl className="detail-grid"><div><dt>Inicio</dt><dd>{formatDate(training.start_date)} · {training.start_time}</dd></div><div><dt>Fin</dt><dd>{formatDate(training.end_date)} · {training.end_time}</dd></div><div><dt>Modalidad</dt><dd>{modalityLabels[training.modality]}</dd></div><div><dt>Lugar o enlace</dt><dd className="break-word">{training.location || 'Por definir'}</dd></div><div><dt>Sedes</dt><dd>{training.sites?.length ? training.sites.map((site) => site.name).join(' · ') : 'Sin sede asignada'}</dd></div><div><dt>Instructor</dt><dd>{training.instructor_name || 'Sin asignar'}</dd></div><div><dt>Capacidad total</dt><dd>{training.capacity} personas<TrainingAvailability {...training} /></dd></div></dl>
 <TrainingSessions key={training.id} training={training} canManage={canManage && !inline} onReload={reloadDetail} />
 {!inline && user && <TrainingParticipation key={id} training={training} user={user} onReload={reloadDetail} />}    </>}</>;
   if (inline) return <section aria-label="Versión vigente" className="panel modal-body">
@@ -52,7 +52,7 @@ export function TrainingDetails({ id, onClose, inline = false, canManage = false
 function TrainingEditor({ id, onClose, onSubmit }: {
   id: number;
   onClose: () => void;
-  onSubmit: (payload: TrainingPayload) => Promise<void>;
+  onSubmit: (payload: TrainingPayload, siteIds?: number[]) => Promise<void>;
 }) {
   const [training, setTraining] = useState<Training | null>(null);
   const [error, setError] = useState('');
@@ -109,11 +109,17 @@ export function TrainingsPage({ user }: { user: User }) {
   const assignedOnly = !canManage && !user.permissions.includes('trainings.view_all')
     && user.permissions.includes('teaching.manage');
 
-  async function saveTraining(payload: TrainingPayload, id: number | null) {
-    await request(id === null ? '/trainings' : `/trainings/${id}`, {
+  async function saveTraining(payload: TrainingPayload, id: number | null, siteIds?: number[]) {
+    const saved = await request<{ data: Training }>(id === null ? '/trainings' : `/trainings/${id}`, {
       method: id === null ? 'POST' : 'PUT',
       body: JSON.stringify(payload),
     });
+    if (siteIds !== undefined && (id !== null || siteIds.length > 0)) {
+      await request(`/trainings/${saved.data.id}/sites`, {
+        method: 'PUT',
+        body: JSON.stringify({ site_ids: siteIds }),
+      });
+    }
     setSuccess(id === null ? 'La capacitación se registró correctamente.' : 'La capacitación se actualizó correctamente.');
     setCreating(false);
     setEditingId(null);
@@ -128,8 +134,8 @@ export function TrainingsPage({ user }: { user: User }) {
       {state === 'loading' ? <Loading /> : state === 'error' ? <div className="retry-row"><button className="button secondary" onClick={reload}>Reintentar</button></div> : state === 'empty' ? <EmptyState title="No hay capacitaciones para mostrar" description={search || status || from || to ? 'Ajusta los filtros para encontrar otras actividades.' : canManage ? 'Crea la primera capacitación para comenzar a organizar la formación.' : 'Cuando tengas una capacitación asignada, aparecerá aquí.'} /> : <div className="table-scroll"><table><thead><tr><th>Capacitación</th><th>Programación</th><th>Instructor</th><th>Capacidad total</th><th>Estado</th><th className="align-right">Acciones</th></tr></thead><tbody>{data.map(trainingRow).map((training) => <tr key={training.id}><td><button className="text-link table-title" onClick={() => setDetailId(training.id)}>{training.title}</button><span className="table-subtext">{training.code} <span>·</span> {modalityLabels[training.modality]}</span></td><td><span className="table-date">{training.dates}</span><span className="table-subtext">{training.hours}</span></td><td>{training.instructor}</td><td><span className="capacity-label"><Icon name="users" size={16} />{training.capacity}</span><TrainingAvailability {...training} /></td><td><StatusBadge status={training.status} /></td><td className="align-right"><div className="table-actions"><button className="button ghost small" onClick={() => setDetailId(training.id)}>Ver detalle</button>{canManage && trainingEditStatuses[training.status].length > 0 && <button className="icon-button" onClick={() => { setSuccess(''); setEditingId(training.id); }} title={`Editar ${training.title}`} aria-label={`Editar ${training.title}`}><Icon name="edit" size={17} /></button>}</div></td></tr>)}</tbody></table></div>}
       {!loading && !error && <Pagination meta={meta} onPage={setPage} />}
     </section>
-    {creating && <TrainingForm training={null} onClose={() => setCreating(false)} onSubmit={(payload) => saveTraining(payload, null)} />}
-    {editingId !== null && <TrainingEditor key={editingId} id={editingId} onClose={() => setEditingId(null)} onSubmit={(payload) => saveTraining(payload, editingId)} />}
+    {creating && <TrainingForm training={null} onClose={() => setCreating(false)} onSubmit={(payload, siteIds) => saveTraining(payload, null, siteIds)} />}
+    {editingId !== null && <TrainingEditor key={editingId} id={editingId} onClose={() => setEditingId(null)} onSubmit={(payload, siteIds) => saveTraining(payload, editingId, siteIds)} />}
 {detailId !== null && <TrainingDetails id={detailId} user={user} canManage={canManage} onClose={() => { setDetailId(null); reload(); }} />}  </>;
 }
 

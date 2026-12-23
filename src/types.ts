@@ -20,6 +20,12 @@ export interface Role {
 
 export interface Permission { code: string; name: string }
 export type TrainingStatus = 'planificada' | 'programada' | 'en_curso' | 'finalizada' | 'cancelada';
+export interface SiteSummary {
+  id: number;
+  name: string;
+  active: boolean;
+}
+
 export interface Training {
   id: number;
   code: string;
@@ -39,6 +45,7 @@ export interface Training {
   enrolled_count: number;
   available_seats: number;
   certification_enabled: boolean;
+  sites?: SiteSummary[];
 }
 
 export interface EnrollmentResult extends Enrollment {
